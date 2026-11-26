@@ -19,6 +19,7 @@ import { useSemestre } from "../contexto";
 import { formatarDataEmail } from "../formatos";
 import { abrirNoNavegador } from "../moodle/api";
 import { useSincronizacao } from "../sincronizacao";
+import { reprogramarLembretes } from "../notificacoes";
 import { diaDoPrazo, EscolherCalendario, eventosDoPeriodo, ItemEvento, MiniCalendario, nomeMes } from "./Calendario";
 
 const TIPOS: TipoTarefa[] = ["prova", "trabalho", "lista", "apresentacao", "atividade_moodle", "outro"];
@@ -64,9 +65,11 @@ export function Agenda() {
     async (mudanca: () => Promise<unknown>) => {
       const ok = await acao(mudanca);
       await recarregar();
+      // Prazo novo, tarefa concluída ou apagada: os lembretes do Windows acompanham.
+      void reprogramarLembretes(banco).catch(() => undefined);
       return ok;
     },
-    [acao, recarregar],
+    [acao, recarregar, banco],
   );
 
   const grupos = agruparTarefas(lista);

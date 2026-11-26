@@ -4,6 +4,9 @@ import {
   configuracao,
   gravarEscolhaInstituicao,
   gravarLembretesPadrao,
+  gravarPreferenciasNotificacao,
+  lerPreferenciasNotificacao,
+  type PreferenciasNotificacao,
   lerLembretesPadrao,
   semestres,
   TIPOS_TAREFA,
@@ -13,6 +16,7 @@ import {
   type Semestre,
 } from "@better-student/shared";
 import { isTauri } from "@tauri-apps/api/core";
+import { notificacoesDisponiveis, notificar, reprogramarLembretes } from "../notificacoes";
 import { useSincronizacao } from "../sincronizacao";
 import { useApp } from "../contexto";
 import { conexaoDisponivel, desconectar as desconectarEmail, estaConectado as emailConectado } from "../email/conexao";
@@ -53,6 +57,7 @@ export function Configuracoes() {
       <Instituicao />
       {dados && <Regras semestre={dados.semestre} />}
       <Contas />
+      <NotificacoesWindows />
       <Notificacoes />
       <Aparencia />
       <Materiais />
@@ -295,6 +300,66 @@ function Contas() {
 
 const MINUTOS_DIA = 24 * 60;
 
+/** O que vira notificação do Windows (avisos na hora e lembretes agendados). */
+function NotificacoesWindows() {
+  const { t } = useTranslation();
+  const { banco, acao } = useApp();
+  const [prefs, setPrefs] = useState<PreferenciasNotificacao | null>(null);
+  const [mensagem, setMensagem] = useState<string | null>(null);
+
+  useEffect(() => {
+    void lerPreferenciasNotificacao(banco).then(setPrefs);
+  }, [banco]);
+  if (!prefs) return null;
+
+  async function mudar(campo: keyof PreferenciasNotificacao, valor: boolean) {
+    const novas = { ...prefs!, [campo]: valor };
+    setPrefs(novas);
+    setMensagem(null);
+    // Grava na hora (é só uma caixa de marcar) e reagenda os lembretes.
+    if (await acao(() => gravarPreferenciasNotificacao(banco, novas))) void reprogramarLembretes(banco).catch(() => undefined);
+  }
+
+  async function testar() {
+    try {
+      await notificar(t("config.windows.testeTitulo"), t("config.windows.testeTexto"));
+      setMensagem(t("config.windows.testeEnviado"));
+    } catch (e) {
+      setMensagem(t("config.windows.testeFalhou", { erro: String(e) }));
+    }
+  }
+
+  const grupos = ["notas", "provas", "moodle", "email", "lembretes"] as const;
+  return (
+    <Secao titulo={t("config.windows.titulo")} dica={t("config.windows.dica")}>
+      <label className="linha-marcar">
+        <input type="checkbox" checked={prefs.windows} onChange={(e) => void mudar("windows", e.target.checked)} />
+        <strong>{t("config.windows.geral")}</strong>
+      </label>
+      <ul className="lista-marcar">
+        {grupos.map((g) => (
+          <li key={g}>
+            <label className="linha-marcar">
+              <input type="checkbox" disabled={!prefs.windows} checked={prefs[g]} onChange={(e) => void mudar(g, e.target.checked)} />
+              <span>
+                {t(`config.windows.grupos.${g}`)}
+                <span className="pequeno suave"> · {t(`config.windows.dicas.${g}`)}</span>
+              </span>
+            </label>
+          </li>
+        ))}
+      </ul>
+      <div className="acoes">
+        <button type="button" className="botao" disabled={!notificacoesDisponiveis() || !prefs.windows} onClick={() => void testar()}>
+          {t("config.windows.testar")}
+        </button>
+        {mensagem && <span className="pequeno suave">{mensagem}</span>}
+      </div>
+      {!notificacoesDisponiveis() && <p className="pequeno suave">{t("config.windows.soNoApp")}</p>}
+    </Secao>
+  );
+}
+
 function Notificacoes() {
   const { t } = useTranslation();
   const { banco, acao } = useApp();
@@ -368,7 +433,16 @@ function Notificacoes() {
       </div>
       <p className="pequeno suave">{t("config.notificacoes.aviso")}</p>
       <div className="acoes">
-        <button type="button" className="botao primario" onClick={async () => setSalvo(await acao(() => gravarLembretesPadrao(banco, lembretes)))}>
+        <button
+          type="button"
+          className="botao primario"
+          onClick={async () => {
+            const ok = await acao(() => gravarLembretesPadrao(banco, lembretes));
+            setSalvo(ok);
+            // As regras novas valem já para os lembretes agendados no Windows.
+            if (ok) void reprogramarLembretes(banco).catch(() => undefined);
+          }}
+        >
           {t("comum.salvar")}
         </button>
         {salvo && <span className="pequeno texto-ok">{t("config.salvo")}</span>}

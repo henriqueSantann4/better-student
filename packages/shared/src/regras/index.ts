@@ -9,3 +9,4 @@ export * from "./frase.ts";
 export * from "./lembretes.ts";
 export * from "./inicio.ts";
 export * from "./avisos.ts";
+export * from "./notificacoes.ts";

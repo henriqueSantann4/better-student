@@ -16,6 +16,8 @@ fn main() {
             "email_buscar",
             "moodle_conectar",
             "moodle_fechar_escondido",
+            "notificar",
+            "lembretes_agendar",
             "moodle_conectado",
             "moodle_chave",
             "moodle_desconectar",

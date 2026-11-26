@@ -14,7 +14,9 @@ export type ChaveConfiguracao =
   /** Última lista de salas, notas e arquivos do Moodle (para abrir as telas sem esperar). */
   | "cacheMoodle"
   /** Quando a caixa "Enquanto você estava fora" foi fechada pela última vez. */
-  | "ultimaVisita";
+  | "ultimaVisita"
+  /** O que vira notificação do Windows (ver regras/notificacoes). */
+  | "notificacoes";
 
 /** Configurações gerais, guardadas como JSON numa tabela chave/valor. */
 export const configuracao = {

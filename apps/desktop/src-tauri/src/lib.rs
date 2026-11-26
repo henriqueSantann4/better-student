@@ -6,6 +6,7 @@
 
 mod email;
 mod materiais;
+mod notificacoes;
 mod moodle;
 
 use tauri::{AppHandle, Emitter, Manager, WebviewUrl, WebviewWindow, WebviewWindowBuilder};
@@ -273,6 +274,8 @@ pub fn run() {
             email::email_conectado,
             email::email_desconectar,
             email::email_buscar,
+            notificacoes::notificar,
+            notificacoes::lembretes_agendar,
             moodle::moodle_fechar_escondido,
             moodle::moodle_conectar,
             moodle::moodle_conectado,

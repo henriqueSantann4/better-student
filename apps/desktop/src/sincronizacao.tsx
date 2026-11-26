@@ -26,6 +26,7 @@ import {
 } from "@better-student/shared";
 import { useApp } from "./contexto";
 import { CORES } from "./cores";
+import { avisarNovidades, reprogramarLembretes } from "./notificacoes";
 import { sincronizar as sincronizarEmail, estaConectado as emailConectado } from "./email/conexao";
 import { conectarEscondido, estaConectado as moodleConectado, lerSiteMoodle, PRECISA_ENTRAR_SUAP } from "./moodle/api";
 import { buscarMoodle, gravarCacheMoodle, lerCacheMoodle, type CacheMoodle } from "./moodle/cache";
@@ -86,7 +87,9 @@ export function ProvedorSincronizacao({ children }: { children: ReactNode }) {
       // Boletim de outro período (ex.: o semestre virou): não mistura sozinho.
       if (periodoConfere(boletim, semestre) === false) throw new Error("periodoDiferente");
       const r = await sincronizarSuap(banco, semestre, boletim, extras, { cores: CORES });
-      await novidades.registrar(banco, novidadesDoSuap(r));
+      const doSuap = novidadesDoSuap(r);
+      await novidades.registrar(banco, doSuap);
+      void avisarNovidades(banco, doSuap);
       await avisarTelas();
     },
     [banco, avisarTelas],
@@ -156,6 +159,7 @@ export function ProvedorSincronizacao({ children }: { children: ReactNode }) {
           ...novidadesDoCache(anterior, cache, disciplinaDaSala),
         ];
         await novidades.registrar(banco, lista);
+        void avisarNovidades(banco, lista);
       }
       await avisarTelas();
       marcar("moodle", { estado: "ok", em: new Date() });
@@ -170,10 +174,9 @@ export function ProvedorSincronizacao({ children }: { children: ReactNode }) {
     marcar("email", { estado: "buscando" });
     try {
       const { importantes } = await sincronizarEmail(banco, endereco);
-      await novidades.registrar(
-        banco,
-        importantes.map((e) => ({ tipo: "email", titulo: e.assunto || "(sem assunto)", detalhe: e.deNome || e.deEmail })),
-      );
+      const doEmail = importantes.map((e): NovaNovidade => ({ tipo: "email", titulo: e.assunto || "(sem assunto)", detalhe: e.deNome || e.deEmail }));
+      await novidades.registrar(banco, doEmail);
+      void avisarNovidades(banco, doEmail);
       await avisarTelas();
       marcar("email", { estado: "ok", em: new Date() });
     } catch (erro) {
@@ -187,10 +190,12 @@ export function ProvedorSincronizacao({ children }: { children: ReactNode }) {
     try {
       await Promise.all([atualizarSuap(false), atualizarMoodle(), atualizarEmail()]);
     } finally {
+      // Provas do SUAP e atividades do Moodle podem ter mudado: os lembretes do Windows acompanham.
+      void reprogramarLembretes(banco).catch(() => undefined);
       rodando.current = false;
       setPrimeiraFeita(true);
     }
-  }, [atualizarSuap, atualizarMoodle, atualizarEmail]);
+  }, [banco, atualizarSuap, atualizarMoodle, atualizarEmail]);
 
   const entrarNoSuap = useCallback(async () => {
     const servidor = await lerServidorSuap(banco);

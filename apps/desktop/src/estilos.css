@@ -2077,3 +2077,20 @@ textarea {
   background: #fff;
 }
 
+/* Caixas de marcar das Configurações (notificações do Windows). */
+.linha-marcar {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  cursor: pointer;
+}
+
+.lista-marcar {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 10px 0 12px 22px;
+  padding: 0;
+  list-style: none;
+}
+

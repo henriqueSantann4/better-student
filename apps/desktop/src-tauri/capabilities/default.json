@@ -18,6 +18,8 @@
     "allow-email-buscar",
     "allow-moodle-conectar",
     "allow-moodle-fechar-escondido",
+    "allow-notificar",
+    "allow-lembretes-agendar",
     "allow-moodle-conectado",
     "allow-moodle-chave",
     "allow-moodle-desconectar",

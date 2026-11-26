@@ -41,6 +41,17 @@ tauri-plugin-updater = "2"
 # Reabrir o app depois de atualizar.
 tauri-plugin-process = "2"
 
+# Notificações do Windows (mostrar na hora e agendar lembretes no próprio
+# Windows). Mesma versão que o Tauri já usa, para não compilar duas.
+[target.'cfg(windows)'.dependencies]
+windows = { version = "0.62", features = [
+  "UI_Notifications",
+  "Data_Xml_Dom",
+  "Foundation",
+  "Foundation_Collections",
+  "Win32_System_WinRT",
+] }
+
 [profile.release]
 # Prioriza um executável pequeno, de acordo com a proposta de app leve.
 codegen-units = 1

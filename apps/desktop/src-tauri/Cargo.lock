@@ -312,6 +312,7 @@ dependencies = [
  "tauri-plugin-sql",
  "tauri-plugin-updater",
  "ureq",
+ "windows",
 ]
 
 [[package]]

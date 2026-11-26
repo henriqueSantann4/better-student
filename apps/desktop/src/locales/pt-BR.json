@@ -487,7 +487,7 @@
       "seguranca": "Senhas e chaves de acesso ficam no cofre do Windows, nunca no banco do app. Desconectar apaga a chave do cofre."
     },
     "notificacoes": {
-      "titulo": "Notificações",
+      "titulo": "Lembretes de prazos",
       "dica": "Quantos lembretes cada tipo de tarefa recebe e com quanta antecedência. Cada tarefa pode ter os seus, na Agenda.",
       "tipo": "Tipo",
       "avisar": "Avisar",
@@ -495,7 +495,7 @@
       "quantidade": "Lembretes",
       "dias": "Começar (dias antes)",
       "intervalo": "Intervalo (horas)",
-      "aviso": "Os lembretes vão ser agendados no próprio Windows, para chegarem mesmo com o app fechado. Essa parte ainda está em teste: as escolhas já ficam guardadas e passam a valer assim que ela for liberada."
+      "aviso": "Os lembretes ficam agendados no próprio Windows e chegam mesmo com o app fechado. Eles são refeitos sempre que o app abre ou a Agenda muda."
     },
     "aparencia": {
       "titulo": "Aparência",
@@ -515,6 +515,31 @@
       "botao": "Buscar tudo do SUAP de novo",
       "dica": "Ao abrir, o app busca só o que muda (boletim, notas e datas de prova). Horários, calendário acadêmico e critérios de avaliação são buscados na primeira vez; use este botão se algo deles mudou.",
       "buscando": "Buscando no SUAP…"
+    },
+    "windows": {
+      "titulo": "Notificações do Windows",
+      "dica": "Avisos que aparecem no canto da tela. As novidades chegam quando o app atualiza; os lembretes de prazo ficam agendados no próprio Windows e chegam mesmo com o app fechado.",
+      "geral": "Mostrar notificações do Windows",
+      "grupos": {
+        "notas": "Notas novas",
+        "provas": "Provas e trabalhos do SUAP",
+        "moodle": "Atividades e arquivos do Moodle",
+        "email": "E-mails novos",
+        "lembretes": "Lembretes de prazos"
+      },
+      "dicas": {
+        "notas": "do SUAP e do Moodle, assim que aparecem",
+        "provas": "marcados, remarcados ou desmarcados pelo professor",
+        "moodle": "postados nas salas",
+        "email": "da aba Principal",
+        "lembretes": "seguindo a tabela abaixo"
+      },
+      "testar": "Mandar uma notificação de teste",
+      "testeTitulo": "Better Student",
+      "testeTexto": "As notificações estão funcionando.",
+      "testeEnviado": "Enviada. Se não apareceu, confira se o Windows não está em \"Não incomodar\".",
+      "testeFalhou": "Não consegui mostrar: {{erro}}",
+      "soNoApp": "As notificações do Windows só funcionam no app instalado."
     }
   },
   "inicio": {
@@ -665,5 +690,27 @@
     "falhou": "Não consegui atualizar: {{mensagem}}",
     "tentarDeNovo": "Tentar de novo",
     "continuar": "Abrir sem atualizar desta vez"
+  },
+  "notificacoes": {
+    "titulos": {
+      "nota": "Nota nova",
+      "prova_suap": "Prova ou trabalho marcado no SUAP",
+      "prova_remarcada": "Data mudou no SUAP",
+      "prova_removida": "Saiu do SUAP",
+      "atividade_moodle": "Atividade nova no Moodle",
+      "arquivo_moodle": "Arquivo novo no Moodle",
+      "email": "E-mail novo"
+    },
+    "resumo": {
+      "titulo_one": "{{count}} novidade no Better Student",
+      "titulo_other": "{{count}} novidades no Better Student",
+      "comNotas_one": "Inclui {{count}} nota nova. Abra o app para ver.",
+      "comNotas_other": "Inclui {{count}} notas novas. Abra o app para ver.",
+      "texto": "Abra o app para ver."
+    },
+    "lembrete": {
+      "titulo": "{{tipo}}: {{titulo}}",
+      "prazo": "{{quando}}"
+    }
   }
 }
