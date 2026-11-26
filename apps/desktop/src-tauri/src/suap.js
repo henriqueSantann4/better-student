@@ -14,8 +14,8 @@
   var SILENCIOSO = window.__BETTER_STUDENT_SILENCIOSO__ === true;
   // Busca completa (horários, calendário, critérios das turmas) ou só o que muda.
   var COMPLETO = window.__BETTER_STUDENT_COMPLETO__ !== false;
-  // Aberta por um atalho (ex.: enviar atividade complementar): é do aluno, o app não busca nada.
-  var ATALHO = window.__BETTER_STUDENT_ATALHO__ === true;
+  // Aberta escondida num formulário (atividade complementar): lê as opções e envia o que o aluno preencheu no app.
+  var FORMULARIO = window.__BETTER_STUDENT_FORMULARIO__ === true;
 
   /** Na janela escondida, quando não dá para seguir: avisa o app, que fecha a janela. */
   function desistir(motivo) {
@@ -251,18 +251,138 @@
     return calendario.ok && htmlCalendario.indexOf("calendario-referencia") >= 0 ? htmlCalendario : null;
   }
 
-  if (ATALHO) {
-    var mostrarAviso = function () {
-      if (document.querySelector('input[type="password"]')) {
-        aviso("entre no SUAP. Depois, se ele não abrir a página certa, use o atalho do app de novo.");
-      } else {
-        aviso("preencha e envie pelo próprio SUAP. Quando terminar, é só fechar esta janela.", "ok");
-      }
+  if (FORMULARIO) {
+    var invocar = function (comando, args) {
+      return window.__TAURI_INTERNALS__.invoke(comando, args);
     };
-    if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", mostrarAviso);
-    else mostrarAviso();
+    var textoDe = function (el) {
+      return (el.textContent || "").replace(/\s+/g, " ").trim();
+    };
+
+    /** Depois de Salvar, a página recarrega: o SUAP diz se aceitou ou quais campos estão errados. */
+    var conferirEnvio = function (form) {
+      var erros = [];
+      document.querySelectorAll(".errorlist li, .errornote, .msg.alert, .msg.error, p.errornote").forEach(function (el) {
+        var t = textoDe(el);
+        if (!t) return;
+        // Junta o nome do campo ao erro, quando dá: "Carga Horária: Este campo é obrigatório."
+        var linha = el.closest(".field-box, .field-box-first, .form-row");
+        var rotulo = linha && linha.querySelector("label") ? textoDe(linha.querySelector("label")).replace(/:$/, "") : "";
+        erros.push(rotulo && t.indexOf(rotulo) < 0 ? rotulo + ": " + t : t);
+      });
+      if (erros.length === 0 && form) erros.push("O SUAP não aceitou, mas não disse o motivo. Confira os campos.");
+      if (form || erros.length) {
+        return invocar("entregar_envio_suap", { ok: false, mensagens: erros });
+      }
+      var sucesso = [];
+      document.querySelectorAll(".msg.success, .messagelist .success, .msg.info").forEach(function (el) {
+        if (textoDe(el)) sucesso.push(textoDe(el));
+      });
+      return invocar("entregar_envio_suap", { ok: true, mensagens: sucesso });
+    };
+
+    /** As opções de cada campo, para o app montar o formulário dele (sem preencher nada). */
+    var lerFormulario = async function (form) {
+      var opcoes = function (seletor) {
+        var sel = form.querySelector(seletor);
+        return sel
+          ? Array.prototype.slice
+              .call(sel.options)
+              .filter(function (o) { return o.value; })
+              .map(function (o) { return { valor: o.value, texto: textoDe(o) }; })
+          : [];
+      };
+      var vinculacoes = Array.prototype.slice.call(form.querySelectorAll('input[name="vinculacao"]')).map(function (r) {
+        var rotulo = form.querySelector('label[for="' + r.id + '"]');
+        return { valor: r.value, texto: rotulo ? textoDe(rotulo) : r.value };
+      });
+      // O ano letivo é carregado pelo SUAP quando se abre a lista (select2 com ajax): faz o mesmo pedido.
+      var anos = [];
+      try {
+        var sel = form.querySelector('select[name="ano_letivo"]');
+        var cfg = window.jQuery && window.jQuery(sel).data("select2").options.options.ajax;
+        if (cfg) {
+          var params = cfg.data ? cfg.data({ term: "", page: 1 }) : {};
+          var resposta = await window.jQuery.ajax({ url: cfg.url, data: params, dataType: "json" });
+          var lista = cfg.processResults ? cfg.processResults(resposta, { page: 1 }).results : resposta.results || resposta;
+          anos = (lista || []).map(function (a) { return { valor: String(a.id), texto: String(a.text) }; });
+        }
+      } catch (e) {
+        anos = [];
+      }
+      var ajuda = form.querySelector("#id_documento") && form.querySelector("#id_documento").closest(".form-row");
+      await invocar("entregar_formulario_suap", {
+        dados: {
+          anos: anos,
+          periodos: opcoes('select[name="periodo_letivo"]'),
+          vinculacoes: vinculacoes,
+          tipos: opcoes('select[name="tipo"]'),
+          ajudaAnexo: ajuda && ajuda.querySelector(".help") ? textoDe(ajuda.querySelector(".help")) : "",
+        },
+      });
+    };
+
+    /** Chamado pelo app (comando suap_formulario_enviar) com o que o aluno preencheu. */
+    window.__betterStudentEnviar = function (d) {
+      var form = document.getElementById("atividadecomplementar_form");
+      if (!form) return invocar("entregar_envio_suap", { ok: false, mensagens: ["O formulário do SUAP não está aberto."] });
+      var campo = function (nome) { return form.querySelector('[name="' + nome + '"]'); };
+      var por = function (nome, valor) {
+        var el = campo(nome);
+        if (!el) return;
+        el.value = valor;
+        el.dispatchEvent(new Event("change", { bubbles: true }));
+      };
+      // Ano letivo (select2): a opção escolhida entra na lista e fica selecionada.
+      var ano = campo("ano_letivo");
+      if (ano) {
+        ano.innerHTML = "";
+        ano.appendChild(new Option(d.anoTexto, d.ano, true, true));
+        if (window.jQuery) window.jQuery(ano).trigger("change");
+      }
+      por("periodo_letivo", d.periodo);
+      form.querySelectorAll('input[name="vinculacao"]').forEach(function (r) { r.checked = r.value === d.vinculacao; });
+      por("tipo", d.tipo);
+      por("descricao", d.atividade);
+      por("carga_horaria", d.cargaHoraria);
+      por("data_inicio", d.dataInicio);
+      por("data_fim", d.dataFim);
+      por("informacoes_complementares", d.informacoes || "");
+      // O anexo: o arquivo que o aluno escolheu no app.
+      var arquivo = campo("documento");
+      if (arquivo && d.anexo) {
+        var binario = atob(d.anexo.base64);
+        var bytes = new Uint8Array(binario.length);
+        for (var i = 0; i < binario.length; i++) bytes[i] = binario.charCodeAt(i);
+        var dt = new DataTransfer();
+        dt.items.add(new File([bytes], d.anexo.nome, { type: d.anexo.tipo }));
+        arquivo.files = dt.files;
+      }
+      try {
+        sessionStorage.setItem("better-student-enviando", "1");
+      } catch (e) {}
+      var salvar = form.querySelector('input[type="submit"][name="atividadecomplementar_form"]') || form.querySelector('input[type="submit"]');
+      if (salvar) salvar.click();
+      else form.submit();
+    };
+
+    var iniciar = async function () {
+      if (document.querySelector('input[type="password"]')) return desistir("login");
+      var form = document.getElementById("atividadecomplementar_form");
+      var enviando = false;
+      try {
+        enviando = sessionStorage.getItem("better-student-enviando") === "1";
+        sessionStorage.removeItem("better-student-enviando");
+      } catch (e) {}
+      if (enviando) return conferirEnvio(form);
+      if (!form) return desistir("sem_formulario");
+      await lerFormulario(form);
+    };
+    if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", iniciar);
+    else iniciar();
     return;
   }
+
 
   if (document.readyState === "loading") {
     document.addEventListener("DOMContentLoaded", buscarBoletim);

@@ -12,6 +12,7 @@
     "process:allow-restart",
     "allow-abrir-suap",
     "allow-fechar-suap-escondido",
+    "allow-suap-formulario-enviar",
     "allow-email-conectar",
     "allow-email-conectado",
     "allow-email-desconectar",

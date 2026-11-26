@@ -2162,3 +2162,36 @@ textarea {
   opacity: 0.6;
 }
 
+/* ---------- Enviar atividade complementar ---------- */
+
+.formulario-suap {
+  max-width: 900px;
+}
+
+.grupo-radio {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px 18px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.grupo-radio legend {
+  width: 100%;
+  margin-bottom: 4px;
+  padding: 0;
+}
+
+.lista-problemas {
+  margin: 0;
+  padding-left: 20px;
+}
+
+
+.formulario .grupo-radio label.linha-marcar {
+  flex-direction: row;
+  align-items: center;
+  gap: 6px;
+}

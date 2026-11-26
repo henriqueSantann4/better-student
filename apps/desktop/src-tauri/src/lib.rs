@@ -56,11 +56,12 @@ async fn abrir_suap(
     completo: Option<bool>,
     caminho: Option<String>,
 ) -> Result<(), String> {
-    // `caminho`: abre numa página do SUAP para o ALUNO usar (atalho, ex.:
-    // enviar atividade complementar). Nesse modo o script não busca nada e a
-    // janela não fecha sozinha: o app só leva até a página certa.
-    let atalho = caminho.is_some();
-    let silencioso = silencioso.unwrap_or(false) && !atalho;
+    // `caminho`: abre ESCONDIDA numa página de formulário do SUAP (ex.:
+    // solicitar atividade complementar). O script lê as opções do formulário
+    // para o app montar o seu, e depois preenche e envia o que o ALUNO
+    // escreveu no app (ver `suap_formulario_enviar`). Nada é inventado.
+    let formulario = caminho.is_some();
+    let silencioso = silencioso.unwrap_or(false) || formulario;
     let completo = completo.unwrap_or(true);
     let mut url: tauri::Url = servidor.parse().map_err(|_| "endereço do SUAP inválido".to_string())?;
     if let Some(caminho) = caminho {
@@ -92,7 +93,7 @@ async fn abrir_suap(
 
     // O modo vai num script à parte, que roda antes do `suap.js`.
     let modo = format!(
-        "window.__BETTER_STUDENT_SILENCIOSO__ = {silencioso}; window.__BETTER_STUDENT_COMPLETO__ = {completo}; window.__BETTER_STUDENT_ATALHO__ = {atalho};"
+        "window.__BETTER_STUDENT_SILENCIOSO__ = {silencioso}; window.__BETTER_STUDENT_COMPLETO__ = {completo}; window.__BETTER_STUDENT_FORMULARIO__ = {formulario};"
     );
     WebviewWindowBuilder::new(&app, JANELA_SUAP, WebviewUrl::External(url))
         .title("SUAP · Better Student")
@@ -116,6 +117,58 @@ fn suap_sem_sessao(app: AppHandle, janela: WebviewWindow, motivo: String) -> Res
     let motivo: String = motivo.chars().take(200).collect();
     app.emit_to("main", "suap:sem_sessao", motivo).map_err(|e| e.to_string())?;
     janela.destroy().map_err(|e| e.to_string())
+}
+
+/// Limite do que a janela do SUAP devolve sobre um formulário (opções, mensagens).
+const TAMANHO_MAXIMO_FORMULARIO: usize = 200 * 1024;
+/// Limite do que o app manda para o formulário (o anexo do SUAP vai até 5 MB; em base64, ~6,7 MB).
+const TAMANHO_MAXIMO_ENVIO: usize = 8 * 1024 * 1024;
+
+/// A janela escondida leu o formulário do SUAP (as opções de cada campo):
+/// repassa ao app, que monta o formulário dele com elas.
+#[tauri::command]
+fn entregar_formulario_suap(app: AppHandle, janela: WebviewWindow, dados: serde_json::Value) -> Result<(), String> {
+    if janela.label() != JANELA_SUAP {
+        return Err("comando exclusivo da janela do SUAP".into());
+    }
+    if dados.to_string().len() > TAMANHO_MAXIMO_FORMULARIO {
+        return Err("formulário grande demais".into());
+    }
+    app.emit_to("main", "suap:formulario", dados).map_err(|e| e.to_string())
+}
+
+/// Resultado do envio: `ok` e as mensagens do SUAP (de sucesso ou os erros
+/// de cada campo). Deu certo, a janela escondida fecha; deu erro, ela fica
+/// no formulário para o aluno corrigir no app e enviar de novo.
+#[tauri::command]
+fn entregar_envio_suap(app: AppHandle, janela: WebviewWindow, ok: bool, mensagens: Vec<String>) -> Result<(), String> {
+    if janela.label() != JANELA_SUAP {
+        return Err("comando exclusivo da janela do SUAP".into());
+    }
+    let mensagens: Vec<String> = mensagens.into_iter().take(30).map(|m| m.chars().take(300).collect()).collect();
+    app.emit_to("main", "suap:envio", serde_json::json!({ "ok": ok, "mensagens": mensagens }))
+        .map_err(|e| e.to_string())?;
+    if ok {
+        let _ = janela.destroy();
+    }
+    Ok(())
+}
+
+/// Chamado pelo APP (janela principal) quando o aluno clica em Enviar: passa
+/// o que ele preencheu para o formulário do SUAP aberto na janela escondida,
+/// que preenche os campos e salva. Os dados vão como JSON (nunca como código).
+#[tauri::command]
+fn suap_formulario_enviar(app: AppHandle, dados: serde_json::Value) -> Result<(), String> {
+    let texto = serde_json::to_string(&dados).map_err(|e| e.to_string())?;
+    if texto.len() > TAMANHO_MAXIMO_ENVIO {
+        return Err("anexo grande demais (o SUAP aceita até 5 MB)".into());
+    }
+    let janela = app
+        .get_webview_window(JANELA_SUAP)
+        .ok_or_else(|| "o formulário do SUAP não está aberto; abra a aba de novo".to_string())?;
+    janela
+        .eval(&format!("window.__betterStudentEnviar && window.__betterStudentEnviar({texto});"))
+        .map_err(|e| e.to_string())
 }
 
 /// Fecha a janela do SUAP se ela estiver escondida (o app desistiu de esperar).
@@ -297,6 +350,9 @@ pub fn run() {
             abrir_suap,
             entregar_suap,
             suap_sem_sessao,
+            entregar_formulario_suap,
+            entregar_envio_suap,
+            suap_formulario_enviar,
             fechar_suap_escondido,
             email::email_conectar,
             email::email_conectado,

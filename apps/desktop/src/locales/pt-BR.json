@@ -734,34 +734,39 @@
   },
   "suap": {
     "titulo": "SUAP",
-    "explicacao": "Atalhos para as páginas do SUAP que dão trabalho de achar. O app só abre a página, já com o seu login; você preenche, anexa e envia pelo próprio SUAP.",
-    "soNoApp": "Os atalhos abrem a janela do SUAP, que só existe no app.",
+    "soNoApp": "O envio pelo SUAP só funciona no app.",
     "semServidor": "O endereço do SUAP não está configurado (Configurações → Sistemas e contas).",
-    "atalhos": "Páginas",
-    "abrir": "Abrir no SUAP",
-    "turmas": "Turmas virtuais",
-    "turmasDica": "Plano de ensino, aulas dadas, faltas por dia e materiais de cada disciplina.",
-    "paginas": {
-      "atividadeComplementar": {
-        "titulo": "Enviar atividade complementar",
-        "dica": "Certificados de cursos, eventos, palestras e projetos, com o anexo."
+    "exemplo": "Modo navegador: opções de exemplo, só para ver a tela (o envio fica desligado).",
+    "carregando": "Abrindo o formulário do SUAP…",
+    "esperandoAtualizacao": "Esperando a atualização do SUAP terminar…",
+    "precisaEntrar": "O SUAP pediu para entrar de novo.",
+    "tentarDeNovo": "Tentar de novo",
+    "atividade": {
+      "titulo": "Enviar atividade complementar",
+      "explicacao": "Preencha tudo aqui e envie: o app manda para o SUAP, com o seu login, e mostra a resposta. As opções são as do próprio SUAP.",
+      "escolha": "Escolha…",
+      "campos": {
+        "ano": "Ano letivo",
+        "periodo": "Período letivo",
+        "vinculacao": "Vinculação",
+        "tipo": "Tipo",
+        "atividade": "Atividade",
+        "cargaHoraria": "Carga horária (horas)",
+        "inicio": "Data de início",
+        "fim": "Data de conclusão",
+        "informacoes": "Informações complementares",
+        "anexo": "Anexo (certificado ou comprovante)"
       },
-      "minhasAvaliacoes": {
-        "titulo": "Minhas avaliações",
-        "dica": "Calendário de provas e trabalhos lançados pelos professores."
-      },
-      "boletins": {
-        "titulo": "Boletins",
-        "dica": "Notas e faltas de todos os semestres."
-      },
-      "turmasVirtuais": {
-        "titulo": "Turmas virtuais",
-        "dica": "A lista de todas as suas turmas no SUAP."
-      },
-      "dadosAluno": {
-        "titulo": "Dados do aluno",
-        "dica": "Matrícula, histórico, atestados e documentos."
-      }
+      "vinculacaoDica": "Atividades \"Não curricular\" não contam para a carga horária obrigatória do curso.",
+      "atividadeDica": "Nome da atividade, com até 100 caracteres.",
+      "anexoDica": "pdf, png ou jpg, até 5 MB.",
+      "obrigatorio": "Preencha: {{campo}}.",
+      "datasInvertidas": "A data de conclusão não pode ser antes da de início.",
+      "anexoGrande": "O anexo passa de 5 MB, o limite do SUAP.",
+      "enviar": "Enviar para o SUAP",
+      "enviando": "Enviando…",
+      "enviada": "Atividade enviada ao SUAP. Agora é esperar a avaliação da coordenação.",
+      "outra": "Enviar outra atividade"
     }
   }
 }

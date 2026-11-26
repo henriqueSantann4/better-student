@@ -135,11 +135,93 @@ export function buscarSuapEscondido(servidor: string, completo: boolean): Promis
   });
 }
 
-/**
- * Abre a janela do SUAP já numa página, para o aluno usar (atalho). O app não
- * preenche nem envia nada: só leva até lá, com o login do SUAP que já está na janela.
- */
-export async function abrirNoSuap(servidor: string, caminho: string): Promise<void> {
-  await invoke("abrir_suap", { servidor, caminho });
+/** Opções do formulário de atividade complementar, lidas do próprio SUAP. */
+export interface Opcao {
+  valor: string;
+  texto: string;
+}
+export interface FormularioAtividade {
+  anos: Opcao[];
+  periodos: Opcao[];
+  vinculacoes: Opcao[];
+  tipos: Opcao[];
+  /** Texto de ajuda do anexo, do SUAP ("pdf, png ou jpg. Tamanho máximo: 5Mb"). */
+  ajudaAnexo: string;
 }
 
+/** O que o aluno preencheu no app, do jeito que o formulário do SUAP espera. */
+export interface EnvioAtividade {
+  ano: string;
+  anoTexto: string;
+  periodo: string;
+  vinculacao: string;
+  tipo: string;
+  atividade: string;
+  cargaHoraria: string;
+  /** dd/mm/aaaa */
+  dataInicio: string;
+  dataFim: string;
+  informacoes: string;
+  anexo: { nome: string; tipo: string; base64: string };
+}
+
+export const CAMINHO_ATIVIDADE_COMPLEMENTAR = "/edu/solicitar_atividade_complementar/";
+
+/** Espera um evento do Rust com tempo máximo; desiste fechando a janela escondida. */
+function esperar<T>(eventos: Record<string, (dado: unknown) => T>, iniciar: () => Promise<unknown>, limiteMs: number): Promise<T> {
+  return new Promise((resolver, rejeitar) => {
+    const paradas: UnlistenFn[] = [];
+    let terminou = false;
+    const terminar = (fazer: () => void) => {
+      if (terminou) return;
+      terminou = true;
+      window.clearTimeout(relogio);
+      paradas.forEach((p) => p());
+      fazer();
+    };
+    const relogio = window.setTimeout(() => {
+      void invoke("fechar_suap_escondido").catch(() => undefined);
+      terminar(() => rejeitar(new Error("o SUAP demorou demais para responder")));
+    }, limiteMs);
+    void (async () => {
+      try {
+        for (const [nome, converter] of Object.entries(eventos)) {
+          paradas.push(await listen(nome, (e) => terminar(() => resolver(converter(e.payload)))));
+        }
+        await iniciar();
+      } catch (erro) {
+        terminar(() => rejeitar(erro));
+      }
+    })();
+  });
+}
+
+/**
+ * Abre o formulário de atividade complementar do SUAP numa janela escondida
+ * (com a sessão do aluno) e lê as opções de cada campo. `"login"` = o SUAP
+ * pediu para entrar.
+ */
+export function abrirFormularioAtividade(servidor: string): Promise<FormularioAtividade | "login"> {
+  return esperar<FormularioAtividade | "login">(
+    {
+      "suap:formulario": (dado) => dado as FormularioAtividade,
+      "suap:sem_sessao": () => "login",
+    },
+    () => invoke("abrir_suap", { servidor, caminho: CAMINHO_ATIVIDADE_COMPLEMENTAR }),
+    60_000,
+  );
+}
+
+/** Manda o que o aluno preencheu; o SUAP responde se aceitou ou quais campos recusou. */
+export function enviarAtividade(dados: EnvioAtividade): Promise<{ ok: boolean; mensagens: string[] }> {
+  return esperar(
+    { "suap:envio": (dado) => dado as { ok: boolean; mensagens: string[] } },
+    () => invoke("suap_formulario_enviar", { dados }),
+    120_000,
+  );
+}
+
+/** Fecha o formulário escondido (ao sair da aba). */
+export function fecharFormulario(): Promise<void> {
+  return invoke("fechar_suap_escondido");
+}

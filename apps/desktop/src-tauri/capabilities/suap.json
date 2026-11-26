@@ -1,10 +1,10 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "suap",
-  "description": "Janela do SUAP (site externo). Ela só pode entregar o boletim ao app: nada de banco, arquivos ou outros comandos. O padrão de endereço cobre o SUAP de qualquer instituto (suap.<instituto>.edu.br).",
+  "description": "Janela do SUAP (site externo). Ela só pode entregar ao app o boletim e, no formulário de atividade complementar, as opções do formulário e o resultado do envio: nada de banco, arquivos ou outros comandos. O padrão de endereço cobre o SUAP de qualquer instituto (suap.<instituto>.edu.br).",
   "windows": ["suap"],
   "remote": {
     "urls": ["https://suap.*.edu.br/*"]
   },
-  "permissions": ["allow-entregar-suap", "allow-suap-sem-sessao"]
+  "permissions": ["allow-entregar-suap", "allow-suap-sem-sessao", "allow-entregar-formulario-suap", "allow-entregar-envio-suap"]
 }
