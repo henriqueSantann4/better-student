@@ -198,14 +198,15 @@ function esperar<T>(eventos: Record<string, (dado: unknown) => T>, iniciar: () =
 
 /**
  * Abre o formulário de atividade complementar do SUAP numa janela escondida
- * (com a sessão do aluno) e lê as opções de cada campo. `"login"` = o SUAP
- * pediu para entrar.
+ * (com a sessão do aluno) e lê as opções de cada campo. `{ falha: "login" }`
+ * = o SUAP pediu para entrar; outra falha traz o motivo.
  */
-export function abrirFormularioAtividade(servidor: string): Promise<FormularioAtividade | "login"> {
-  return esperar<FormularioAtividade | "login">(
+export function abrirFormularioAtividade(servidor: string): Promise<FormularioAtividade | { falha: string }> {
+  return esperar<FormularioAtividade | { falha: string }>(
     {
       "suap:formulario": (dado) => dado as FormularioAtividade,
-      "suap:sem_sessao": () => "login",
+      // "login" = o SUAP pediu para entrar; outro texto = a página não veio como esperado.
+      "suap:sem_sessao": (motivo) => ({ falha: String(motivo) }),
     },
     () => invoke("abrir_suap", { servidor, caminho: CAMINHO_ATIVIDADE_COMPLEMENTAR }),
     60_000,

@@ -300,7 +300,13 @@
       var anos = [];
       try {
         var sel = form.querySelector('select[name="ano_letivo"]');
-        var cfg = window.jQuery && window.jQuery(sel).data("select2").options.options.ajax;
+        // O SUAP liga o select2 depois que a página monta: espera até 5 s por ele.
+        var select2 = null;
+        for (var tentativa = 0; tentativa < 25 && !select2; tentativa++) {
+          select2 = window.jQuery && window.jQuery(sel).data("select2");
+          if (!select2) await new Promise(function (r) { setTimeout(r, 200); });
+        }
+        var cfg = select2 && select2.options.options.ajax;
         if (cfg) {
           var params = cfg.data ? cfg.data({ term: "", page: 1 }) : {};
           var resposta = await window.jQuery.ajax({ url: cfg.url, data: params, dataType: "json" });
@@ -378,8 +384,12 @@
       if (!form) return desistir("sem_formulario");
       await lerFormulario(form);
     };
-    if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", iniciar);
-    else iniciar();
+    // Depois do "load": os scripts do próprio SUAP (jQuery, select2) já rodaram.
+    var aoFalhar = function (erro) {
+      desistir("erro: " + (erro && erro.message ? erro.message : erro));
+    };
+    if (document.readyState === "complete") iniciar().catch(aoFalhar);
+    else window.addEventListener("load", function () { iniciar().catch(aoFalhar); });
     return;
   }
 

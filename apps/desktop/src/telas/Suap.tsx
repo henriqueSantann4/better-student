@@ -54,7 +54,9 @@ const OPCOES_EXEMPLO: FormularioAtividade = {
 export function Suap() {
   const { t } = useTranslation();
   const { banco } = useApp();
-  const { buscando, entrarNoSuap } = useSincronizacao();
+  const { buscando, entrarNoSuap, fontes } = useSincronizacao();
+  // O aluno clicou em "Entrar no SUAP": quando a entrada terminar, o formulário abre sozinho.
+  const [aguardandoEntrada, setAguardandoEntrada] = useState(false);
   const [estado, setEstado] = useState<Estado>({ fase: "esperando" });
   const noApp = suapAutomaticoDisponivel();
   // Um pedido por vez (o React, em desenvolvimento, roda os efeitos duas vezes).
@@ -80,8 +82,15 @@ export function Suap() {
     if (!servidor) return setEstado({ fase: "erro", mensagem: t("suap.semServidor") });
     setEstado({ fase: "carregando" });
     try {
-      const r = await abrirFormularioAtividade(servidor);
-      setEstado(r === "login" ? { fase: "login" } : { fase: "pronto", opcoes: r });
+      // A janela recém-criada às vezes ainda não tem a sessão pronta: tenta mais uma vez antes de pedir login.
+      let r = await abrirFormularioAtividade(servidor);
+      if ("falha" in r) {
+        await new Promise((resolver) => window.setTimeout(resolver, 1500));
+        r = await abrirFormularioAtividade(servidor);
+      }
+      if (!("falha" in r)) setEstado({ fase: "pronto", opcoes: r });
+      else if (r.falha === "login") setEstado({ fase: "login" });
+      else setEstado({ fase: "erro", mensagem: t("suap.paginaInesperada", { motivo: r.falha }) });
     } catch (e) {
       setEstado({ fase: "erro", mensagem: String(e) });
     }
@@ -91,6 +100,19 @@ export function Suap() {
   useEffect(() => {
     if (estado.fase === "esperando" && !buscando) void abrir();
   }, [estado.fase, buscando, abrir]);
+
+  // Depois de entrar no SUAP pela janela visível, abre o formulário sem precisar de "Tentar de novo".
+  // Só conta a entrada que começou depois do clique: o SUAP passa por "buscando" e volta a "ok".
+  const viuBuscando = useRef(false);
+  useEffect(() => {
+    if (!aguardandoEntrada) return;
+    if (fontes.suap.estado === "buscando") viuBuscando.current = true;
+    else if (fontes.suap.estado === "ok" && viuBuscando.current) {
+      viuBuscando.current = false;
+      setAguardandoEntrada(false);
+      setEstado({ fase: "esperando" });
+    }
+  }, [aguardandoEntrada, fontes.suap.estado]);
 
   // Ao sair da aba, fecha o formulário escondido.
   useEffect(() => () => void fecharFormulario().catch(() => undefined), []);
@@ -108,10 +130,19 @@ export function Suap() {
         {(estado.fase === "esperando" || estado.fase === "carregando") && (
           <p className="suave">{buscando ? t("suap.esperandoAtualizacao") : t("suap.carregando")}</p>
         )}
+        {estado.fase === "login" && aguardandoEntrada && <p className="pequeno suave">{t("suap.aguardandoEntrada")}</p>}
         {estado.fase === "login" && (
           <div className="acoes">
             <p className="texto-atencao">{t("suap.precisaEntrar")}</p>
-            <button type="button" className="botao primario" onClick={() => void entrarNoSuap()}>
+            <button
+              type="button"
+              className="botao primario"
+              onClick={() => {
+                viuBuscando.current = false;
+                setAguardandoEntrada(true);
+                void entrarNoSuap();
+              }}
+            >
               {t("atualizar.entrarSuap")}
             </button>
             <button type="button" className="botao" onClick={() => setEstado({ fase: "esperando" })}>

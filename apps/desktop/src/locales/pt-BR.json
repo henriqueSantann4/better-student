@@ -767,6 +767,8 @@
       "enviando": "Enviando…",
       "enviada": "Atividade enviada ao SUAP. Agora é esperar a avaliação da coordenação.",
       "outra": "Enviar outra atividade"
-    }
+    },
+    "paginaInesperada": "O SUAP não abriu o formulário como esperado ({{motivo}}). Tente de novo; se continuar, me avise com essa mensagem.",
+    "aguardandoEntrada": "Entre na janela do SUAP. Assim que terminar, o formulário abre aqui sozinho."
   }
 }
