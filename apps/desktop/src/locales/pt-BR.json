@@ -142,7 +142,23 @@
     "diasFaltados_one": "Faltou em {{count}} dia de aula ({{aulas}} aulas de falta)",
     "diasFaltados_other": "Faltou em {{count}} dias de aula ({{aulas}} aulas de falta)",
     "limiteDias_one": "O limite do semestre é {{count}} dia de aula ({{aulas}} aulas)",
-    "limiteDias_other": "O limite do semestre é {{count}} dias de aula ({{aulas}} aulas)"
+    "limiteDias_other": "O limite do semestre é {{count}} dias de aula ({{aulas}} aulas)",
+    "relatorio": {
+      "ver": "Ver faltas por data",
+      "esconder": "Esconder faltas por data",
+      "resumo": "Faltas em {{dias}} dias ({{aulas}} aulas), pelo SUAP",
+      "todos": "Ver todos os dias",
+      "soFaltas": "Só os dias com falta",
+      "nenhuma": "Nenhuma falta lançada no SUAP.",
+      "presente_one": "presente ({{count}} aula)",
+      "presente_other": "presente ({{count}} aulas)",
+      "faltou_one": "faltou {{faltas}} de {{count}} aula",
+      "faltou_other": "faltou {{faltas}} de {{count}} aulas",
+      "abonada_one": "faltou {{faltas}} de {{count}} aula (abonada)",
+      "abonada_other": "faltou {{faltas}} de {{count}} aulas (abonada)",
+      "prevista_one": "ainda vai acontecer ({{count}} aula)",
+      "prevista_other": "ainda vai acontecer ({{count}} aulas)"
+    }
   },
   "importar": {
     "botao": "Importar do SUAP",

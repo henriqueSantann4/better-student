@@ -10,6 +10,7 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), e
 
 ### Novo
 
+- **Relatório de faltas por data:** na tela de Faltas, clicar no nome da matéria (ou em "Ver faltas por data") mostra cada dia com falta, quantas aulas foram e se a falta foi abonada; dá para ver também os dias em que esteve presente e os que ainda vão acontecer.
 - **Notificações do Windows:** notas novas (SUAP e Moodle), provas e trabalhos marcados, remarcados ou desmarcados no SUAP, atividades e arquivos novos do Moodle e e-mails novos aparecem no canto da tela quando o app atualiza. Se chegarem muitas de uma vez, vira uma notificação só, com o resumo.
 - **Lembretes de prazos agendados no Windows:** seguindo a tabela de lembretes por tipo de tarefa, eles ficam agendados no próprio Windows e chegam mesmo com o app fechado. São refeitos sempre que o app abre, atualiza ou a Agenda muda.
 - **Configurações → Notificações do Windows:** liga e desliga tudo ou cada tipo, e manda uma notificação de teste.

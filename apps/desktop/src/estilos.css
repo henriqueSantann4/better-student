@@ -2094,3 +2094,71 @@ textarea {
   list-style: none;
 }
 
+/* ---------- Relatório de faltas por data ---------- */
+
+.link-titulo {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--texto);
+  font: inherit;
+  font-weight: 700;
+  text-align: left;
+  cursor: pointer;
+}
+
+.link-titulo:hover {
+  text-decoration: underline;
+}
+
+.relatorio-faltas {
+  margin-top: 4px;
+  padding-top: 8px;
+  border-top: 1px solid var(--borda);
+}
+
+.relatorio-lista {
+  display: flex;
+  flex-direction: column;
+  max-height: 320px;
+  margin: 6px 0 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.relatorio-dia {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  padding: 4px 0;
+  border-bottom: 1px solid var(--borda);
+}
+
+.relatorio-dia:last-child {
+  border-bottom: 0;
+}
+
+.relatorio-data {
+  min-width: 5.5em;
+  font-variant-numeric: tabular-nums;
+}
+
+.relatorio-dia.falta {
+  color: var(--perigo);
+  font-weight: 600;
+}
+
+.relatorio-dia.abonada {
+  color: var(--atencao-texto);
+}
+
+.relatorio-dia.presente,
+.relatorio-dia.prevista {
+  color: var(--suave);
+}
+
+.relatorio-dia.prevista {
+  opacity: 0.6;
+}
+

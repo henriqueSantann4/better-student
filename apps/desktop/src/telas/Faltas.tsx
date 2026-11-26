@@ -10,6 +10,7 @@ import {
   nivelFaltas,
   planejarEncontros,
   resumirFaltas,
+  type AulaSuap,
   type Disciplina,
 } from "@better-student/shared";
 import { useSemestre } from "../contexto";
@@ -131,6 +132,8 @@ function AulasDeHoje() {
 
 function ResumoDisciplina({ disciplina }: { disciplina: Disciplina }) {
   const { t } = useTranslation();
+  const [relatorio, setRelatorio] = useState(false);
+  const aulasSuap = disciplina.suap?.aulas ?? [];
   const { semestre, horarios, faltas, eventos } = useSemestre();
   // Encontros que ainda vão acontecer até o fim das aulas (pelo calendário).
   const plano = planejarEncontros(
@@ -160,7 +163,14 @@ function ResumoDisciplina({ disciplina }: { disciplina: Disciplina }) {
   return (
     <article className="resumo" style={{ borderTopColor: disciplina.cor ?? undefined }}>
       <div className="resumo-topo">
-        <strong>{disciplina.nome}</strong>
+        {/* Clicar na matéria abre o relatório de faltas por data (quando há dados do SUAP). */}
+        {aulasSuap.length > 0 ? (
+          <button type="button" className="link-titulo" aria-expanded={relatorio} onClick={() => setRelatorio(!relatorio)}>
+            {disciplina.nome}
+          </button>
+        ) : (
+          <strong>{disciplina.nome}</strong>
+        )}
         <span className={`etiqueta ${nivel}`}>{t(`faltas.nivel.${nivel}`)}</span>
       </div>
       <div
@@ -243,6 +253,12 @@ function ResumoDisciplina({ disciplina }: { disciplina: Disciplina }) {
           {disciplina.suap.atualizadoEm && ` ${t("faltas.suapEm", { data: formatarDataHora(disciplina.suap.atualizadoEm) })}`}
         </span>
       )}
+      {aulasSuap.length > 0 && (
+        <button type="button" className="link pequeno notas-ver" aria-expanded={relatorio} onClick={() => setRelatorio(!relatorio)}>
+          {relatorio ? t("faltas.relatorio.esconder") : t("faltas.relatorio.ver")}
+        </button>
+      )}
+      {relatorio && <RelatorioFaltas aulas={aulasSuap} />}
     </article>
   );
 }
@@ -397,3 +413,53 @@ function Historico() {
     </section>
   );
 }
+
+/**
+ * Relatório de faltas por data, das "Aulas Ministradas" do SUAP: cada dia de
+ * aula, quantas aulas valeu e se o aluno faltou (e se a falta foi abonada).
+ * Os dias com falta vêm destacados; os que ainda vão acontecer, apagados.
+ * Por padrão mostra só os dias com falta; dá para ver todos.
+ */
+function RelatorioFaltas({ aulas }: { aulas: AulaSuap[] }) {
+  const { t } = useTranslation();
+  const [todos, setTodos] = useState(false);
+  // Mais recentes primeiro, como no SUAP.
+  const ordem = [...aulas].sort((a, b) => b.data.localeCompare(a.data));
+  const comFalta = ordem.filter((a) => !a.prevista && a.faltas > 0);
+  const lista = todos ? ordem : comFalta;
+
+  return (
+    <div className="relatorio-faltas">
+      <div className="resumo-topo">
+        <span className="pequeno suave">
+          {t("faltas.relatorio.resumo", { dias: comFalta.length, aulas: comFalta.reduce((s, a) => s + a.faltas, 0) })}
+        </span>
+        <button type="button" className="link pequeno" onClick={() => setTodos(!todos)}>
+          {todos ? t("faltas.relatorio.soFaltas") : t("faltas.relatorio.todos")}
+        </button>
+      </div>
+      {lista.length === 0 ? (
+        <p className="pequeno suave">{t("faltas.relatorio.nenhuma")}</p>
+      ) : (
+        <ul className="relatorio-lista">
+          {lista.map((a) => {
+            const estado = a.prevista ? "prevista" : a.faltas === 0 ? "presente" : a.abonada ? "abonada" : "falta";
+            return (
+              <li key={a.data} className={`relatorio-dia ${estado}`}>
+                <span className="relatorio-data">{formatarData(a.data)}</span>
+                <span className="pequeno">
+                  {estado === "prevista"
+                    ? t("faltas.relatorio.prevista", { count: a.aulas })
+                    : estado === "presente"
+                      ? t("faltas.relatorio.presente", { count: a.aulas })
+                      : t(estado === "abonada" ? "faltas.relatorio.abonada" : "faltas.relatorio.faltou", { faltas: a.faltas, count: a.aulas })}
+                </span>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </div>
+  );
+}
+
