@@ -2195,3 +2195,16 @@ textarea {
   align-items: center;
   gap: 6px;
 }
+
+/* Aviso da vinculação: escolher errado faz as horas não contarem. */
+.destaque-vinculacao {
+  width: 100%;
+  margin: 2px 0 6px;
+  padding: 10px 12px;
+  border-left: 4px solid var(--atencao);
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--atencao) 16%, transparent);
+  color: var(--atencao-texto);
+  font-weight: 600;
+}
+

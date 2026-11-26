@@ -296,30 +296,63 @@
         var rotulo = form.querySelector('label[for="' + r.id + '"]');
         return { valor: r.value, texto: rotulo ? textoDe(rotulo) : r.value };
       });
-      // O ano letivo é carregado pelo SUAP quando se abre a lista (select2 com ajax): faz o mesmo pedido.
+      // O ano letivo é carregado pelo SUAP só quando se abre a lista (select2 com ajax).
       var anos = [];
+      var anosErro = "";
+      var sel = form.querySelector('select[name="ano_letivo"]');
+      var $ = window.jQuery;
+      var esperar = function (ms) { return new Promise(function (r) { setTimeout(r, ms); }); };
+      var paraOpcao = function (a) {
+        var id = a && (a.id != null ? a.id : a.pk != null ? a.pk : a.value);
+        var texto = a && (a.text != null ? a.text : a.label != null ? a.label : a.descricao != null ? a.descricao : a.ano);
+        return id != null && texto != null && String(id) !== "" ? { valor: String(id), texto: String(texto) } : null;
+      };
       try {
-        var sel = form.querySelector('select[name="ano_letivo"]');
+        if (!sel) throw new Error("campo de ano letivo não encontrado");
+        if (!$) throw new Error("jQuery do SUAP não carregou");
         // O SUAP liga o select2 depois que a página monta: espera até 5 s por ele.
         var select2 = null;
-        for (var tentativa = 0; tentativa < 25 && !select2; tentativa++) {
-          select2 = window.jQuery && window.jQuery(sel).data("select2");
-          if (!select2) await new Promise(function (r) { setTimeout(r, 200); });
+        for (var t1 = 0; t1 < 25 && !select2; t1++) {
+          select2 = $(sel).data("select2");
+          if (!select2) await esperar(200);
         }
-        var cfg = select2 && select2.options.options.ajax;
-        if (cfg) {
-          var params = cfg.data ? cfg.data({ term: "", page: 1 }) : {};
-          var resposta = await window.jQuery.ajax({ url: cfg.url, data: params, dataType: "json" });
-          var lista = cfg.processResults ? cfg.processResults(resposta, { page: 1 }).results : resposta.results || resposta;
-          anos = (lista || []).map(function (a) { return { valor: String(a.id), texto: String(a.text) }; });
+        if (!select2) throw new Error("a lista de anos do SUAP não ficou pronta");
+
+        // 1) Do jeito do próprio SUAP: abre a lista (escondida), espera as opções e lê.
+        $(sel).select2("open");
+        for (var t2 = 0; t2 < 40 && anos.length === 0; t2++) {
+          await esperar(250);
+          document.querySelectorAll(".select2-results__option").forEach(function (li) {
+            var dado = $(li).data("data");
+            var opcao = paraOpcao(dado);
+            if (opcao && !anos.some(function (a) { return a.valor === opcao.valor; })) anos.push(opcao);
+          });
         }
+        $(sel).select2("close");
+
+        // 2) Se não veio, o mesmo pedido que a lista faz.
+        if (anos.length === 0) {
+          var cfg = select2.options.options.ajax;
+          if (cfg && cfg.url) {
+            var params = typeof cfg.data === "function" ? cfg.data({ term: "", page: 1, _type: "query" }) : {};
+            var resposta = await $.ajax({ url: cfg.url, data: params, dataType: "json" });
+            var lista = typeof cfg.processResults === "function" ? cfg.processResults(resposta, { page: 1 }).results : null;
+            lista = lista || resposta.results || resposta.items || resposta.data || resposta;
+            (Array.isArray(lista) ? lista : []).forEach(function (a) {
+              var opcao = paraOpcao(a);
+              if (opcao) anos.push(opcao);
+            });
+          }
+        }
+        if (anos.length === 0) anosErro = "o SUAP não devolveu nenhum ano letivo";
       } catch (e) {
-        anos = [];
+        anosErro = e && e.message ? e.message : String(e);
       }
       var ajuda = form.querySelector("#id_documento") && form.querySelector("#id_documento").closest(".form-row");
       await invocar("entregar_formulario_suap", {
         dados: {
           anos: anos,
+          anosErro: anosErro,
           periodos: opcoes('select[name="periodo_letivo"]'),
           vinculacoes: vinculacoes,
           tipos: opcoes('select[name="tipo"]'),

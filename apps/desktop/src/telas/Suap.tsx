@@ -278,15 +278,19 @@ function FormularioAtividadeComplementar({
           {selecionar(periodo, setPeriodo, opcoes.periodos)}
         </label>
       </div>
+      {opcoes.anos.length === 0 && (
+        <p className="aviso">{t("suap.atividade.semAnos", { motivo: opcoes.anosErro || "?" })}</p>
+      )}
       <fieldset className="grupo-radio">
         <legend>{t("suap.atividade.campos.vinculacao")}</legend>
+        {/* Escolher errado faz as horas não contarem para o curso: o aviso vem antes das opções. */}
+        <p className="destaque-vinculacao">{t("suap.atividade.vinculacaoDica")}</p>
         {opcoes.vinculacoes.map((v) => (
           <label key={v.valor} className="linha-marcar">
             <input type="radio" name="vinculacao" value={v.valor} checked={vinculacao === v.valor} onChange={() => setVinculacao(v.valor)} />
             {v.texto}
           </label>
         ))}
-        <span className="pequeno suave">{t("suap.atividade.vinculacaoDica")}</span>
       </fieldset>
       <label>
         {t("suap.atividade.campos.tipo")}

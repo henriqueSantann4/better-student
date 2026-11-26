@@ -757,7 +757,7 @@
         "informacoes": "Informações complementares",
         "anexo": "Anexo (certificado ou comprovante)"
       },
-      "vinculacaoDica": "Atividades \"Não curricular\" não contam para a carga horária obrigatória do curso.",
+      "vinculacaoDica": "Atenção: só as atividades \"Curricular\" contam para a carga horária obrigatória do curso. Se marcar \"Não curricular\", essas horas não entram nas horas complementares exigidas.",
       "atividadeDica": "Nome da atividade, com até 100 caracteres.",
       "anexoDica": "pdf, png ou jpg, até 5 MB.",
       "obrigatorio": "Preencha: {{campo}}.",
@@ -766,7 +766,8 @@
       "enviar": "Enviar para o SUAP",
       "enviando": "Enviando…",
       "enviada": "Atividade enviada ao SUAP. Agora é esperar a avaliação da coordenação.",
-      "outra": "Enviar outra atividade"
+      "outra": "Enviar outra atividade",
+      "semAnos": "Não consegui carregar os anos letivos do SUAP ({{motivo}}). Clique em \"Tentar de novo\" lá em cima; se continuar, me avise com essa mensagem."
     },
     "paginaInesperada": "O SUAP não abriu o formulário como esperado ({{motivo}}). Tente de novo; se continuar, me avise com essa mensagem.",
     "aguardandoEntrada": "Entre na janela do SUAP. Assim que terminar, o formulário abre aqui sozinho."

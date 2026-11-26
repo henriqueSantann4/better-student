@@ -142,6 +142,8 @@ export interface Opcao {
 }
 export interface FormularioAtividade {
   anos: Opcao[];
+  /** Por que a lista de anos veio vazia (para mostrar ao aluno), ou "". */
+  anosErro?: string;
   periodos: Opcao[];
   vinculacoes: Opcao[];
   tipos: Opcao[];
