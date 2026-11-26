@@ -13,6 +13,8 @@
     "allow-abrir-suap",
     "allow-fechar-suap-escondido",
     "allow-suap-formulario-enviar",
+    "allow-suap-baixar-materiais",
+    "allow-suap-baixar-cancelar",
     "allow-email-conectar",
     "allow-email-conectado",
     "allow-email-desconectar",

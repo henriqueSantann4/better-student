@@ -35,6 +35,7 @@ const DESTINO_NOVIDADE: Record<Novidade["tipo"], Destino> = {
   nota: "notas",
   atividade_moodle: "agenda",
   arquivo_moodle: "materiais",
+  material_suap: "materiais",
   email: "email",
 };
 
@@ -64,6 +65,8 @@ export function textoDaNovidade(t: TFunction, n: Novidade): string {
         : t("novidades.tipos.atividade_moodle", { titulo: n.titulo });
     case "arquivo_moodle":
       return t("novidades.tipos.arquivo_moodle", { titulo: n.titulo });
+    case "material_suap":
+      return t("novidades.tipos.material_suap", { titulo: n.titulo });
     case "email":
       return t("novidades.tipos.email", { titulo: n.titulo, de: d ?? "" });
   }

@@ -12,6 +12,7 @@ import type { SemestrePacote } from "../calendario/pacote.ts";
 import { periodoDoNome } from "../regras/semestre.ts";
 import type { BoletimSuap } from "./boletimSuap.ts";
 import type { AulaSuap } from "./aulasSuap.ts";
+import type { MaterialSuap } from "./materiaisSuap.ts";
 import type { HorariosSuap } from "./horariosSuap.ts";
 import { importarHorarios, type ResultadoHorarios } from "./importarHorarios.ts";
 import {
@@ -34,9 +35,11 @@ export interface ExtrasSuap {
   criterios: { diario: string; texto: string }[];
   /** Dias de aula e faltas de cada dia, de cada turma virtual (em toda busca). */
   aulas: { diario: string; aulas: AulaSuap[] }[];
+  /** Materiais de Aula de cada turma virtual (em toda busca). */
+  materiais: { diario: string; materiais: MaterialSuap[] }[];
 }
 
-export const SEM_EXTRAS: ExtrasSuap = { horarios: null, calendario: null, detalhes: [], criterios: [], aulas: [] };
+export const SEM_EXTRAS: ExtrasSuap = { horarios: null, calendario: null, detalhes: [], criterios: [], aulas: [], materiais: [] };
 
 type Periodo = { ano: number; periodo: number } | null;
 
@@ -92,6 +95,8 @@ export function notasNovas(antes: readonly Disciplina[], depois: readonly Discip
 }
 
 export interface ResultadoSincronizacaoSuap {
+  /** Materiais de aula que não existiam na busca anterior (por disciplina). */
+  materiaisNovos: { disciplinaId: string; material: MaterialSuap }[];
   importacao: ResultadoImportacao;
   horarios: ResultadoHorarios | null;
   provas: ResultadoProvasSuap;
@@ -123,7 +128,7 @@ export async function sincronizarSuap(
   const horarios = grade ? await importarHorarios(banco, semestre.id, grade) : null;
   // O detalhamento casa pelo número do diário, gravado logo acima pelo boletim.
   if (extras.detalhes.length > 0) await aplicarDetalhesSuap(banco, semestre.id, extras.detalhes);
-  if (extras.criterios.length > 0 || extras.aulas.length > 0) {
+  if (extras.criterios.length > 0 || extras.aulas.length > 0 || extras.materiais.length > 0) {
     const lista = await repoDisciplinas.listar(banco, semestre.id);
     const pelo = (diario: string) => lista.find((x) => x.suap?.diario === diario);
     for (const { diario, texto } of extras.criterios) {
@@ -134,6 +139,11 @@ export async function sincronizarSuap(
     for (const { diario, aulas } of extras.aulas) {
       const d = pelo(diario);
       if (d && aulas.length > 0) await repoDisciplinas.gravarAulasSuap(banco, d.id, aulas);
+    }
+    // Materiais: lista vazia vale (o professor pode não usar o SUAP para isso).
+    for (const { diario, materiais } of extras.materiais) {
+      const d = pelo(diario);
+      if (d) await repoDisciplinas.gravarMateriaisSuap(banco, d.id, materiais);
     }
   }
   if (extras.calendario && calendarioServe(extras.calendario, semestre)) {
@@ -148,7 +158,7 @@ export async function sincronizarSuap(
     await repoCalendario.listar(banco, semestre.id),
     opcoes.agora,
   );
-  return { importacao, horarios, provas, notasNovas: notasNovas(antes, depois) };
+  return { importacao, horarios, provas, notasNovas: notasNovas(antes, depois), materiaisNovos: materiaisNovos(antes, depois) };
 }
 
 /**
@@ -166,3 +176,22 @@ export function precisaBuscaCompleta(
   if (doSuap.length === 0) return true;
   return !temHorarios || !temCalendario || doSuap.some((d) => d.criterios.suap === null);
 }
+
+/**
+ * Materiais de aula do SUAP que apareceram desde a busca anterior. Na
+ * primeira busca de uma disciplina nada é novidade (seria a lista inteira).
+ */
+export function materiaisNovos(
+  antes: readonly Disciplina[],
+  depois: readonly Disciplina[],
+): { disciplinaId: string; material: MaterialSuap }[] {
+  const novos: { disciplinaId: string; material: MaterialSuap }[] = [];
+  for (const d of depois) {
+    const anteriores = antes.find((a) => a.id === d.id)?.suap?.materiais;
+    if (!anteriores || !d.suap?.materiais) continue;
+    const vistos = new Set(anteriores.map((m) => m.id));
+    for (const m of d.suap.materiais) if (!vistos.has(m.id)) novos.push({ disciplinaId: d.id, material: m });
+  }
+  return novos;
+}
+

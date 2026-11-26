@@ -1,5 +1,6 @@
 import type { DetalheNotasSuap } from "./importacao/detalheNotasSuap.ts";
 import type { AulaSuap } from "./importacao/aulasSuap.ts";
+import type { MaterialSuap } from "./importacao/materiaisSuap.ts";
 
 /**
  * Tipos de domínio do Better Student.
@@ -122,6 +123,8 @@ export interface DadosSuap {
   detalhe: DetalheNotasSuap | null;
   /** Cada dia de aula, com as faltas (Aulas Ministradas da Turma Virtual). `null` = não buscado. */
   aulas: AulaSuap[] | null;
+  /** Materiais de Aula da Turma Virtual (a lista). `null` = não buscado. */
+  materiais: MaterialSuap[] | null;
 }
 
 export type DiaSemana = 0 | 1 | 2 | 3 | 4 | 5 | 6;

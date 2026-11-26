@@ -8,6 +8,7 @@ export type TipoNovidade =
   | "nota"
   | "atividade_moodle"
   | "arquivo_moodle"
+  | "material_suap"
   | "email";
 
 export interface Novidade {

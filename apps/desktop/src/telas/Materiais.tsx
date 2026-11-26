@@ -1,16 +1,20 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
+  nomeSeguro,
   normalizar,
   PASTA_SEM_DISCIPLINA,
   pastaDaDisciplina,
   tamanhoLegivel,
   type ArquivoMoodle,
+  type MaterialSuap,
 } from "@better-student/shared";
 import { useSemestre } from "../contexto";
 import * as arquivos from "../materiais";
 import type { PastaMaterial } from "../materiais";
-import { lerSiteMoodle } from "../moodle/api";
+import { abrirNoNavegador as abrirLink, lerSiteMoodle } from "../moodle/api";
+import { baixarMateriaisSuap, lerServidorSuap } from "../suap";
+import { formatarData } from "../formatos";
 import { lerCacheMoodle, salaDaDisciplina, type CacheMoodle } from "../moodle/cache";
 import { useSincronizacao, type EstadoFonte } from "../sincronizacao";
 
@@ -47,12 +51,14 @@ export function Materiais() {
   const { fontes, versao } = useSincronizacao();
   const [cache, setCache] = useState<CacheMoodle | null>(null);
   const [site, setSite] = useState<string | null>(null);
+  const [servidorSuap, setServidorSuap] = useState<string | null>(null);
 
   // A lista do Moodle vem da última atualização (ao abrir o app ou no botão
   // Atualizar): a tela abre na hora, já sabendo quantos arquivos cada sala tem.
   useEffect(() => {
     lerCacheMoodle(banco).then(setCache).catch(() => setCache(null));
     lerSiteMoodle(banco).then(setSite).catch(() => setSite(null));
+    lerServidorSuap(banco).then(setServidorSuap).catch(() => setServidorSuap(null));
   }, [banco, versao]);
 
   /** Arquivos da sala do Moodle de uma pasta; `null` = sem sala (ou sem Moodle). */
@@ -61,9 +67,14 @@ export function Materiais() {
     const sala = d ? salaDaDisciplina(cache, d, disciplinas) : null;
     return sala ? (cache?.arquivos[sala.id] ?? []) : null;
   };
+  /** Materiais de Aula da Turma Virtual do SUAP de uma pasta; `null` = sem dados do SUAP. */
+  const doSuap = (pasta: string): MaterialSuap[] | null =>
+    disciplinas.find((x) => pastaDaDisciplina(x.nome) === pasta)?.suap?.materiais ?? null;
   const paraBaixar = (p: PastaMaterial) => {
     const tem = new Set(p.arquivos.map((a) => a.nome.toLowerCase()));
-    return (doMoodle(p.pasta) ?? []).filter((a) => !tem.has(a.nome.toLowerCase())).length;
+    const moodle = (doMoodle(p.pasta) ?? []).filter((a) => !tem.has(a.nome.toLowerCase())).length;
+    const suap = (doSuap(p.pasta) ?? []).filter((m) => !materialBaixado(p, m)).length;
+    return moodle + suap;
   };
 
   const nomesPastas = useMemo(
@@ -167,6 +178,8 @@ export function Materiais() {
               titulo={nomeDe(pastaAtual.pasta)}
               ctx={ctx}
               moodle={doMoodle(pastaAtual.pasta)}
+              suap={doSuap(pastaAtual.pasta)}
+              servidorSuap={servidorSuap}
               site={site}
               fonte={cache ? null : fontes.moodle}
               aoMudar={recarregar}
@@ -229,6 +242,8 @@ function PainelPasta({
   titulo,
   ctx,
   moodle,
+  suap,
+  servidorSuap,
   site,
   fonte,
   aoMudar,
@@ -238,6 +253,8 @@ function PainelPasta({
   titulo: string;
   ctx: Contexto;
   moodle: ArquivoMoodle[] | null;
+  suap: MaterialSuap[] | null;
+  servidorSuap: string | null;
   site: string | null;
   /** Estado da busca do Moodle, quando ainda não há lista guardada. */
   fonte: EstadoFonte | null;
@@ -316,7 +333,17 @@ function PainelPasta({
       )}
 
       {pasta.pasta !== PASTA_SEM_DISCIPLINA && (
-        <DoMoodle pasta={pasta} ctx={ctx} arquivosMoodle={moodle} site={site} fonte={fonte} aoMudar={aoMudar} aoErro={aoErro} />
+        <ParaBaixar
+          pasta={pasta}
+          ctx={ctx}
+          moodle={moodle}
+          suap={suap}
+          servidorSuap={servidorSuap}
+          site={site}
+          fonte={fonte}
+          aoMudar={aoMudar}
+          aoErro={aoErro}
+        />
       )}
     </section>
   );
@@ -404,3 +431,178 @@ function DoMoodle({
     </div>
   );
 }
+
+/** Nome (sem extensão) com que um material do SUAP fica na pasta. */
+function nomeDoMaterial(m: MaterialSuap): string {
+  return nomeSeguro(m.descricao, "Material", 100);
+}
+
+/** Já existe na pasta um arquivo com o nome desse material (qualquer extensão)? */
+function materialBaixado(pasta: PastaMaterial, m: MaterialSuap): boolean {
+  const nome = nomeDoMaterial(m).toLowerCase();
+  return pasta.arquivos.some((a) => {
+    const ponto = a.nome.lastIndexOf(".");
+    return (ponto > 0 ? a.nome.slice(0, ponto) : a.nome).toLowerCase() === nome;
+  });
+}
+
+/**
+ * O que ainda dá para baixar, separado por origem: os arquivos da sala do
+ * Moodle e os Materiais de Aula da Turma Virtual do SUAP (o professor pode
+ * usar os dois; separar evita confusão).
+ */
+function ParaBaixar(props: {
+  pasta: PastaMaterial;
+  ctx: Contexto;
+  moodle: ArquivoMoodle[] | null;
+  suap: MaterialSuap[] | null;
+  servidorSuap: string | null;
+  site: string | null;
+  fonte: EstadoFonte | null;
+  aoMudar: () => Promise<void>;
+  aoErro: (erro: string) => void;
+}) {
+  const { t } = useTranslation();
+  const tem = new Set(props.pasta.arquivos.map((a) => a.nome.toLowerCase()));
+  const faltamMoodle = (props.moodle ?? []).filter((a) => !tem.has(a.nome.toLowerCase())).length;
+  const faltamSuap = (props.suap ?? []).filter((m) => !materialBaixado(props.pasta, m)).length;
+  // Abre na aba que tem algo para baixar (o Moodle primeiro).
+  const [aba, setAba] = useState<"moodle" | "suap">(faltamMoodle === 0 && faltamSuap > 0 ? "suap" : "moodle");
+
+  return (
+    <div className="materiais-moodle">
+      <div className="abas-materiais" role="tablist">
+        {(["moodle", "suap"] as const).map((a) => {
+          const faltam = a === "moodle" ? faltamMoodle : faltamSuap;
+          return (
+            <button key={a} type="button" role="tab" aria-selected={aba === a} className={aba === a ? "ativo" : ""} onClick={() => setAba(a)}>
+              {t(`materiais.abas.${a}`)}
+              {faltam > 0 && <span className="contagem">{faltam}</span>}
+            </button>
+          );
+        })}
+      </div>
+      {aba === "moodle" ? (
+        <DoMoodle
+          pasta={props.pasta}
+          ctx={props.ctx}
+          arquivosMoodle={props.moodle}
+          site={props.site}
+          fonte={props.fonte}
+          aoMudar={props.aoMudar}
+          aoErro={props.aoErro}
+        />
+      ) : (
+        <DoSuap
+          pasta={props.pasta}
+          ctx={props.ctx}
+          materiais={props.suap}
+          servidor={props.servidorSuap}
+          aoMudar={props.aoMudar}
+          aoErro={props.aoErro}
+        />
+      )}
+    </div>
+  );
+}
+
+/**
+ * Materiais de Aula da Turma Virtual do SUAP. O download é feito pela janela
+ * do SUAP (com o login do aluno), direto para a pasta da disciplina.
+ * Material que é link para outro site abre no navegador.
+ */
+function DoSuap({
+  pasta,
+  ctx,
+  materiais,
+  servidor,
+  aoMudar,
+  aoErro,
+}: {
+  pasta: PastaMaterial;
+  ctx: Contexto;
+  materiais: MaterialSuap[] | null;
+  servidor: string | null;
+  aoMudar: () => Promise<void>;
+  aoErro: (erro: string) => void;
+}) {
+  const { t } = useTranslation();
+  const [baixando, setBaixando] = useState<{ feitos: number; total: number } | null>(null);
+  // Materiais que não são arquivo (link, página): oferecer abrir no navegador.
+  const [links, setLinks] = useState<Set<string>>(new Set());
+
+  if (materiais === null) return <p className="pequeno suave">{t("materiais.suap.semDados")}</p>;
+  if (materiais.length === 0) return <p className="pequeno suave">{t("materiais.suap.nenhum")}</p>;
+  const faltam = materiais.filter((m) => !materialBaixado(pasta, m));
+
+  async function baixar(lista: MaterialSuap[]) {
+    if (!servidor || lista.length === 0 || ctx.exemplo) return;
+    setBaixando({ feitos: 0, total: lista.length });
+    let feitos = 0;
+    try {
+      const motivo = await baixarMateriaisSuap(
+        servidor,
+        ctx.raiz,
+        pasta.pasta,
+        lista.map((m) => ({ caminho: m.caminho, nome: nomeDoMaterial(m) })),
+        (r) => {
+          feitos++;
+          setBaixando({ feitos, total: lista.length });
+          const m = lista[r.indice];
+          if (!r.ok && m) {
+            if (r.erro === "externo" || r.erro === "pagina") setLinks((atual) => new Set(atual).add(m.id));
+            else aoErro(t("materiais.moodle.falhou", { nome: m.descricao, erro: r.erro ?? "?" }));
+          }
+        },
+      );
+      if (motivo === "login") aoErro(t("materiais.suap.precisaEntrar"));
+    } catch (e) {
+      aoErro(String(e));
+    } finally {
+      setBaixando(null);
+      await aoMudar();
+    }
+  }
+
+  const abrirNoNavegador = (m: MaterialSuap) => servidor && void abrirLink(new URL(m.caminho, servidor).toString());
+
+  return (
+    <>
+      <div className="resumo-topo">
+        <h3 className="pequeno suave notas-subtitulo">
+          {faltam.length > 0 ? t("materiais.suap.titulo", { count: faltam.length }) : t("materiais.suap.tudoBaixado")}
+        </h3>
+        {faltam.length > 0 && !baixando && (
+          <button type="button" className="botao primario" disabled={!servidor || ctx.exemplo} onClick={() => void baixar(faltam)}>
+            {t("materiais.moodle.baixarTodos", { count: faltam.length })}
+          </button>
+        )}
+      </div>
+      {baixando && <p className="pequeno">{t("materiais.moodle.baixando", baixando)}</p>}
+      {faltam.length > 0 && (
+        <ul className="lista">
+          {faltam.map((m) => (
+            <li key={m.id} className="item">
+              <span className="etiqueta neutra-tipo">SUAP</span>
+              <div className="item-texto">
+                <span>{m.descricao}</span>
+                {m.data && <span className="pequeno suave">{formatarData(m.data)}</span>}
+              </div>
+              {links.has(m.id) ? (
+                <button type="button" className="botao" onClick={() => abrirNoNavegador(m)}>
+                  {t("materiais.suap.abrir")}
+                </button>
+              ) : (
+                <button type="button" className="botao" disabled={!!baixando || !servidor || ctx.exemplo} onClick={() => void baixar([m])}>
+                  {t("materiais.moodle.baixar")}
+                </button>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
+      {links.size > 0 && <p className="pequeno suave">{t("materiais.suap.linksDica")}</p>}
+    </>
+  );
+}
+

@@ -2208,3 +2208,38 @@ textarea {
   font-weight: 600;
 }
 
+/* Abas "Moodle" e "SUAP (Turma Virtual)" do que falta baixar. */
+.abas-materiais {
+  display: flex;
+  gap: 4px;
+  margin-bottom: 10px;
+  border-bottom: 1px solid var(--borda);
+}
+
+.abas-materiais button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: -1px;
+  padding: 6px 12px;
+  border: 1px solid transparent;
+  border-bottom: 2px solid transparent;
+  background: none;
+  color: var(--suave);
+  font: inherit;
+  cursor: pointer;
+}
+
+.abas-materiais button.ativo {
+  border-bottom-color: var(--destaque);
+  color: var(--texto);
+  font-weight: 600;
+}
+
+
+/* A parte do Moodle agora fica dentro das abas: sem borda dupla. */
+.materiais-moodle .materiais-moodle {
+  margin-top: 0;
+  padding-top: 0;
+  border-top: 0;
+}

@@ -542,14 +542,14 @@
       "grupos": {
         "notas": "Notas novas",
         "provas": "Provas e trabalhos do SUAP",
-        "moodle": "Atividades e arquivos do Moodle",
+        "moodle": "Atividades e materiais novos",
         "email": "E-mails novos",
         "lembretes": "Lembretes de prazos"
       },
       "dicas": {
         "notas": "do SUAP e do Moodle, assim que aparecem",
         "provas": "marcados, remarcados ou desmarcados pelo professor",
-        "moodle": "postados nas salas",
+        "moodle": "do Moodle e das Turmas Virtuais do SUAP",
         "email": "da aba Principal",
         "lembretes": "seguindo a tabela abaixo"
       },
@@ -645,7 +645,21 @@
     "arquivos_zero": "nenhum arquivo",
     "paraBaixar_one": "{{count}} para baixar",
     "paraBaixar_other": "{{count}} para baixar",
-    "nadaBaixado": "Nenhum arquivo baixado ainda."
+    "nadaBaixado": "Nenhum arquivo baixado ainda.",
+    "abas": {
+      "moodle": "Moodle",
+      "suap": "SUAP (Turma Virtual)"
+    },
+    "suap": {
+      "titulo_one": "Na Turma Virtual, ainda não baixado ({{count}})",
+      "titulo_other": "Na Turma Virtual, ainda não baixados ({{count}})",
+      "tudoBaixado": "Todos os materiais da Turma Virtual desta disciplina já estão na pasta.",
+      "nenhum": "O professor não vinculou materiais na Turma Virtual do SUAP.",
+      "semDados": "Clique em Atualizar (no menu) para buscar os materiais da Turma Virtual do SUAP.",
+      "abrir": "Abrir no navegador",
+      "linksDica": "Alguns materiais são links ou páginas, e não arquivos: abrem no navegador (pode pedir o login do SUAP).",
+      "precisaEntrar": "O SUAP pediu para entrar de novo. Use \"Entrar no SUAP\" no menu e tente baixar outra vez."
+    }
   },
   "novidades": {
     "titulo": "Enquanto você estava fora",
@@ -667,7 +681,8 @@
       "nota": "Nota",
       "atividade_moodle": "Moodle",
       "arquivo_moodle": "Arquivo",
-      "email": "E-mail"
+      "email": "E-mail",
+      "material_suap": "Material"
     },
     "tipos": {
       "prova_suap": "{{titulo}} marcada para {{data}}",
@@ -677,7 +692,8 @@
       "atividade_moodle": "Atividade nova: {{titulo}}",
       "atividade_moodle_prazo": "Atividade nova: {{titulo}} (até {{prazo}})",
       "arquivo_moodle": "Arquivo novo: {{titulo}}",
-      "email": "{{de}}: {{titulo}}"
+      "email": "{{de}}: {{titulo}}",
+      "material_suap": "Material novo no SUAP: {{titulo}}"
     }
   },
   "atualizar": {
@@ -718,7 +734,8 @@
       "prova_removida": "Saiu do SUAP",
       "atividade_moodle": "Atividade nova no Moodle",
       "arquivo_moodle": "Arquivo novo no Moodle",
-      "email": "E-mail novo"
+      "email": "E-mail novo",
+      "material_suap": "Material novo no SUAP"
     },
     "resumo": {
       "titulo_one": "{{count}} novidade no Better Student",

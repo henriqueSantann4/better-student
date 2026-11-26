@@ -270,6 +270,7 @@ function novidadesDoSuap(r: Awaited<ReturnType<typeof sincronizarSuap>>): NovaNo
     ...r.provas.remarcadas.map((a): NovaNovidade => ({ tipo: "prova_remarcada", titulo: a.titulo, detalhe: a.data, disciplinaId: a.disciplinaId })),
     ...r.provas.removidas.map((titulo): NovaNovidade => ({ tipo: "prova_removida", titulo })),
     ...r.notasNovas.map((n): NovaNovidade => ({ tipo: "nota", titulo: n.descricao, detalhe: String(n.nota), disciplinaId: n.disciplinaId })),
+    ...r.materiaisNovos.map((m): NovaNovidade => ({ tipo: "material_suap", titulo: m.material.descricao, disciplinaId: m.disciplinaId })),
   ];
 }
 

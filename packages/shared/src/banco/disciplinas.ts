@@ -25,6 +25,7 @@ interface LinhaDisciplina extends LinhaRegistro {
   suap_detalhe: string | null;
   suap_criterios: string | null;
   suap_aulas: string | null;
+  suap_materiais: string | null;
   criterios_editados: string | null;
 }
 
@@ -45,6 +46,7 @@ function lerSuap(l: LinhaDisciplina): DadosSuap | null {
     importadoEm: l.suap_importado_em,
     detalhe: l.suap_detalhe ? (JSON.parse(l.suap_detalhe) as DadosSuap["detalhe"]) : null,
     aulas: l.suap_aulas ? (JSON.parse(l.suap_aulas) as DadosSuap["aulas"]) : null,
+    materiais: l.suap_materiais ? (JSON.parse(l.suap_materiais) as DadosSuap["materiais"]) : null,
   };
 }
 
@@ -124,6 +126,15 @@ export const disciplinas = {
     ]);
   },
 
+  /** Materiais de Aula da Turma Virtual (a lista; substitui a anterior). */
+  async gravarMateriaisSuap(banco: Banco, id: string, materiais: DadosSuap["materiais"]): Promise<void> {
+    await banco.executar("UPDATE disciplina SET suap_materiais = ?, atualizado_em = ? WHERE id = ?", [
+      materiais ? JSON.stringify(materiais) : null,
+      agora(),
+      id,
+    ]);
+  },
+
   /** Texto dos critérios de avaliação vindo do SUAP (`""` = o professor não preencheu). */
   async gravarCriteriosSuap(banco: Banco, id: string, texto: string): Promise<void> {
     await banco.executar("UPDATE disciplina SET suap_criterios = ?, atualizado_em = ? WHERE id = ?", [texto, agora(), id]);
@@ -141,7 +152,7 @@ export const disciplinas = {
   },
 
   /** Grava o retrato do SUAP (última importação) na disciplina. */
-  async gravarSuap(banco: Banco, id: string, dados: Omit<DadosSuap, "importadoEm" | "detalhe" | "aulas">): Promise<void> {
+  async gravarSuap(banco: Banco, id: string, dados: Omit<DadosSuap, "importadoEm" | "detalhe" | "aulas" | "materiais">): Promise<void> {
     const momento = agora();
     await banco.executar(
       `UPDATE disciplina SET suap_codigo = ?, suap_diario = ?, suap_aulas_cumpridas = ?, suap_faltas = ?,

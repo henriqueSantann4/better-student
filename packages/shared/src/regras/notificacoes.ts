@@ -20,7 +20,7 @@ export interface PreferenciasNotificacao {
   notas: boolean;
   /** Prova ou trabalho marcado, remarcado ou desmarcado no SUAP. */
   provas: boolean;
-  /** Atividade ou arquivo novo no Moodle. */
+  /** Atividade ou arquivo novo no Moodle, ou material de aula novo no SUAP. */
   moodle: boolean;
   /** E-mail novo da aba Principal. */
   email: boolean;
@@ -54,6 +54,7 @@ const GRUPO: Record<TipoNovidade, keyof Omit<PreferenciasNotificacao, "windows" 
   prova_removida: "provas",
   atividade_moodle: "moodle",
   arquivo_moodle: "moodle",
+  material_suap: "moodle",
   email: "email",
 };
 

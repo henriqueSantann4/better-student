@@ -16,6 +16,8 @@
   var COMPLETO = window.__BETTER_STUDENT_COMPLETO__ !== false;
   // Aberta escondida num formulário (atividade complementar): lê as opções e envia o que o aluno preencheu no app.
   var FORMULARIO = window.__BETTER_STUDENT_FORMULARIO__ === true;
+  // Aberta escondida para baixar Materiais de Aula: a lista de caminhos que o app pediu.
+  var BAIXAR = Array.isArray(window.__BETTER_STUDENT_BAIXAR__) ? window.__BETTER_STUDENT_BAIXAR__ : null;
 
   /** Na janela escondida, quando não dá para seguir: avisa o app, que fecha a janela. */
   function desistir(motivo) {
@@ -87,6 +89,10 @@
       var aulas = await buscarAulas(html).catch(function () {
         return [];
       });
+      aviso("buscando os materiais de aula…");
+      var materiais = await buscarMateriais(html).catch(function () {
+        return [];
+      });
       aviso("buscando o detalhamento das notas…");
       var detalhes = await buscarDetalhes(html).catch(function () {
         return [];
@@ -97,6 +103,7 @@
       if (detalhes.length) achados.push("notas detalhadas");
       if (turmas.length) achados.push("critérios de avaliação");
       if (aulas.length) achados.push("faltas por dia");
+      if (materiais.length) achados.push("materiais de aula");
       aviso(achados.join(", ").replace(/, ([^,]*)$/, " e $1") + " encontrados! Voltando para o app…", "ok");
       await window.__TAURI_INTERNALS__.invoke("entregar_suap", {
         boletim: html,
@@ -105,6 +112,7 @@
         detalhes: detalhes,
         turmas: turmas,
         aulas: aulas,
+        materiais: materiais,
       });
     } catch (erro) {
       var mensagem = erro && erro.message ? erro.message : erro;
@@ -213,6 +221,32 @@
     return lista;
   }
 
+  /**
+   * "Materiais de Aula" de cada Turma Virtual: só a tabela (descrição, data e
+   * o link do SUAP). Os arquivos só são baixados quando o aluno pede.
+   */
+  async function buscarMateriais(htmlBoletim) {
+    var diarios = diariosDoBoletim(htmlBoletim);
+    var lista = [];
+    for (var i = 0; i < diarios.length; i++) {
+      var resposta = await fetch("/edu/sala_virtual/" + diarios[i] + "/?tab=materiais", { credentials: "same-origin" });
+      if (!resposta.ok) continue;
+      var doc = new DOMParser().parseFromString(await resposta.text(), "text/html");
+      var tabela = null;
+      var achouSecao = false;
+      doc.querySelectorAll("h3").forEach(function (h) {
+        if (!achouSecao && /Materiais\s+de\s+Aula/i.test(h.textContent || "")) {
+          achouSecao = true;
+          var caixa = h.closest(".box") || h.parentElement;
+          tabela = caixa ? caixa.querySelector("table") : null;
+        }
+      });
+      // Seção sem tabela = o professor não vinculou nada: vai vazia (e não "não buscado").
+      if (achouSecao) lista.push({ diario: diarios[i], html: tabela ? tabela.outerHTML : "" });
+    }
+    return lista;
+  }
+
   /** Período do boletim, ex.: { ano: "2026", periodo: "2" }. */
   function periodoDoBoletim(html) {
     var titulo = /Boletim\s*-\s*(\d{4})\s*\/\s*(\d)/i.exec(html);
@@ -249,6 +283,72 @@
     var calendario = await fetch(new URL(melhor, location.origin).pathname, { credentials: "same-origin" });
     var htmlCalendario = await calendario.text();
     return calendario.ok && htmlCalendario.indexOf("calendario-referencia") >= 0 ? htmlCalendario : null;
+  }
+
+  if (BAIXAR) {
+    var TIPOS = {
+      "application/pdf": "pdf",
+      "image/png": "png",
+      "image/jpeg": "jpg",
+      "image/gif": "gif",
+      "application/zip": "zip",
+      "text/plain": "txt",
+      "application/msword": "doc",
+      "application/vnd.ms-powerpoint": "ppt",
+      "application/vnd.ms-excel": "xls",
+      "application/vnd.openxmlformats-officedocument.wordprocessingml.document": "docx",
+      "application/vnd.openxmlformats-officedocument.presentationml.presentation": "pptx",
+      "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": "xlsx",
+    };
+    /** Extensão do arquivo: do nome que o SUAP manda, do endereço final ou do tipo. */
+    var extensaoDe = function (resposta, tipo) {
+      var disposicao = resposta.headers.get("content-disposition") || "";
+      var nome = /filename\*?=(?:UTF-8'')?"?([^";]+)"?/i.exec(disposicao);
+      var candidatos = [nome ? decodeURIComponent(nome[1]) : "", new URL(resposta.url).pathname];
+      for (var i = 0; i < candidatos.length; i++) {
+        var achado = /\.([a-z0-9]{1,8})$/i.exec(candidatos[i]);
+        if (achado) return achado[1].toLowerCase();
+      }
+      return TIPOS[tipo] || "bin";
+    };
+    /** Bytes → base64, em pedaços (um arquivo grande estoura o String.fromCharCode de uma vez). */
+    var paraBase64 = function (buffer) {
+      var bytes = new Uint8Array(buffer);
+      var partes = [];
+      for (var i = 0; i < bytes.length; i += 0x8000) {
+        partes.push(String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000)));
+      }
+      return btoa(partes.join(""));
+    };
+    var baixarTudo = async function () {
+      if (document.querySelector('input[type="password"]')) {
+        return window.__TAURI_INTERNALS__.invoke("suap_baixar_fim", { motivo: "login" });
+      }
+      for (var i = 0; i < BAIXAR.length; i++) {
+        try {
+          var resposta = await fetch(BAIXAR[i], { credentials: "same-origin" });
+          var tipo = (resposta.headers.get("content-type") || "").split(";")[0].trim().toLowerCase();
+          if (!resposta.ok) throw new Error("HTTP " + resposta.status);
+          // Uma página no lugar do arquivo = o material é um link ou uma página do SUAP: o app oferece abrir.
+          if (tipo === "text/html") throw new Error("pagina");
+          var buffer = await resposta.arrayBuffer();
+          await window.__TAURI_INTERNALS__.invoke("entregar_material_suap", {
+            indice: i,
+            extensao: extensaoDe(resposta, tipo),
+            base64: paraBase64(buffer),
+          });
+        } catch (erro) {
+          // fetch que falha sem resposta = redirecionou para outro site.
+          var motivo = erro && erro.message ? erro.message : String(erro);
+          if (erro instanceof TypeError) motivo = "externo";
+          await window.__TAURI_INTERNALS__.invoke("suap_material_falhou", { indice: i, motivo: motivo }).catch(function () {});
+        }
+      }
+      await window.__TAURI_INTERNALS__.invoke("suap_baixar_fim", { motivo: null });
+    };
+    if (document.readyState === "complete") baixarTudo();
+    else window.addEventListener("load", function () { baixarTudo(); });
+    return;
   }
 
   if (FORMULARIO) {

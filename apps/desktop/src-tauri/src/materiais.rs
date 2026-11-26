@@ -33,7 +33,7 @@ pub struct PastaMaterial {
 }
 
 /// A raiz precisa ser um caminho absoluto; é criada se não existir.
-fn raiz_valida(raiz: &str) -> Result<PathBuf, String> {
+pub(crate) fn raiz_valida(raiz: &str) -> Result<PathBuf, String> {
     let caminho = PathBuf::from(raiz.trim());
     if !caminho.is_absolute() {
         return Err("a pasta de materiais precisa ser um caminho completo".into());
@@ -43,7 +43,7 @@ fn raiz_valida(raiz: &str) -> Result<PathBuf, String> {
 }
 
 /// Um nome simples (de pasta ou de arquivo), sem separadores nem "..".
-fn nome_valido(nome: &str) -> Result<&str, String> {
+pub(crate) fn nome_valido(nome: &str) -> Result<&str, String> {
     let ok = !nome.is_empty()
         && nome.len() <= 255
         && nome != "."
@@ -57,7 +57,7 @@ fn nome_valido(nome: &str) -> Result<&str, String> {
 }
 
 /// Caminho de uma pasta de disciplina, conferindo que fica dentro da raiz.
-fn pasta_dentro(raiz: &Path, pasta: &str) -> Result<PathBuf, String> {
+pub(crate) fn pasta_dentro(raiz: &Path, pasta: &str) -> Result<PathBuf, String> {
     let caminho = raiz.join(nome_valido(pasta)?);
     fs::create_dir_all(&caminho).map_err(|e| format!("não consegui criar a pasta {pasta}: {e}"))?;
     let real = caminho.canonicalize().map_err(|e| e.to_string())?;
@@ -68,7 +68,7 @@ fn pasta_dentro(raiz: &Path, pasta: &str) -> Result<PathBuf, String> {
 }
 
 /// Um nome que ainda não existe na pasta: "aula.pdf", "aula (2).pdf"...
-fn nome_livre(pasta: &Path, nome: &str) -> PathBuf {
+pub(crate) fn nome_livre(pasta: &Path, nome: &str) -> PathBuf {
     let candidato = pasta.join(nome);
     if !candidato.exists() {
         return candidato;

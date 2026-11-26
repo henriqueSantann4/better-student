@@ -8,6 +8,7 @@ import {
   lerHorariosSuap,
   lerCriteriosAvaliacao,
   lerAulasMinistradas,
+  lerMateriaisSuap,
   type Banco,
   type BoletimSuap,
   type ExtrasSuap,
@@ -39,6 +40,8 @@ export interface PacoteSuap {
   turmas?: { diario: string; html: string }[];
   /** Tabela "Aulas Ministradas" de cada turma virtual (em toda busca). */
   aulas?: { diario: string; html: string }[];
+  /** Tabela "Materiais de Aula" de cada turma virtual (em toda busca). */
+  materiais?: { diario: string; html: string }[];
 }
 
 /**
@@ -92,6 +95,7 @@ export function lerPacoteSuap(pacote: PacoteSuap): { boletim: BoletimSuap; extra
       // Página sem a seção = o professor não preencheu: guarda vazio, para não buscar de novo.
       criterios: (pacote.turmas ?? []).map(({ diario, html }) => ({ diario, texto: lerCriteriosAvaliacao(html) ?? "" })),
       aulas: (pacote.aulas ?? []).map(({ diario, html }) => ({ diario, aulas: tentar(() => lerAulasMinistradas(html)) ?? [] })),
+      materiais: (pacote.materiais ?? []).map(({ diario, html }) => ({ diario, materiais: tentar(() => lerMateriaisSuap(html)) ?? [] })),
     },
   };
 }
@@ -228,3 +232,53 @@ export function enviarAtividade(dados: EnvioAtividade): Promise<{ ok: boolean; m
 export function fecharFormulario(): Promise<void> {
   return invoke("fechar_suap_escondido");
 }
+
+/** Resultado de cada material pedido ao SUAP. */
+export interface MaterialBaixado {
+  indice: number;
+  ok: boolean;
+  /** Nome com que ficou na pasta. */
+  arquivo?: string;
+  /** "externo"/"pagina" = é um link ou página do SUAP (abrir no navegador); ou o motivo. */
+  erro?: string;
+}
+
+/**
+ * Baixa Materiais de Aula pela janela do SUAP (escondida, com o login do
+ * aluno) direto para a pasta da disciplina. `itens` traz o caminho do SUAP e o
+ * nome (sem extensão) com que o arquivo fica na pasta. Termina com `null` ou
+ * com o motivo de ter parado ("login" = o SUAP pediu para entrar).
+ */
+export function baixarMateriaisSuap(
+  servidor: string,
+  raiz: string,
+  pasta: string,
+  itens: { caminho: string; nome: string }[],
+  aoMaterial: (resultado: MaterialBaixado) => void,
+): Promise<string | null> {
+  return new Promise((resolver, rejeitar) => {
+    const paradas: UnlistenFn[] = [];
+    let terminou = false;
+    const terminar = (fazer: () => void) => {
+      if (terminou) return;
+      terminou = true;
+      window.clearTimeout(relogio);
+      paradas.forEach((p) => p());
+      fazer();
+    };
+    const relogio = window.setTimeout(() => {
+      void invoke("suap_baixar_cancelar").catch(() => undefined);
+      terminar(() => rejeitar(new Error("o SUAP demorou demais para responder")));
+    }, 60_000 + itens.length * 60_000);
+    void (async () => {
+      try {
+        paradas.push(await listen<MaterialBaixado>("suap:material", (e) => aoMaterial(e.payload)));
+        paradas.push(await listen<string | null>("suap:materiais_fim", (e) => terminar(() => resolver(e.payload))));
+        await invoke("suap_baixar_materiais", { servidor, raiz, pasta, itens });
+      } catch (erro) {
+        terminar(() => rejeitar(erro));
+      }
+    })();
+  });
+}
+

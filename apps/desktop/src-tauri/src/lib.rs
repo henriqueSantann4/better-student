@@ -6,6 +6,7 @@
 
 mod email;
 mod materiais;
+mod materiais_suap;
 mod notificacoes;
 mod moodle;
 
@@ -206,6 +207,8 @@ struct PacoteSuap {
     turmas: Vec<DetalheSuap>,
     /// Tabela "Aulas Ministradas" de cada turma virtual (só a tabela).
     aulas: Vec<DetalheSuap>,
+    /// Tabela "Materiais de Aula" de cada turma virtual (só a tabela).
+    materiais: Vec<DetalheSuap>,
 }
 
 /// Recebido da janela do SUAP: repassa o boletim (e horários/calendário, se vieram)
@@ -222,6 +225,7 @@ fn entregar_suap(
     detalhes: Option<Vec<DetalheSuap>>,
     turmas: Option<Vec<DetalheSuap>>,
     aulas: Option<Vec<DetalheSuap>>,
+    materiais: Option<Vec<DetalheSuap>>,
 ) -> Result<(), String> {
     if janela.label() != JANELA_SUAP {
         return Err("comando exclusivo da janela do SUAP".into());
@@ -230,6 +234,7 @@ fn entregar_suap(
     let detalhes = detalhes.unwrap_or_default();
     let turmas = turmas.unwrap_or_default();
     let aulas = aulas.unwrap_or_default();
+    let materiais = materiais.unwrap_or_default();
     if grande(&boletim)
         || horarios.as_deref().is_some_and(grande)
         || calendario.as_deref().is_some_and(grande)
@@ -239,11 +244,13 @@ fn entregar_suap(
         || turmas.iter().any(|d| grande(&d.html) || d.diario.len() > 32)
         || aulas.len() > MAXIMO_DETALHES
         || aulas.iter().any(|d| grande(&d.html) || d.diario.len() > 32)
+        || materiais.len() > MAXIMO_DETALHES
+        || materiais.iter().any(|d| grande(&d.html) || d.diario.len() > 32)
     {
         return Err("página do SUAP grande demais".into());
     }
     let escondida = !janela.is_visible().unwrap_or(true);
-    app.emit_to("main", "suap:boletim", PacoteSuap { boletim, horarios, calendario, detalhes, turmas, aulas })
+    app.emit_to("main", "suap:boletim", PacoteSuap { boletim, horarios, calendario, detalhes, turmas, aulas, materiais })
         .map_err(|e| e.to_string())?;
     if !escondida {
         if let Some(principal) = app.get_webview_window("main") {
@@ -331,6 +338,12 @@ fn migrations() -> Vec<Migration> {
             sql: include_str!("../../../../packages/shared/src/banco/migrations/0012_aulas_suap.sql"),
             kind: MigrationKind::Up,
         },
+        Migration {
+            version: 13,
+            description: "materiais de aula do suap",
+            sql: include_str!("../../../../packages/shared/src/banco/migrations/0013_materiais_suap.sql"),
+            kind: MigrationKind::Up,
+        },
     ]
 }
 
@@ -345,6 +358,7 @@ pub fn run() {
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_updater::Builder::new().build())
         .plugin(tauri_plugin_process::init())
+        .manage(materiais_suap::DownloadsSuap::default())
         .invoke_handler(tauri::generate_handler![
             versao_nucleo,
             abrir_suap,
@@ -353,6 +367,11 @@ pub fn run() {
             entregar_formulario_suap,
             entregar_envio_suap,
             suap_formulario_enviar,
+            materiais_suap::suap_baixar_materiais,
+            materiais_suap::entregar_material_suap,
+            materiais_suap::suap_material_falhou,
+            materiais_suap::suap_baixar_fim,
+            materiais_suap::suap_baixar_cancelar,
             fechar_suap_escondido,
             email::email_conectar,
             email::email_conectado,
