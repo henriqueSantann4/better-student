@@ -16,10 +16,11 @@ import { Inicio } from "./telas/Inicio";
 import { Materiais } from "./telas/Materiais";
 import { Moodle } from "./telas/Moodle";
 import { Notas } from "./telas/Notas";
+import { Suap } from "./telas/Suap";
 import { CaixaNovidades, PainelAtualizar } from "./telas/Novidades";
 import { ProvedorSincronizacao } from "./sincronizacao";
 
-const SECOES = ["inicio", "agenda", "grade", "faltas", "notas", "materiais", "moodle", "email", "configuracoes"] as const;
+const SECOES = ["inicio", "agenda", "grade", "faltas", "notas", "materiais", "moodle", "suap", "email", "configuracoes"] as const;
 type Secao = (typeof SECOES)[number];
 
 export function App() {
@@ -135,6 +136,8 @@ function Layout() {
           <Notas aoIrAgenda={() => setSecao("agenda")} />
         ) : secaoAtiva === "materiais" ? (
           <Materiais />
+        ) : secaoAtiva === "suap" ? (
+          <Suap />
         ) : secaoAtiva === "email" ? (
           <Email abrirId={emailAlvo} key={emailAlvo ?? "email"} />
         ) : (

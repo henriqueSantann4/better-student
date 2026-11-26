@@ -134,3 +134,12 @@ export function buscarSuapEscondido(servidor: string, completo: boolean): Promis
     })();
   });
 }
+
+/**
+ * Abre a janela do SUAP já numa página, para o aluno usar (atalho). O app não
+ * preenche nem envia nada: só leva até lá, com o login do SUAP que já está na janela.
+ */
+export async function abrirNoSuap(servidor: string, caminho: string): Promise<void> {
+  await invoke("abrir_suap", { servidor, caminho });
+}
+

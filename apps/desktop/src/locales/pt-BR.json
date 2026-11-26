@@ -15,7 +15,8 @@
     "materiais": "Materiais",
     "email": "E-mail",
     "moodle": "Moodle",
-    "configuracoes": "Configurações"
+    "configuracoes": "Configurações",
+    "suap": "SUAP"
   },
   "comum": {
     "salvar": "Salvar",
@@ -729,6 +730,38 @@
     "lembrete": {
       "titulo": "{{tipo}}: {{titulo}}",
       "prazo": "{{quando}}"
+    }
+  },
+  "suap": {
+    "titulo": "SUAP",
+    "explicacao": "Atalhos para as páginas do SUAP que dão trabalho de achar. O app só abre a página, já com o seu login; você preenche, anexa e envia pelo próprio SUAP.",
+    "soNoApp": "Os atalhos abrem a janela do SUAP, que só existe no app.",
+    "semServidor": "O endereço do SUAP não está configurado (Configurações → Sistemas e contas).",
+    "atalhos": "Páginas",
+    "abrir": "Abrir no SUAP",
+    "turmas": "Turmas virtuais",
+    "turmasDica": "Plano de ensino, aulas dadas, faltas por dia e materiais de cada disciplina.",
+    "paginas": {
+      "atividadeComplementar": {
+        "titulo": "Enviar atividade complementar",
+        "dica": "Certificados de cursos, eventos, palestras e projetos, com o anexo."
+      },
+      "minhasAvaliacoes": {
+        "titulo": "Minhas avaliações",
+        "dica": "Calendário de provas e trabalhos lançados pelos professores."
+      },
+      "boletins": {
+        "titulo": "Boletins",
+        "dica": "Notas e faltas de todos os semestres."
+      },
+      "turmasVirtuais": {
+        "titulo": "Turmas virtuais",
+        "dica": "A lista de todas as suas turmas no SUAP."
+      },
+      "dadosAluno": {
+        "titulo": "Dados do aluno",
+        "dica": "Matrícula, histórico, atestados e documentos."
+      }
     }
   }
 }

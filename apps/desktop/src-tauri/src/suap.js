@@ -14,6 +14,8 @@
   var SILENCIOSO = window.__BETTER_STUDENT_SILENCIOSO__ === true;
   // Busca completa (horários, calendário, critérios das turmas) ou só o que muda.
   var COMPLETO = window.__BETTER_STUDENT_COMPLETO__ !== false;
+  // Aberta por um atalho (ex.: enviar atividade complementar): é do aluno, o app não busca nada.
+  var ATALHO = window.__BETTER_STUDENT_ATALHO__ === true;
 
   /** Na janela escondida, quando não dá para seguir: avisa o app, que fecha a janela. */
   function desistir(motivo) {
@@ -247,6 +249,19 @@
     var calendario = await fetch(new URL(melhor, location.origin).pathname, { credentials: "same-origin" });
     var htmlCalendario = await calendario.text();
     return calendario.ok && htmlCalendario.indexOf("calendario-referencia") >= 0 ? htmlCalendario : null;
+  }
+
+  if (ATALHO) {
+    var mostrarAviso = function () {
+      if (document.querySelector('input[type="password"]')) {
+        aviso("entre no SUAP. Depois, se ele não abrir a página certa, use o atalho do app de novo.");
+      } else {
+        aviso("preencha e envie pelo próprio SUAP. Quando terminar, é só fechar esta janela.", "ok");
+      }
+    };
+    if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", mostrarAviso);
+    else mostrarAviso();
+    return;
   }
 
   if (document.readyState === "loading") {

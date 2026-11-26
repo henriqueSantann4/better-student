@@ -54,12 +54,28 @@ async fn abrir_suap(
     servidor: String,
     silencioso: Option<bool>,
     completo: Option<bool>,
+    caminho: Option<String>,
 ) -> Result<(), String> {
-    let silencioso = silencioso.unwrap_or(false);
+    // `caminho`: abre numa página do SUAP para o ALUNO usar (atalho, ex.:
+    // enviar atividade complementar). Nesse modo o script não busca nada e a
+    // janela não fecha sozinha: o app só leva até a página certa.
+    let atalho = caminho.is_some();
+    let silencioso = silencioso.unwrap_or(false) && !atalho;
     let completo = completo.unwrap_or(true);
-    let url: tauri::Url = servidor.parse().map_err(|_| "endereço do SUAP inválido".to_string())?;
+    let mut url: tauri::Url = servidor.parse().map_err(|_| "endereço do SUAP inválido".to_string())?;
+    if let Some(caminho) = caminho {
+        // Só caminhos do próprio SUAP: "/algo", sem "//" (outro site) nem esquema.
+        let valido = caminho.starts_with('/')
+            && !caminho.starts_with("//")
+            && caminho.len() <= 300
+            && caminho.chars().all(|c| c.is_ascii_graphic() && c != '\\');
+        if !valido {
+            return Err("caminho do SUAP inválido".into());
+        }
+        url = url.join(&caminho).map_err(|_| "caminho do SUAP inválido".to_string())?;
+    }
     // Só aceita o SUAP de um instituto, por HTTPS: o mesmo padrão da capability.
-    let host = url.host_str().unwrap_or_default();
+    let host = url.host_str().unwrap_or_default().to_string();
     if url.scheme() != "https" || !host.starts_with("suap.") || !host.ends_with(".edu.br") {
         return Err("o endereço precisa ser https://suap.<instituto>.edu.br".into());
     }
@@ -76,7 +92,7 @@ async fn abrir_suap(
 
     // O modo vai num script à parte, que roda antes do `suap.js`.
     let modo = format!(
-        "window.__BETTER_STUDENT_SILENCIOSO__ = {silencioso}; window.__BETTER_STUDENT_COMPLETO__ = {completo};"
+        "window.__BETTER_STUDENT_SILENCIOSO__ = {silencioso}; window.__BETTER_STUDENT_COMPLETO__ = {completo}; window.__BETTER_STUDENT_ATALHO__ = {atalho};"
     );
     WebviewWindowBuilder::new(&app, JANELA_SUAP, WebviewUrl::External(url))
         .title("SUAP · Better Student")
