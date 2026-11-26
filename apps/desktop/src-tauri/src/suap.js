@@ -318,33 +318,47 @@
         }
         if (!select2) throw new Error("a lista de anos do SUAP não ficou pronta");
 
-        // 1) Do jeito do próprio SUAP: abre a lista (escondida), espera as opções e lê.
-        $(sel).select2("open");
-        for (var t2 = 0; t2 < 40 && anos.length === 0; t2++) {
-          await esperar(250);
-          document.querySelectorAll(".select2-results__option").forEach(function (li) {
-            var dado = $(li).data("data");
-            var opcao = paraOpcao(dado);
-            if (opcao && !anos.some(function (a) { return a.valor === opcao.valor; })) anos.push(opcao);
-          });
-        }
-        $(sel).select2("close");
-
-        // 2) Se não veio, o mesmo pedido que a lista faz.
-        if (anos.length === 0) {
-          var cfg = select2.options.options.ajax;
-          if (cfg && cfg.url) {
-            var params = typeof cfg.data === "function" ? cfg.data({ term: "", page: 1, _type: "query" }) : {};
-            var resposta = await $.ajax({ url: cfg.url, data: params, dataType: "json" });
-            var lista = typeof cfg.processResults === "function" ? cfg.processResults(resposta, { page: 1 }).results : null;
-            lista = lista || resposta.results || resposta.items || resposta.data || resposta;
-            (Array.isArray(lista) ? lista : []).forEach(function (a) {
+        // 1) O mesmo pedido que a lista do SUAP faz: POST para /json/comum/ano/
+        //    com o "control" da página e o token de segurança (CSRF), página a página.
+        var cfg = select2.options.options.ajax;
+        var csrf = form.querySelector('input[name="csrfmiddlewaretoken"]');
+        var erroPedido = "";
+        if (cfg && cfg.url) try {
+          for (var pagina = 1; pagina <= 10; pagina++) {
+            var params = typeof cfg.data === "function" ? cfg.data({ term: "", page: pagina, _type: "query" }) : {};
+            var resposta = await $.ajax({
+              url: cfg.url,
+              type: cfg.type || "POST",
+              data: params,
+              dataType: "json",
+              headers: csrf ? { "X-CSRFToken": csrf.value } : {},
+            });
+            var itens = (resposta && (resposta.items || resposta.results)) || [];
+            itens.forEach(function (a) {
               var opcao = paraOpcao(a);
-              if (opcao) anos.push(opcao);
+              if (opcao && !anos.some(function (x) { return x.valor === opcao.valor; })) anos.push(opcao);
+            });
+            var total = resposta && typeof resposta.total === "number" ? resposta.total : 0;
+            if (itens.length === 0 || pagina * 20 >= total) break;
+          }
+        } catch (e1) {
+          // Erro do jQuery vem como objeto da requisição: guarda o código HTTP para o aviso.
+          erroPedido = e1 && e1.status ? "HTTP " + e1.status + " " + (e1.statusText || "") : String(e1 && e1.message ? e1.message : e1);
+        }
+
+        // 2) Se não veio, abre a lista (escondida), espera as opções que o SUAP mostra e lê.
+        if (anos.length === 0) {
+          $(sel).select2("open");
+          for (var t2 = 0; t2 < 40 && anos.length === 0; t2++) {
+            await esperar(250);
+            document.querySelectorAll(".select2-results__option").forEach(function (li) {
+              var opcao = paraOpcao($(li).data("data"));
+              if (opcao && !anos.some(function (a) { return a.valor === opcao.valor; })) anos.push(opcao);
             });
           }
+          $(sel).select2("close");
         }
-        if (anos.length === 0) anosErro = "o SUAP não devolveu nenhum ano letivo";
+        if (anos.length === 0) anosErro = "o SUAP não devolveu nenhum ano letivo" + (erroPedido ? " (" + erroPedido + ")" : "");
       } catch (e) {
         anosErro = e && e.message ? e.message : String(e);
       }
