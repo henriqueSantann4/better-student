@@ -1,4 +1,5 @@
 import type { DetalheNotasSuap } from "./importacao/detalheNotasSuap.ts";
+import type { AulaSuap } from "./importacao/aulasSuap.ts";
 
 /**
  * Tipos de domínio do Better Student.
@@ -119,6 +120,8 @@ export interface DadosSuap {
   importadoEm: DataHoraIso;
   /** O "Detalhar" do boletim (avaliações de cada etapa), se veio na importação. */
   detalhe: DetalheNotasSuap | null;
+  /** Cada dia de aula, com as faltas (Aulas Ministradas da Turma Virtual). `null` = não buscado. */
+  aulas: AulaSuap[] | null;
 }
 
 export type DiaSemana = 0 | 1 | 2 | 3 | 4 | 5 | 6;

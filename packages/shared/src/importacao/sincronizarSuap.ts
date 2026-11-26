@@ -11,6 +11,7 @@ import { horarios as repoHorarios } from "../banco/horarios.ts";
 import type { SemestrePacote } from "../calendario/pacote.ts";
 import { periodoDoNome } from "../regras/semestre.ts";
 import type { BoletimSuap } from "./boletimSuap.ts";
+import type { AulaSuap } from "./aulasSuap.ts";
 import type { HorariosSuap } from "./horariosSuap.ts";
 import { importarHorarios, type ResultadoHorarios } from "./importarHorarios.ts";
 import {
@@ -31,9 +32,11 @@ export interface ExtrasSuap {
   detalhes: DetalheDoDiario[];
   /** Critérios de avaliação do plano de ensino de cada turma virtual (só na busca completa). */
   criterios: { diario: string; texto: string }[];
+  /** Dias de aula e faltas de cada dia, de cada turma virtual (em toda busca). */
+  aulas: { diario: string; aulas: AulaSuap[] }[];
 }
 
-export const SEM_EXTRAS: ExtrasSuap = { horarios: null, calendario: null, detalhes: [], criterios: [] };
+export const SEM_EXTRAS: ExtrasSuap = { horarios: null, calendario: null, detalhes: [], criterios: [], aulas: [] };
 
 type Periodo = { ano: number; periodo: number } | null;
 
@@ -120,11 +123,17 @@ export async function sincronizarSuap(
   const horarios = grade ? await importarHorarios(banco, semestre.id, grade) : null;
   // O detalhamento casa pelo número do diário, gravado logo acima pelo boletim.
   if (extras.detalhes.length > 0) await aplicarDetalhesSuap(banco, semestre.id, extras.detalhes);
-  if (extras.criterios.length > 0) {
+  if (extras.criterios.length > 0 || extras.aulas.length > 0) {
     const lista = await repoDisciplinas.listar(banco, semestre.id);
+    const pelo = (diario: string) => lista.find((x) => x.suap?.diario === diario);
     for (const { diario, texto } of extras.criterios) {
-      const d = lista.find((x) => x.suap?.diario === diario);
+      const d = pelo(diario);
       if (d) await repoDisciplinas.gravarCriteriosSuap(banco, d.id, texto);
+    }
+    // Tabela vazia (página não carregou) não apaga o que já se sabia.
+    for (const { diario, aulas } of extras.aulas) {
+      const d = pelo(diario);
+      if (d && aulas.length > 0) await repoDisciplinas.gravarAulasSuap(banco, d.id, aulas);
     }
   }
   if (extras.calendario && calendarioServe(extras.calendario, semestre)) {

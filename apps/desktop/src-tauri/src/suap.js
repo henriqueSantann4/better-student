@@ -80,6 +80,11 @@
             return [];
           })
         : [];
+      // As faltas de cada dia mudam toda semana: vêm em toda busca.
+      aviso("buscando as aulas e faltas de cada dia…");
+      var aulas = await buscarAulas(html).catch(function () {
+        return [];
+      });
       aviso("buscando o detalhamento das notas…");
       var detalhes = await buscarDetalhes(html).catch(function () {
         return [];
@@ -89,6 +94,7 @@
       if (calendario) achados.push("calendário");
       if (detalhes.length) achados.push("notas detalhadas");
       if (turmas.length) achados.push("critérios de avaliação");
+      if (aulas.length) achados.push("faltas por dia");
       aviso(achados.join(", ").replace(/, ([^,]*)$/, " e $1") + " encontrados! Voltando para o app…", "ok");
       await window.__TAURI_INTERNALS__.invoke("entregar_suap", {
         boletim: html,
@@ -96,6 +102,7 @@
         calendario: calendario,
         detalhes: detalhes,
         turmas: turmas,
+        aulas: aulas,
       });
     } catch (erro) {
       var mensagem = erro && erro.message ? erro.message : erro;
@@ -164,6 +171,44 @@
       turmas.push({ diario: achado[1], html: secao });
     }
     return turmas;
+  }
+
+  /** Números das Turmas Virtuais (os diários) a partir dos links do boletim. */
+  function diariosDoBoletim(htmlBoletim) {
+    var pagina = new DOMParser().parseFromString(htmlBoletim, "text/html");
+    var vistos = {};
+    var lista = [];
+    pagina.querySelectorAll('a[href*="/edu/sala_virtual/"]').forEach(function (link) {
+      var achado = /\/edu\/sala_virtual\/(\d+)\//.exec(link.getAttribute("href") || "");
+      if (achado && !vistos[achado[1]] && lista.length < 40) {
+        vistos[achado[1]] = true;
+        lista.push(achado[1]);
+      }
+    });
+    return lista;
+  }
+
+  /**
+   * "Aulas Ministradas" de cada Turma Virtual: um dia de aula por linha, com
+   * quantas aulas valeu e quantas o aluno faltou. Só a tabela sai daqui.
+   */
+  async function buscarAulas(htmlBoletim) {
+    var diarios = diariosDoBoletim(htmlBoletim);
+    var lista = [];
+    for (var i = 0; i < diarios.length; i++) {
+      var resposta = await fetch("/edu/sala_virtual/" + diarios[i] + "/?tab=aulas", { credentials: "same-origin" });
+      if (!resposta.ok) continue;
+      var doc = new DOMParser().parseFromString(await resposta.text(), "text/html");
+      var tabela = null;
+      doc.querySelectorAll("h3").forEach(function (h) {
+        if (!tabela && /Aulas\s+Ministradas/i.test(h.textContent || "")) {
+          var caixa = h.closest(".box") || h.parentElement;
+          tabela = caixa ? caixa.querySelector("table") : null;
+        }
+      });
+      if (tabela) lista.push({ diario: diarios[i], html: tabela.outerHTML });
+    }
+    return lista;
   }
 
   /** Período do boletim, ex.: { ano: "2026", periodo: "2" }. */

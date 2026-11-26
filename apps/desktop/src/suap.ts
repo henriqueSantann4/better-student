@@ -7,6 +7,7 @@ import {
   lerDetalheNotasSuap,
   lerHorariosSuap,
   lerCriteriosAvaliacao,
+  lerAulasMinistradas,
   type Banco,
   type BoletimSuap,
   type ExtrasSuap,
@@ -36,6 +37,8 @@ export interface PacoteSuap {
   detalhes: { diario: string; html: string }[];
   /** Seção dos critérios de avaliação de cada turma virtual (só na busca completa). */
   turmas?: { diario: string; html: string }[];
+  /** Tabela "Aulas Ministradas" de cada turma virtual (em toda busca). */
+  aulas?: { diario: string; html: string }[];
 }
 
 /**
@@ -88,6 +91,7 @@ export function lerPacoteSuap(pacote: PacoteSuap): { boletim: BoletimSuap; extra
       }),
       // Página sem a seção = o professor não preencheu: guarda vazio, para não buscar de novo.
       criterios: (pacote.turmas ?? []).map(({ diario, html }) => ({ diario, texto: lerCriteriosAvaliacao(html) ?? "" })),
+      aulas: (pacote.aulas ?? []).map(({ diario, html }) => ({ diario, aulas: tentar(() => lerAulasMinistradas(html)) ?? [] })),
     },
   };
 }

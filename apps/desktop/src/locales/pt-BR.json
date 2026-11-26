@@ -100,8 +100,6 @@
     "registrada": "Falta registrada",
     "desfazer": "Desfazer",
     "porDisciplina": "Por disciplina",
-    "podeFaltar_one": "Pode faltar mais {{count}} aula",
-    "podeFaltar_other": "Pode faltar mais {{count}} aulas",
     "nivel": {
       "ok": "Tranquilo",
       "atencao": "Atenção",
@@ -131,16 +129,20 @@
     "anotarDica": "Serve para saber antes de o professor lançar no SUAP. Se você só usa o SUAP, pode ignorar.",
     "hojeSemAula": "Hoje não tem aula: {{evento}}.",
     "hojeSabadoLetivo": "Hoje é {{evento}}.",
-    "encontrosRestantes_one": "Falta {{count}} encontro até o fim das aulas (de {{total}})",
-    "encontrosRestantes_other": "Faltam {{count}} encontros até o fim das aulas (de {{total}})",
+    "encontrosRestantes_one": "Falta {{count}} dia de aula até o fim (de {{total}})",
+    "encontrosRestantes_other": "Faltam {{count}} dias de aula até o fim (de {{total}})",
     "podeFaltarDias_one": "Pode faltar mais {{count}} dia de aula",
     "podeFaltarDias_other": "Pode faltar mais {{count}} dias de aula",
     "resumoAulas": "{{faltas}} de {{limite}} aulas de falta já usadas",
     "cadaDia_one": "cada dia de aula vale {{count}} aula",
     "cadaDia_other": "cada dia de aula vale {{count}} aulas",
-    "semGradeDias": "Cadastre os dias dessa disciplina na Grade horária para ver isso em dias de aula.",
     "nenhumDiaInteiro_one": "Não pode faltar mais nenhum dia inteiro (sobra {{count}} aula)",
-    "nenhumDiaInteiro_other": "Não pode faltar mais nenhum dia inteiro (sobram {{count}} aulas)"
+    "nenhumDiaInteiro_other": "Não pode faltar mais nenhum dia inteiro (sobram {{count}} aulas)",
+    "semDias": "Atualize do SUAP para ver quantos dias de aula ainda pode faltar.",
+    "diasFaltados_one": "Faltou em {{count}} dia de aula ({{aulas}} aulas de falta)",
+    "diasFaltados_other": "Faltou em {{count}} dias de aula ({{aulas}} aulas de falta)",
+    "limiteDias_one": "O limite do semestre é {{count}} dia de aula ({{aulas}} aulas)",
+    "limiteDias_other": "O limite do semestre é {{count}} dias de aula ({{aulas}} aulas)"
   },
   "importar": {
     "botao": "Importar do SUAP",

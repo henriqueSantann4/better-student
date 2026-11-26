@@ -11,7 +11,7 @@ import type { Banco } from "../banco/banco.ts";
 import { configuracao } from "../banco/configuracao.ts";
 import { hojeIso } from "../datas.ts";
 import { proximosEventos } from "./calendario.ts";
-import { nivelFaltas, resumirFaltas } from "./faltas.ts";
+import { diasDeAula, nivelFaltas, resumirFaltas } from "./faltas.ts";
 import { proximosPrazos } from "./inicio.ts";
 
 /** Eventos do calendário que valem um aviso na semana. */
@@ -49,8 +49,8 @@ export function avisosDoMomento(dados: DadosAvisos, agora: Date): Aviso[] {
   // Faltas: reprovado ou perto do limite. O nível é o número de faltas.
   for (const d of dados.disciplinas) {
     const resumo = resumirFaltas(d, dados.faltas.filter((f) => f.disciplinaId === d.id), dados.semestre, d.suap?.faltas ?? null);
-    const porEncontro = Math.max(0, ...dados.horarios.filter((h) => h.disciplinaId === d.id).map((h) => h.quantidadeAulas));
-    const nivel = nivelFaltas(resumo, porEncontro);
+    const porDia = diasDeAula(d, dados.horarios.filter((h) => h.disciplinaId === d.id).map((h) => h.quantidadeAulas)).aulasPorDia ?? 0;
+    const nivel = nivelFaltas(resumo, porDia);
     if (nivel === "reprovado") {
       avisos.push({ chave: `f-${d.id}`, nivel: resumo.faltas, gravidade: "perigo", motivo: "reprovadoFalta", destino: "faltas", disciplina: d });
     } else if (nivel === "atencao") {

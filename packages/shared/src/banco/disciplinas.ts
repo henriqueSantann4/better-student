@@ -24,6 +24,7 @@ interface LinhaDisciplina extends LinhaRegistro {
   suap_importado_em: string | null;
   suap_detalhe: string | null;
   suap_criterios: string | null;
+  suap_aulas: string | null;
   criterios_editados: string | null;
 }
 
@@ -43,6 +44,7 @@ function lerSuap(l: LinhaDisciplina): DadosSuap | null {
     atualizadoEm: l.suap_atualizado_em,
     importadoEm: l.suap_importado_em,
     detalhe: l.suap_detalhe ? (JSON.parse(l.suap_detalhe) as DadosSuap["detalhe"]) : null,
+    aulas: l.suap_aulas ? (JSON.parse(l.suap_aulas) as DadosSuap["aulas"]) : null,
   };
 }
 
@@ -113,6 +115,15 @@ export const disciplinas = {
     ]);
   },
 
+  /** Dias de aula e faltas de cada dia, das Aulas Ministradas do SUAP (substitui os anteriores). */
+  async gravarAulasSuap(banco: Banco, id: string, aulas: DadosSuap["aulas"]): Promise<void> {
+    await banco.executar("UPDATE disciplina SET suap_aulas = ?, atualizado_em = ? WHERE id = ?", [
+      aulas ? JSON.stringify(aulas) : null,
+      agora(),
+      id,
+    ]);
+  },
+
   /** Texto dos critérios de avaliação vindo do SUAP (`""` = o professor não preencheu). */
   async gravarCriteriosSuap(banco: Banco, id: string, texto: string): Promise<void> {
     await banco.executar("UPDATE disciplina SET suap_criterios = ?, atualizado_em = ? WHERE id = ?", [texto, agora(), id]);
@@ -130,7 +141,7 @@ export const disciplinas = {
   },
 
   /** Grava o retrato do SUAP (última importação) na disciplina. */
-  async gravarSuap(banco: Banco, id: string, dados: Omit<DadosSuap, "importadoEm" | "detalhe">): Promise<void> {
+  async gravarSuap(banco: Banco, id: string, dados: Omit<DadosSuap, "importadoEm" | "detalhe" | "aulas">): Promise<void> {
     const momento = agora();
     await banco.executar(
       `UPDATE disciplina SET suap_codigo = ?, suap_diario = ?, suap_aulas_cumpridas = ?, suap_faltas = ?,

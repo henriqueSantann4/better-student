@@ -7,3 +7,4 @@ export * from "./detalheNotasSuap.ts";
 export * from "./provasSuap.ts";
 export * from "./sincronizarSuap.ts";
 export * from "./criteriosSuap.ts";
+export * from "./aulasSuap.ts";

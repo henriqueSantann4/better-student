@@ -135,6 +135,8 @@ struct PacoteSuap {
     /// Seção "Instrumentos e Critérios de Avaliação" de cada turma virtual
     /// (só ela: o resto da página tem dados dos colegas, que o app não quer).
     turmas: Vec<DetalheSuap>,
+    /// Tabela "Aulas Ministradas" de cada turma virtual (só a tabela).
+    aulas: Vec<DetalheSuap>,
 }
 
 /// Recebido da janela do SUAP: repassa o boletim (e horários/calendário, se vieram)
@@ -150,6 +152,7 @@ fn entregar_suap(
     calendario: Option<String>,
     detalhes: Option<Vec<DetalheSuap>>,
     turmas: Option<Vec<DetalheSuap>>,
+    aulas: Option<Vec<DetalheSuap>>,
 ) -> Result<(), String> {
     if janela.label() != JANELA_SUAP {
         return Err("comando exclusivo da janela do SUAP".into());
@@ -157,6 +160,7 @@ fn entregar_suap(
     let grande = |texto: &str| texto.len() > TAMANHO_MAXIMO_BOLETIM;
     let detalhes = detalhes.unwrap_or_default();
     let turmas = turmas.unwrap_or_default();
+    let aulas = aulas.unwrap_or_default();
     if grande(&boletim)
         || horarios.as_deref().is_some_and(grande)
         || calendario.as_deref().is_some_and(grande)
@@ -164,11 +168,13 @@ fn entregar_suap(
         || detalhes.iter().any(|d| grande(&d.html) || d.diario.len() > 32)
         || turmas.len() > MAXIMO_DETALHES
         || turmas.iter().any(|d| grande(&d.html) || d.diario.len() > 32)
+        || aulas.len() > MAXIMO_DETALHES
+        || aulas.iter().any(|d| grande(&d.html) || d.diario.len() > 32)
     {
         return Err("página do SUAP grande demais".into());
     }
     let escondida = !janela.is_visible().unwrap_or(true);
-    app.emit_to("main", "suap:boletim", PacoteSuap { boletim, horarios, calendario, detalhes, turmas })
+    app.emit_to("main", "suap:boletim", PacoteSuap { boletim, horarios, calendario, detalhes, turmas, aulas })
         .map_err(|e| e.to_string())?;
     if !escondida {
         if let Some(principal) = app.get_webview_window("main") {
@@ -248,6 +254,12 @@ fn migrations() -> Vec<Migration> {
             version: 11,
             description: "versao html dos e-mails",
             sql: include_str!("../../../../packages/shared/src/banco/migrations/0011_email_html.sql"),
+            kind: MigrationKind::Up,
+        },
+        Migration {
+            version: 12,
+            description: "dias de aula e faltas de cada dia do suap",
+            sql: include_str!("../../../../packages/shared/src/banco/migrations/0012_aulas_suap.sql"),
             kind: MigrationKind::Up,
         },
     ]

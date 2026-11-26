@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import {
   aulasDoDia,
   diaLetivo,
+  diasDeAula,
   encontrosRestantes,
   faltas as repoFaltas,
   hojeIso,
@@ -146,12 +147,14 @@ function ResumoDisciplina({ disciplina }: { disciplina: Disciplina }) {
     semestre,
     disciplina.suap?.faltas ?? null,
   );
-  // Com encontros de tamanhos diferentes, conta pelo maior: é a estimativa mais segura.
-  const aulasPorEncontro = Math.max(
-    0,
-    ...horarios.filter((h) => h.disciplinaId === disciplina.id).map((h) => h.quantidadeAulas),
+  // Em DIAS de aula: quantas aulas vale um dia vem das Aulas Ministradas do SUAP
+  // (ou, sem elas, da Grade horária). Nada é deduzido.
+  const dias = diasDeAula(
+    disciplina,
+    horarios.filter((h) => h.disciplinaId === disciplina.id).map((h) => h.quantidadeAulas),
   );
-  const nivel = nivelFaltas(resumo, aulasPorEncontro);
+  const aulasPorDia = dias.aulasPorDia ?? 0;
+  const nivel = nivelFaltas(resumo, aulasPorDia);
   const proporcao = resumo.limite > 0 ? Math.min(1, resumo.faltas / resumo.limite) : resumo.faltas > 0 ? 1 : 0;
 
   return (
@@ -177,32 +180,43 @@ function ResumoDisciplina({ disciplina }: { disciplina: Disciplina }) {
         <strong className="destaque-faltas texto-perigo">{t("faltas.nivel.reprovado")}</strong>
       ) : resumo.restantes === 0 ? (
         <strong className="destaque-faltas texto-perigo">{t("faltas.noLimite")}</strong>
-      ) : aulasPorEncontro > 0 && encontrosRestantes(resumo.restantes, aulasPorEncontro) === 0 ? (
+      ) : aulasPorDia === 0 ? (
+        // Sem saber quantas aulas vale um dia, o app não chuta: pede o SUAP.
+        <strong className="destaque-faltas suave">{t("faltas.semDias")}</strong>
+      ) : encontrosRestantes(resumo.restantes, aulasPorDia) === 0 ? (
         // Sobram algumas aulas, mas menos que um dia inteiro: faltar um dia já reprova.
         <strong className="destaque-faltas texto-perigo">
           {t("faltas.nenhumDiaInteiro", { count: resumo.restantes })}
         </strong>
-      ) : aulasPorEncontro > 0 ? (
-        <strong className="destaque-faltas">
-          {t("faltas.podeFaltarDias", { count: encontrosRestantes(resumo.restantes, aulasPorEncontro) })}
-        </strong>
       ) : (
-        <strong className="destaque-faltas">{t("faltas.podeFaltar", { count: resumo.restantes })}</strong>
+        <strong className="destaque-faltas">
+          {t("faltas.podeFaltarDias", { count: encontrosRestantes(resumo.restantes, aulasPorDia) })}
+        </strong>
       )}
       <span className="pequeno">
-        {t("faltas.resumoAulas", { faltas: resumo.faltas, limite: resumo.limite })}
-        {aulasPorEncontro > 0 && ` · ${t("faltas.cadaDia", { count: aulasPorEncontro })}`}
+        {dias.diasFaltados !== null
+          ? t("faltas.diasFaltados", { count: dias.diasFaltados, aulas: resumo.faltas })
+          : t("faltas.resumoAulas", { faltas: resumo.faltas, limite: resumo.limite })}
+        {aulasPorDia > 0 && ` · ${t("faltas.cadaDia", { count: aulasPorDia })}`}
       </span>
-      {aulasPorEncontro === 0 && !resumo.reprovadoPorFalta && (
-        <span className="pequeno suave">{t("faltas.semGradeDias")}</span>
+      {aulasPorDia > 0 && (
+        <span className="pequeno suave">
+          {t("faltas.limiteDias", { count: encontrosRestantes(resumo.limite, aulasPorDia), aulas: resumo.limite })}
+        </span>
       )}
       {resumo.reprovadoPorFalta && (
         <span className="pequeno">{t("faltas.reprovadoDetalhe", { limite: resumo.limite })}</span>
       )}
-      {plano.total > 0 && (
+      {dias.diasQueFaltam !== null ? (
         <span className="pequeno suave">
-          {t("faltas.encontrosRestantes", { count: plano.restantes, total: plano.total })}
+          {t("faltas.encontrosRestantes", { count: dias.diasQueFaltam, total: (dias.diasDados ?? 0) + dias.diasQueFaltam })}
         </span>
+      ) : (
+        plano.total > 0 && (
+          <span className="pequeno suave">
+            {t("faltas.encontrosRestantes", { count: plano.restantes, total: plano.total })}
+          </span>
+        )
       )}
       {disciplina.suap?.frequencia != null ? (
         <>

@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 
 import { REGRAS_PADRAO_IFSP, type Avaliacao, type Falta } from "../tipos.ts";
 import { calcularMedia } from "./notas.ts";
-import { encontrosRestantes, nivelFaltas, resumirFaltas } from "./faltas.ts";
+import { diasDeAula, encontrosRestantes, nivelFaltas, resumirFaltas } from "./faltas.ts";
 import { calcularSituacao, type EntradaSituacao } from "./situacao.ts";
 
 const registro = { criadoEm: "", atualizadoEm: "", excluidoEm: null };
@@ -167,5 +167,20 @@ describe("calcularSituacao", () => {
   it("usa as regras do semestre, não valores fixos", () => {
     const regras = { ...REGRAS_PADRAO_IFSP, mediaAprovacao: 7 };
     assert.equal(calcularSituacao({ ...base, media: 6.5, regras }).situacao, "ifa");
+  });
+});
+
+describe("faltas contadas em dias de aula", () => {
+  const aula = (data: string, aulas: number, faltas = 0, prevista = false) => ({ data, etapa: 1, aulas, faltas, abonada: false, prevista });
+
+  it("com o SUAP: aulas por dia, dias faltados e dias que ainda faltam saem das Aulas Ministradas", () => {
+    const suap = { aulas: [aula("2026-08-05", 4, 4), aula("2026-08-12", 4), aula("2026-08-19", 4, 2), aula("2026-08-29", 2), aula("2026-12-03", 4, 0, true)] };
+    const r = diasDeAula({ totalAulas: 40, suap } as never, []);
+    assert.deepEqual(r, { aulasPorDia: 4, fonte: "suap", diasDados: 4, diasFaltados: 2, diasQueFaltam: 7 });
+  });
+
+  it("sem o SUAP, usa a grade; sem nada, não inventa", () => {
+    assert.deepEqual(diasDeAula({ totalAulas: 80, suap: null }, [2, 4]).aulasPorDia, 4);
+    assert.deepEqual(diasDeAula({ totalAulas: 80, suap: null }, []), { aulasPorDia: null, fonte: null, diasDados: null, diasFaltados: null, diasQueFaltam: null });
   });
 });

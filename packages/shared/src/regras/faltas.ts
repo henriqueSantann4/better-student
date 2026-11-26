@@ -85,3 +85,61 @@ export function nivelFaltas(resumo: ResumoFaltas, aulasPorEncontro = 0): NivelFa
   if (aulasPorEncontro > 0 && encontrosRestantes(resumo.restantes, aulasPorEncontro) <= 2) return "atencao";
   return "ok";
 }
+
+/** Como contar as faltas em DIAS de aula (e não em aulas soltas). */
+export interface DiasDeAula {
+  /** Quantas aulas vale um dia. `null` = não dá para saber (sem SUAP nem grade). */
+  aulasPorDia: number | null;
+  /** De onde veio: das Aulas Ministradas do SUAP (o certo) ou da Grade horária. */
+  fonte: "suap" | "grade" | null;
+  /** Dias de aula que já aconteceram (só com o SUAP). */
+  diasDados: number | null;
+  /** Em quantos desses dias o aluno teve falta (só com o SUAP). */
+  diasFaltados: number | null;
+  /** Dias de aula que ainda vão acontecer até completar a carga (só com o SUAP). */
+  diasQueFaltam: number | null;
+}
+
+/** O valor que mais aparece; empate fica com o maior (a conta mais cautelosa). */
+function maisComum(valores: readonly number[]): number | null {
+  const contagem = new Map<number, number>();
+  for (const v of valores) contagem.set(v, (contagem.get(v) ?? 0) + 1);
+  let melhor: number | null = null;
+  for (const [valor, vezes] of contagem) {
+    const atual = melhor === null ? 0 : contagem.get(melhor)!;
+    if (melhor === null || vezes > atual || (vezes === atual && valor > melhor)) melhor = valor;
+  }
+  return melhor;
+}
+
+/**
+ * Dias de aula de uma disciplina, sem adivinhar:
+ * - com as Aulas Ministradas do SUAP, cada linha é um dia: quantas aulas um
+ *   dia vale é o mais comum entre eles; dias faltados e dias que ainda faltam
+ *   (o que sobra da carga horária, dividido pelas aulas de um dia) saem dali;
+ * - sem elas, usa a Grade horária (o maior encontro da disciplina);
+ * - sem nenhum dos dois, `aulasPorDia` fica `null` e a tela pede para atualizar do SUAP.
+ */
+export function diasDeAula(disciplina: Pick<Disciplina, "totalAulas" | "suap">, aulasDaGrade: readonly number[]): DiasDeAula {
+  const aulas = disciplina.suap?.aulas ?? [];
+  const porDia = maisComum(aulas.map((a) => a.aulas));
+  if (aulas.length > 0 && porDia) {
+    const dadas = aulas.filter((a) => !a.prevista);
+    const aulasDadas = dadas.reduce((s, a) => s + a.aulas, 0);
+    return {
+      aulasPorDia: porDia,
+      fonte: "suap",
+      diasDados: dadas.length,
+      diasFaltados: dadas.filter((a) => a.faltas > 0 && !a.abonada).length,
+      diasQueFaltam: Math.ceil(Math.max(0, disciplina.totalAulas - aulasDadas) / porDia),
+    };
+  }
+  const daGrade = Math.max(0, ...aulasDaGrade);
+  return {
+    aulasPorDia: daGrade > 0 ? daGrade : null,
+    fonte: daGrade > 0 ? "grade" : null,
+    diasDados: null,
+    diasFaltados: null,
+    diasQueFaltam: null,
+  };
+}

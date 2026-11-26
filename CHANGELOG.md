@@ -2,7 +2,11 @@
 
 O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), e as versões seguem o [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
-## [1.2.0] (em elaboração)
+## [1.1.3] (em elaboração)
+
+### Mudou
+
+- **Faltas sempre em dias de aula:** o app lê, a cada atualização, as "Aulas Ministradas" de cada Turma Virtual do SUAP (cada dia de aula, quantas aulas valeu e as faltas daquele dia). Daí saem quantas aulas vale um dia, em quantos dias o aluno faltou e quantos dias ainda faltam, sem deduzir nada e sem precisar da Grade horária. A contagem em aulas soltas ("pode faltar mais 6 aulas") saiu: sem os dados do SUAP, a tela pede para atualizar.
 
 ### Novo
 
