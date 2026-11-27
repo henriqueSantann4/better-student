@@ -104,7 +104,7 @@ export function lerPacoteSuap(pacote: PacoteSuap): { boletim: BoletimSuap; extra
 export type RespostaSuapEscondido = { pacote: PacoteSuap } | { semSessao: string };
 
 /** Tempo máximo esperando a janela escondida (o SUAP às vezes é lento). */
-const ESPERA_ESCONDIDO_MS = 120_000;
+const ESPERA_ESCONDIDO_MS = 180_000;
 
 /**
  * Atualiza sem aparecer: abre a janela do SUAP escondida, que aproveita a

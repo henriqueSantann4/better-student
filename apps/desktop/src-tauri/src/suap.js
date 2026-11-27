@@ -140,18 +140,19 @@
    */
   async function buscarDetalhes(htmlBoletim) {
     var pagina = new DOMParser().parseFromString(htmlBoletim, "text/html");
-    var links = pagina.querySelectorAll('a[href*="/edu/detalhar_matricula_diario_boletim/"]');
-    var detalhes = [];
-    for (var i = 0; i < links.length && i < 40; i++) {
-      var linha = links[i].closest("tr");
+    var pedidos = [];
+    pagina.querySelectorAll('a[href*="/edu/detalhar_matricula_diario_boletim/"]').forEach(function (link) {
+      var linha = link.closest("tr");
       var diario = linha && linha.cells[0] ? linha.cells[0].textContent.trim() : "";
-      if (!/^\d+$/.test(diario)) continue;
-      var caminho = new URL(links[i].getAttribute("href"), location.origin).pathname;
-      var resposta = await fetch(caminho, { credentials: "same-origin" });
+      if (/^\d+$/.test(diario) && pedidos.length < 40) {
+        pedidos.push({ diario: diario, caminho: new URL(link.getAttribute("href"), location.origin).pathname });
+      }
+    });
+    return emParalelo(pedidos, async function (pedido) {
+      var resposta = await fetch(pedido.caminho, { credentials: "same-origin" });
       var html = await resposta.text();
-      if (resposta.ok && html.indexOf("Detalhamento das Notas") >= 0) detalhes.push({ diario: diario, html: html });
-    }
-    return detalhes;
+      return resposta.ok && html.indexOf("Detalhamento das Notas") >= 0 ? { diario: pedido.diario, html: html } : null;
+    });
   }
 
   /**
@@ -161,16 +162,9 @@
    * Página aberta sem a seção = o professor não preencheu: vai vazia.
    */
   async function buscarCriterios(htmlBoletim) {
-    var pagina = new DOMParser().parseFromString(htmlBoletim, "text/html");
-    var vistos = {};
-    var turmas = [];
-    var links = pagina.querySelectorAll('a[href*="/edu/sala_virtual/"]');
-    for (var i = 0; i < links.length && turmas.length < 40; i++) {
-      var achado = /\/edu\/sala_virtual\/(\d+)\//.exec(links[i].getAttribute("href") || "");
-      if (!achado || vistos[achado[1]]) continue;
-      vistos[achado[1]] = true;
-      var resposta = await fetch("/edu/sala_virtual/" + achado[1] + "/?tab=dados_gerais", { credentials: "same-origin" });
-      if (!resposta.ok) continue;
+    return emParalelo(diariosDoBoletim(htmlBoletim), async function (diario) {
+      var resposta = await fetch("/edu/sala_virtual/" + diario + "/?tab=dados_gerais", { credentials: "same-origin" });
+      if (!resposta.ok) return null;
       var doc = new DOMParser().parseFromString(await resposta.text(), "text/html");
       var secao = "";
       doc.querySelectorAll("h3").forEach(function (h) {
@@ -178,9 +172,8 @@
           secao = (h.closest(".box") || h.parentElement).outerHTML;
         }
       });
-      turmas.push({ diario: achado[1], html: secao });
-    }
-    return turmas;
+      return { diario: diario, html: secao };
+    });
   }
 
   /** Números das Turmas Virtuais (os diários) a partir dos links do boletim. */
@@ -203,11 +196,9 @@
    * quantas aulas valeu e quantas o aluno faltou. Só a tabela sai daqui.
    */
   async function buscarAulas(htmlBoletim) {
-    var diarios = diariosDoBoletim(htmlBoletim);
-    var lista = [];
-    for (var i = 0; i < diarios.length; i++) {
-      var resposta = await fetch("/edu/sala_virtual/" + diarios[i] + "/?tab=aulas", { credentials: "same-origin" });
-      if (!resposta.ok) continue;
+    return emParalelo(diariosDoBoletim(htmlBoletim), async function (diario) {
+      var resposta = await fetch("/edu/sala_virtual/" + diario + "/?tab=aulas", { credentials: "same-origin" });
+      if (!resposta.ok) return null;
       var doc = new DOMParser().parseFromString(await resposta.text(), "text/html");
       var tabela = null;
       doc.querySelectorAll("h3").forEach(function (h) {
@@ -216,9 +207,8 @@
           tabela = caixa ? caixa.querySelector("table") : null;
         }
       });
-      if (tabela) lista.push({ diario: diarios[i], html: tabela.outerHTML });
-    }
-    return lista;
+      return tabela ? { diario: diario, html: tabela.outerHTML } : null;
+    });
   }
 
   /**
@@ -226,11 +216,9 @@
    * o link do SUAP). Os arquivos só são baixados quando o aluno pede.
    */
   async function buscarMateriais(htmlBoletim) {
-    var diarios = diariosDoBoletim(htmlBoletim);
-    var lista = [];
-    for (var i = 0; i < diarios.length; i++) {
-      var resposta = await fetch("/edu/sala_virtual/" + diarios[i] + "/?tab=materiais", { credentials: "same-origin" });
-      if (!resposta.ok) continue;
+    return emParalelo(diariosDoBoletim(htmlBoletim), async function (diario) {
+      var resposta = await fetch("/edu/sala_virtual/" + diario + "/?tab=materiais", { credentials: "same-origin" });
+      if (!resposta.ok) return null;
       var doc = new DOMParser().parseFromString(await resposta.text(), "text/html");
       var tabela = null;
       var achouSecao = false;
@@ -242,9 +230,33 @@
         }
       });
       // Seção sem tabela = o professor não vinculou nada: vai vazia (e não "não buscado").
-      if (achouSecao) lista.push({ diario: diarios[i], html: tabela ? tabela.outerHTML : "" });
-    }
-    return lista;
+      return achouSecao ? { diario: diario, html: tabela ? tabela.outerHTML : "" } : null;
+    });
+  }
+
+  /**
+   * Busca as páginas das turmas algumas de cada vez (e não uma por uma): com
+   * 6 turmas e 3 abas por turma, em fila a atualização passava de 2 minutos.
+   * Mantém a ordem; o que falhou (ou voltou null) fica de fora.
+   */
+  async function emParalelo(itens, fazer) {
+    var LIMITE = 4;
+    var resultados = new Array(itens.length);
+    var proximo = 0;
+    var trabalhador = async function () {
+      while (proximo < itens.length) {
+        var i = proximo++;
+        resultados[i] = await fazer(itens[i]).catch(function () {
+          return null;
+        });
+      }
+    };
+    var trabalhadores = [];
+    for (var k = 0; k < Math.min(LIMITE, itens.length); k++) trabalhadores.push(trabalhador());
+    await Promise.all(trabalhadores);
+    return resultados.filter(function (r) {
+      return r !== null && r !== undefined;
+    });
   }
 
   /** Período do boletim, ex.: { ano: "2026", periodo: "2" }. */
