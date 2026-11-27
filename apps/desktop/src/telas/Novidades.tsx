@@ -210,7 +210,11 @@ export function PainelAtualizar({ aoTerminarComNovidades }: { aoTerminarComNovid
               ) : (
                 <span title={e.estado === "erro" ? e.mensagem : undefined}>
                   {t(`atualizar.fontes.${f}`)}:{" "}
-                  {e.estado === "erro" && e.mensagem === "periodoDiferente" ? t("atualizar.periodoDiferente") : t(`atualizar.estados.${e.estado}`)}
+                  {e.estado === "erro" && e.mensagem === "periodoDiferente"
+                    ? t("atualizar.periodoDiferente")
+                    : e.estado === "erro"
+                      ? `${t("atualizar.estados.erro")} (${e.mensagem})`
+                      : t(`atualizar.estados.${e.estado}`)}
                 </span>
               )}
             </li>

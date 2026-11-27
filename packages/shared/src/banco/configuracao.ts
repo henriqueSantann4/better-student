@@ -16,7 +16,9 @@ export type ChaveConfiguracao =
   /** Quando a caixa "Enquanto você estava fora" foi fechada pela última vez. */
   | "ultimaVisita"
   /** O que vira notificação do Windows (ver regras/notificacoes). */
-  | "notificacoes";
+  | "notificacoes"
+  /** Resumo da última busca do SUAP (quando, o que veio ou o erro): para achar problemas. */
+  | "ultimaBuscaSuap";
 
 /** Configurações gerais, guardadas como JSON numa tabela chave/valor. */
 export const configuracao = {

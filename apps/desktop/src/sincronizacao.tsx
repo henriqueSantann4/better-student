@@ -22,6 +22,7 @@ import {
   sincronizarSuap,
   tarefas as repoTarefas,
   disciplinas as repoDisciplinas,
+  type Banco,
   type NovaNovidade,
 } from "@better-student/shared";
 import { useApp } from "./contexto";
@@ -82,11 +83,20 @@ export function ProvedorSincronizacao({ children }: { children: ReactNode }) {
   const aplicarPacote = useCallback(
     async (pacote: PacoteSuap) => {
       const semestre = await semestres.atual(banco);
-      if (!semestre) return;
+      if (!semestre) throw new Error("sem semestre atual");
       const { boletim, extras } = lerPacoteSuap(pacote);
+      await registrarBuscaSuap(banco, {
+        etapa: "recebido",
+        disciplinas: boletim.disciplinas.length,
+        diarios: boletim.disciplinas.map((d) => d.diario),
+        aulas: extras.aulas.map((a) => `${a.diario}:${a.aulas.length}`),
+        materiais: extras.materiais.map((m) => `${m.diario}:${m.materiais.length}`),
+        tabelasMateriais: (pacote.materiais ?? []).map((m) => `${m.diario}:${m.html.length}`),
+      });
       // Boletim de outro período (ex.: o semestre virou): não mistura sozinho.
       if (periodoConfere(boletim, semestre) === false) throw new Error("periodoDiferente");
       const r = await sincronizarSuap(banco, semestre, boletim, extras, { cores: CORES });
+      await registrarBuscaSuap(banco, { etapa: "gravado", materiaisNovos: r.materiaisNovos.length });
       const doSuap = novidadesDoSuap(r);
       await novidades.registrar(banco, doSuap);
       void avisarNovidades(banco, doSuap);
@@ -115,9 +125,11 @@ export function ProvedorSincronizacao({ children }: { children: ReactNode }) {
     const servidor = isTauri() ? await lerServidorSuap(banco) : null;
     if (!servidor) return marcar("suap", INATIVO);
     marcar("suap", { estado: "buscando" });
+    await registrarBuscaSuap(banco, { etapa: "iniciado", escondida: true });
     try {
       const resposta = await buscarSuapEscondido(servidor, await buscaCompleta(forcarCompleta));
       if ("semSessao" in resposta) {
+        await registrarBuscaSuap(banco, { etapa: "desistiu", motivo: resposta.semSessao });
         // Só a página de login pede para entrar; qualquer outra desistência é um erro, com o motivo.
         if (resposta.semSessao === "login") return marcar("suap", { estado: "entrar" });
         return marcar("suap", { estado: "erro", mensagem: `o SUAP não devolveu os dados (${resposta.semSessao})` });
@@ -125,6 +137,7 @@ export function ProvedorSincronizacao({ children }: { children: ReactNode }) {
       await aplicarPacote(resposta.pacote);
       marcar("suap", { estado: "ok", em: new Date() });
     } catch (erro) {
+      await registrarBuscaSuap(banco, { etapa: "erro", erro: mensagemDe(erro) });
       marcar("suap", { estado: "erro", mensagem: mensagemDe(erro) });
     }
   }, [banco, marcar, aplicarPacote, buscaCompleta]);
@@ -206,6 +219,7 @@ export function ProvedorSincronizacao({ children }: { children: ReactNode }) {
     if (!servidor) return;
     pararEspera.current?.();
     marcar("suap", { estado: "buscando" });
+    await registrarBuscaSuap(banco, { etapa: "iniciado", escondida: false });
     try {
       pararEspera.current = await buscarBoletimNoSuap(
         servidor,
@@ -213,7 +227,10 @@ export function ProvedorSincronizacao({ children }: { children: ReactNode }) {
           pararEspera.current = null;
           aplicarPacote(pacote)
             .then(() => marcar("suap", { estado: "ok", em: new Date() }))
-            .catch((erro) => marcar("suap", { estado: "erro", mensagem: mensagemDe(erro) }))
+            .catch(async (erro) => {
+              await registrarBuscaSuap(banco, { etapa: "erro", erro: mensagemDe(erro) });
+              marcar("suap", { estado: "erro", mensagem: mensagemDe(erro) });
+            })
             // Com o SUAP aberto, o Moodle (que entra pelo SUAP) conecta sozinho.
             .finally(() => void atualizarMoodleRef.current());
         },
@@ -260,6 +277,19 @@ export function useSincronizacao(): Sincronizacao {
   const contexto = useContext(ContextoSincronizacao);
   if (!contexto) throw new Error("useSincronizacao precisa estar dentro de <ProvedorSincronizacao>");
   return contexto;
+}
+
+/**
+ * Guarda o que aconteceu na última busca do SUAP (cada etapa soma ao
+ * registro). Só contagens e números de diário: nada de notas nem nomes.
+ */
+async function registrarBuscaSuap(banco: Banco, dados: Record<string, unknown>): Promise<void> {
+  try {
+    const anterior = dados.etapa === "iniciado" ? {} : ((await configuracao.ler<Record<string, unknown>>(banco, "ultimaBuscaSuap")) ?? {});
+    await configuracao.gravar(banco, "ultimaBuscaSuap", { ...anterior, ...dados, [`em_${String(dados.etapa)}`]: new Date().toISOString() });
+  } catch {
+    // Registro de diagnóstico: nunca atrapalha a atualização.
+  }
 }
 
 /** Erros conhecidos viram uma chave de texto ("periodoDiferente"); o resto, a mensagem. */
