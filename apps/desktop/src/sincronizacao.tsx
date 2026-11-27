@@ -117,7 +117,11 @@ export function ProvedorSincronizacao({ children }: { children: ReactNode }) {
     marcar("suap", { estado: "buscando" });
     try {
       const resposta = await buscarSuapEscondido(servidor, await buscaCompleta(forcarCompleta));
-      if ("semSessao" in resposta) return marcar("suap", { estado: "entrar" });
+      if ("semSessao" in resposta) {
+        // Só a página de login pede para entrar; qualquer outra desistência é um erro, com o motivo.
+        if (resposta.semSessao === "login") return marcar("suap", { estado: "entrar" });
+        return marcar("suap", { estado: "erro", mensagem: `o SUAP não devolveu os dados (${resposta.semSessao})` });
+      }
       await aplicarPacote(resposta.pacote);
       marcar("suap", { estado: "ok", em: new Date() });
     } catch (erro) {
