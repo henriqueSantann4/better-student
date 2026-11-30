@@ -4,6 +4,10 @@ import {
   agruparTarefas,
   hojeIso,
   lerFrase,
+  lerLembretesPadrao,
+  SEM_LEMBRETES,
+  type LembretesPorTipo,
+  type RegraLembrete,
   paraDataIso,
   prazoDaFrase,
   subtarefas as repoSubtarefas,
@@ -24,6 +28,32 @@ import { diaDoPrazo, EscolherCalendario, eventosDoPeriodo, ItemEvento, MiniCalen
 
 const TIPOS: TipoTarefa[] = ["prova", "trabalho", "lista", "apresentacao", "atividade_moodle", "outro"];
 const PRIORIDADES: Prioridade[] = ["baixa", "media", "alta"];
+
+const MINUTOS_DIA = 24 * 60;
+
+/** Os lembretes de uma tarefa: os do tipo (Configurações), os dela ou nenhum. */
+type ModoLembrete = "padrao" | "proprio" | "nenhum";
+
+function modoDoLembrete(regra: RegraLembrete | null | undefined): ModoLembrete {
+  if (!regra) return "padrao";
+  return regra.quantidade === 0 ? "nenhum" : "proprio";
+}
+
+/** "3 lembretes, começando 3 dias antes, a cada 24 h". */
+function textoDaRegra(t: ReturnType<typeof useTranslation>["t"], regra: RegraLembrete | null): string {
+  if (!regra || regra.quantidade === 0) return t("agenda.lembretes.semNenhum");
+  return t("agenda.lembretes.regra", {
+    count: regra.quantidade,
+    dias: Math.round(regra.inicioAntesMinutos / MINUTOS_DIA),
+    horas: Math.round(regra.intervaloMinutos / 60),
+  });
+}
+
+/** Número inteiro de um campo, dentro dos limites (vazio ou inválido = mínimo). */
+function inteiro(texto: string, minimo: number, maximo: number): number {
+  const n = Math.round(Number(texto.trim().replace(",", ".")));
+  return Number.isFinite(n) ? Math.min(maximo, Math.max(minimo, n)) : minimo;
+}
 
 /** "2026-12-03" → "quinta-feira, 3 de dezembro". */
 function nomeDoDia(dia: string): string {
@@ -386,6 +416,7 @@ function FormTarefa({
   aoCancelar: () => void;
 }) {
   const { t } = useTranslation();
+  const { banco } = useSemestre();
   const inicial = separarPrazo(tarefa?.prazo ?? null);
   const [titulo, setTitulo] = useState(tarefa?.titulo ?? "");
   const [tipo, setTipo] = useState<TipoTarefa>(tarefa?.tipo ?? "trabalho");
@@ -394,10 +425,44 @@ function FormTarefa({
   const [hora, setHora] = useState(inicial.hora);
   const [prioridade, setPrioridade] = useState<Prioridade>(tarefa?.prioridade ?? "media");
   const [descricao, setDescricao] = useState(tarefa?.descricao ?? "");
+  // Lembretes: começam com os da tarefa (ou, ao personalizar, com os do tipo).
+  const [padroes, setPadroes] = useState<LembretesPorTipo | null>(null);
+  const [modoLembrete, setModoLembrete] = useState<ModoLembrete>(modoDoLembrete(tarefa?.lembretes));
+  const propria = tarefa?.lembretes && tarefa.lembretes.quantidade > 0 ? tarefa.lembretes : null;
+  const [quantidade, setQuantidade] = useState(propria ? String(propria.quantidade) : "");
+  const [dias, setDias] = useState(propria ? String(Math.round(propria.inicioAntesMinutos / MINUTOS_DIA)) : "");
+  const [horas, setHoras] = useState(propria ? String(Math.round(propria.intervaloMinutos / 60)) : "");
+
+  useEffect(() => {
+    void lerLembretesPadrao(banco).then(setPadroes);
+  }, [banco]);
+  const doTipo = padroes ? padroes[tipo] : null;
+
+  function escolherModo(modo: ModoLembrete) {
+    setModoLembrete(modo);
+    // Personalizar parte do que o tipo já usa (ou de 1 lembrete na véspera).
+    if (modo === "proprio" && !quantidade) {
+      const base = doTipo ?? { quantidade: 1, inicioAntesMinutos: MINUTOS_DIA, intervaloMinutos: MINUTOS_DIA };
+      setQuantidade(String(base.quantidade));
+      setDias(String(Math.round(base.inicioAntesMinutos / MINUTOS_DIA)));
+      setHoras(String(Math.round(base.intervaloMinutos / 60)));
+    }
+  }
+
+  function lembretesEscolhidos(): RegraLembrete | null {
+    if (modoLembrete === "padrao") return null;
+    if (modoLembrete === "nenhum") return { ...SEM_LEMBRETES };
+    return {
+      quantidade: inteiro(quantidade, 1, 10),
+      inicioAntesMinutos: inteiro(dias, 1, 60) * MINUTOS_DIA,
+      intervaloMinutos: inteiro(horas, 1, 24 * 30) * 60,
+    };
+  }
 
   async function enviar(e: FormEvent) {
     e.preventDefault();
     await aoSalvar({
+      lembretes: lembretesEscolhidos(),
       titulo: titulo.trim(),
       tipo,
       disciplinaId: disciplinaId || null,
@@ -459,6 +524,40 @@ function FormTarefa({
             </select>
           </label>
         </div>
+        <fieldset className="grupo-lembretes">
+          <legend>{t("agenda.lembretes.titulo")}</legend>
+          <label className="linha-marcar">
+            <input type="radio" name="lembretes" checked={modoLembrete === "padrao"} onChange={() => escolherModo("padrao")} />
+            <span>
+              {t("agenda.lembretes.padrao", { tipo: t(`agenda.tipos.${tipo}`) })}
+              {padroes && <span className="pequeno suave"> · {textoDaRegra(t, doTipo)}</span>}
+            </span>
+          </label>
+          <label className="linha-marcar">
+            <input type="radio" name="lembretes" checked={modoLembrete === "proprio"} onChange={() => escolherModo("proprio")} />
+            <span>{t("agenda.lembretes.proprio")}</span>
+          </label>
+          {modoLembrete === "proprio" && (
+            <div className="linha">
+              <label>
+                {t("agenda.lembretes.quantidade")}
+                <input className="campo-nota" inputMode="numeric" value={quantidade} onChange={(e) => setQuantidade(e.target.value)} />
+              </label>
+              <label>
+                {t("agenda.lembretes.dias")}
+                <input className="campo-nota" inputMode="numeric" value={dias} onChange={(e) => setDias(e.target.value)} />
+              </label>
+              <label>
+                {t("agenda.lembretes.intervalo")}
+                <input className="campo-nota" inputMode="numeric" value={horas} onChange={(e) => setHoras(e.target.value)} />
+              </label>
+            </div>
+          )}
+          <label className="linha-marcar">
+            <input type="radio" name="lembretes" checked={modoLembrete === "nenhum"} onChange={() => escolherModo("nenhum")} />
+            <span>{t("agenda.lembretes.nenhum")}</span>
+          </label>
+        </fieldset>
         <label>
           <span>
             {t("agenda.campos.descricao")} <span className="suave">({t("comum.opcional")})</span>

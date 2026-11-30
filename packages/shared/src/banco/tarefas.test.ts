@@ -20,6 +20,19 @@ describe("tarefas", () => {
     assert.deepEqual(await tarefas.listar(banco), []);
   });
 
+  it("guarda os lembretes próprios, e editar sem eles não apaga", async () => {
+    const banco = bancoEmMemoria();
+    const regra = { quantidade: 5, inicioAntesMinutos: 5 * 1440, intervaloMinutos: 1440 };
+    const id = await tarefas.criar(banco, { titulo: "Prova", tipo: "prova", lembretes: regra });
+    assert.deepEqual((await tarefas.listar(banco))[0]?.lembretes, regra);
+    // Sem o campo (ex.: o SUAP mudou a data): os lembretes do aluno ficam.
+    await tarefas.atualizar(banco, id, { titulo: "Prova 1", tipo: "prova" });
+    assert.deepEqual((await tarefas.listar(banco))[0]?.lembretes, regra);
+    // Com null: volta ao padrão do tipo.
+    await tarefas.atualizar(banco, id, { titulo: "Prova 1", tipo: "prova", lembretes: null });
+    assert.equal((await tarefas.listar(banco))[0]?.lembretes, null);
+  });
+
   it("subtarefas ficam em ordem e podem ser marcadas", async () => {
     const banco = bancoEmMemoria();
     const id = await tarefas.criar(banco, { titulo: "Trabalho", tipo: "trabalho" });

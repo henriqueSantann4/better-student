@@ -56,6 +56,12 @@ export interface DadosTarefa {
   descricao?: string | null;
   prazo?: string | null;
   prioridade?: Prioridade;
+  /**
+   * Lembretes próprios da tarefa: `null` = os do tipo (Configurações);
+   * quantidade 0 = nenhum lembrete. Ao atualizar, `undefined` deixa como está
+   * (o SUAP e o Moodle mexem na tarefa sem saber dos lembretes do aluno).
+   */
+  lembretes?: RegraLembrete | null;
 }
 
 export interface ResultadoImportacaoMoodle {
@@ -78,20 +84,24 @@ export const tarefas = {
     const id = novoId();
     const momento = agora();
     await banco.executar(
-      `INSERT INTO tarefa (id, disciplina_id, tipo, titulo, descricao, prazo, prioridade, criado_em, atualizado_em)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      `INSERT INTO tarefa (id, disciplina_id, tipo, titulo, descricao, prazo, prioridade, lembretes, criado_em, atualizado_em)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       [id, dados.disciplinaId ?? null, dados.tipo, dados.titulo, dados.descricao ?? null, dados.prazo ?? null,
-        dados.prioridade ?? "media", momento, momento],
+        dados.prioridade ?? "media", dados.lembretes ? JSON.stringify(dados.lembretes) : null, momento, momento],
     );
     return id;
   },
 
   async atualizar(banco: Banco, id: string, dados: DadosTarefa): Promise<void> {
+    const comLembretes = dados.lembretes !== undefined;
     await banco.executar(
-      `UPDATE tarefa SET disciplina_id = ?, tipo = ?, titulo = ?, descricao = ?, prazo = ?, prioridade = ?, atualizado_em = ?
+      `UPDATE tarefa SET disciplina_id = ?, tipo = ?, titulo = ?, descricao = ?, prazo = ?, prioridade = ?,
+         ${comLembretes ? "lembretes = ?," : ""} atualizado_em = ?
        WHERE id = ?`,
       [dados.disciplinaId ?? null, dados.tipo, dados.titulo, dados.descricao ?? null, dados.prazo ?? null,
-        dados.prioridade ?? "media", agora(), id],
+        dados.prioridade ?? "media",
+        ...(comLembretes ? [dados.lembretes ? JSON.stringify(dados.lembretes) : null] : []),
+        agora(), id],
     );
   },
 

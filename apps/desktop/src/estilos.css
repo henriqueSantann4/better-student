@@ -2243,3 +2243,28 @@ textarea {
   padding-top: 0;
   border-top: 0;
 }
+
+/* Lembretes de uma tarefa (formulário da Agenda): uma opção por linha. */
+.grupo-lembretes {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.grupo-lembretes legend {
+  margin-bottom: 4px;
+  padding: 0;
+}
+
+.formulario .grupo-lembretes label.linha-marcar {
+  flex-direction: row;
+  align-items: center;
+  gap: 6px;
+}
+
+.grupo-lembretes .linha {
+  margin-left: 24px;
+}

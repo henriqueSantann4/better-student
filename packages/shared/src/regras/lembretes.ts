@@ -23,6 +23,9 @@ export const LEMBRETES_PADRAO: Readonly<LembretesPorTipo> = {
 
 export const TIPOS_TAREFA = Object.keys(LEMBRETES_PADRAO) as TipoTarefa[];
 
+/** Regra própria de uma tarefa que não deve ter lembrete nenhum (mesmo que o tipo tenha). */
+export const SEM_LEMBRETES: Readonly<RegraLembrete> = { quantidade: 0, inicioAntesMinutos: DIA, intervaloMinutos: DIA };
+
 /** Os lembretes escolhidos em Configurações, completando com o padrão o que faltar. */
 export async function lerLembretesPadrao(banco: Banco): Promise<LembretesPorTipo> {
   const salvos = (await configuracao.ler<Partial<LembretesPorTipo>>(banco, "lembretesPadrao")) ?? {};

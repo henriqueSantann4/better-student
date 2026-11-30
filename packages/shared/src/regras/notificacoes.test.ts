@@ -1,7 +1,7 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import type { Tarefa } from "../tipos.ts";
-import { LEMBRETES_PADRAO } from "./lembretes.ts";
+import { LEMBRETES_PADRAO, SEM_LEMBRETES } from "./lembretes.ts";
 import { lembretesParaAgendar, novidadeNotifica, PREFERENCIAS_PADRAO } from "./notificacoes.ts";
 
 const AGORA = new Date("2026-11-26T12:00:00Z");
@@ -39,6 +39,11 @@ describe("notificações do Windows", () => {
       AGORA,
     );
     assert.deepEqual(lista, []);
+  });
+
+  it("tarefa marcada sem lembrete não agenda nada, mesmo com o tipo ligado", () => {
+    const prova = tarefa({ id: "p", prazo: "2026-12-10T12:00:00Z", lembretes: SEM_LEMBRETES });
+    assert.deepEqual(lembretesParaAgendar([prova], LEMBRETES_PADRAO, AGORA), []);
   });
 
   it("a regra da própria tarefa vence a do tipo, e o limite corta os mais distantes", () => {

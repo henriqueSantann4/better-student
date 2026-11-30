@@ -409,7 +409,19 @@
     "calendarioDoMes": "Calendário acadêmico · {{mes}}",
     "diaVazio": "Nada marcado neste dia.",
     "atividadesDoMes": "Atividades de {{mes}}",
-    "mesVazio": "Nenhuma prova, trabalho ou tarefa com prazo neste mês."
+    "mesVazio": "Nenhuma prova, trabalho ou tarefa com prazo neste mês.",
+    "lembretes": {
+      "titulo": "Lembretes",
+      "padrao": "Os de {{tipo}} (Configurações)",
+      "proprio": "Escolher para esta tarefa",
+      "nenhum": "Nenhum lembrete",
+      "quantidade": "Lembretes",
+      "dias": "Começar (dias antes)",
+      "intervalo": "Intervalo (horas)",
+      "regra_one": "1 lembrete, {{dias}} dia(s) antes",
+      "regra_other": "{{count}} lembretes, começando {{dias}} dia(s) antes, a cada {{horas}} h",
+      "semNenhum": "nenhum lembrete"
+    }
   },
   "notas": {
     "titulo": "Notas",
