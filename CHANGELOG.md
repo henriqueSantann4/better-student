@@ -11,7 +11,7 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), e
 
 ### Corrigido
 
-- **Como a nota é calculada:** os critérios de avaliação da Turma Virtual eram buscados só uma vez. Se o professor escrevesse ou mudasse o texto depois, o app continuava com o antigo (ou dizendo que ele não preencheu). Agora vêm em toda atualização do SUAP; o texto que você editou no app continua valendo.
+- **Como a nota é calculada:** os critérios de avaliação não apareciam (o app dizia que o professor não preencheu). Eles ficam no **Plano de Aulas** (o link "Visualizar Plano de Aulas" da Turma Virtual), e o app procurava na própria Turma Virtual. Agora o app abre o Plano de Aulas de cada disciplina e busca os critérios em toda atualização do SUAP, então um texto que o professor escreva ou mude depois também chega. O texto que você editou no app continua valendo.
 
 ## [1.2.0] (30/11/2026)
 

@@ -157,27 +157,46 @@
   }
 
   /**
-   * Da Turma Virtual de cada disciplina (link no boletim), só a seção
-   * "Instrumentos e Critérios de Avaliação da Aprendizagem" do plano de
-   * ensino. O resto da página (lista de colegas etc.) não sai daqui.
-   * Página da Turma Virtual sem a seção = o professor não preencheu: vai
-   * vazia. Página que não é a Turma Virtual (login, erro) não manda nada,
-   * para não apagar o texto que o app já tinha.
+   * Os critérios de avaliação de cada disciplina: a seção "Instrumentos e
+   * Critérios de Avaliação da Aprendizagem" do Plano de Aulas. O Plano de
+   * Aulas é outra página (/edu/plano_aulas/<número>/), aberta pelo link
+   * "Visualizar Plano de Aulas" da Turma Virtual; a Turma Virtual só tem o
+   * link. Só a seção sai daqui (a Turma Virtual tem a lista de colegas).
+   *
+   * Turma Virtual sem Plano de Aulas, ou plano sem a seção = o professor não
+   * preencheu: vai vazia. Página que não é a esperada (login, erro) não manda
+   * nada, para não apagar o texto que o app já tinha.
    */
   async function buscarCriterios(htmlBoletim) {
     return emParalelo(diariosDoBoletim(htmlBoletim), async function (diario) {
       var resposta = await fetch("/edu/sala_virtual/" + diario + "/?tab=dados_gerais", { credentials: "same-origin" });
       if (!resposta.ok) return null;
-      var doc = new DOMParser().parseFromString(await resposta.text(), "text/html");
-      if (!doc.querySelector('[data-tab="dados_gerais"]')) return null;
-      var secao = "";
-      doc.querySelectorAll("h2, h3, h4, summary, legend").forEach(function (h) {
-        if (!secao && /Instrumentos\s+e\s+Crit/i.test(h.textContent || "")) {
-          secao = (h.closest(".box, details") || h.parentElement).outerHTML;
-        }
-      });
-      return { diario: diario, html: secao };
+      var turma = new DOMParser().parseFromString(await resposta.text(), "text/html");
+      if (!turma.querySelector('[data-tab="dados_gerais"]')) return null;
+      // Versões antigas do SUAP mostravam a seção na própria Turma Virtual.
+      var secao = secaoDeCriterios(turma);
+      if (secao) return { diario: diario, html: secao };
+      var link = turma.querySelector('a[href*="/edu/plano_aulas/"]');
+      var plano = link && /\/edu\/plano_aulas\/(\d+)\//.exec(link.getAttribute("href") || "");
+      if (!plano) return { diario: diario, html: "" };
+      var respostaPlano = await fetch("/edu/plano_aulas/" + plano[1] + "/", { credentials: "same-origin" });
+      if (!respostaPlano.ok) return null;
+      var doc = new DOMParser().parseFromString(await respostaPlano.text(), "text/html");
+      var titulo = doc.querySelector(".title-container h2, h2");
+      if (!titulo || !/Plano de Aulas/i.test(titulo.textContent || "")) return null;
+      return { diario: diario, html: secaoDeCriterios(doc) };
     });
+  }
+
+  /** A caixa "Instrumentos e Critérios de Avaliação" da página, ou "". */
+  function secaoDeCriterios(doc) {
+    var secao = "";
+    doc.querySelectorAll("h2, h3, h4, summary, legend").forEach(function (h) {
+      if (!secao && /Instrumentos\s+e\s+Crit/i.test(h.textContent || "")) {
+        secao = (h.closest(".box, details") || h.parentElement).outerHTML;
+      }
+    });
+    return secao;
   }
 
   /** Números das Turmas Virtuais (os diários) a partir dos links do boletim. */
