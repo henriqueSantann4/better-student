@@ -23,6 +23,34 @@ use tauri::{AppHandle, Emitter, Manager, Url};
 
 use crate::materiais::{nome_livre, nome_valido, pasta_dentro, raiz_valida};
 
+/// Registro do último download (`diagnostico-materiais-suap.log` na pasta de
+/// dados do app), para achar problemas. Guarda só endereço SEM parâmetros,
+/// código de resposta e tipo do conteúdo: nunca o cookie nem o conteúdo.
+struct Registro(Option<std::path::PathBuf>);
+
+impl Registro {
+    fn novo(app: &AppHandle) -> Self {
+        let caminho = app.path().app_data_dir().ok().map(|d| d.join("diagnostico-materiais-suap.log"));
+        if let Some(c) = &caminho {
+            let _ = fs::write(c, "");
+        }
+        Registro(caminho)
+    }
+
+    fn linha(&self, texto: &str) {
+        if let Some(c) = &self.0 {
+            if let Ok(mut f) = fs::OpenOptions::new().append(true).create(true).open(c) {
+                let _ = writeln!(f, "{texto}");
+            }
+        }
+    }
+}
+
+/// Endereço sem parâmetros (um endereço assinado leva a assinatura neles).
+fn sem_parametros(endereco: &Url) -> String {
+    format!("{}://{}{}", endereco.scheme(), endereco.host_str().unwrap_or(""), endereco.path())
+}
+
 /// Até quantos materiais por pedido, o tamanho máximo de cada um e quantos redirecionamentos seguir.
 const MAXIMO_ITENS: usize = 60;
 const TAMANHO_MAXIMO: u64 = 500 * 1024 * 1024;
@@ -79,11 +107,15 @@ pub async fn suap_baixar_materiais(
         return Err("o endereço precisa ser https://suap.<instituto>.edu.br".into());
     }
     let destino = pasta_dentro(&raiz_valida(&raiz)?, &pasta)?;
+    let registro = Registro::novo(&app);
+    registro.linha(&format!("pedido: {} materiais", itens.len()));
 
     // O cookie de sessão do SUAP fica na webview (o aluno entrou pela janela do SUAP do app).
     // Lido aqui, num comando assíncrono: no Windows, ler cookies na thread principal trava.
     let janela = app.get_webview_window("main").ok_or("janela principal não encontrada")?;
     let cookies = janela.cookies_for_url(base.clone()).map_err(|e| e.to_string())?;
+    let nomes: Vec<String> = cookies.iter().map(|c| c.name().to_string()).collect();
+    registro.linha(&format!("cookies do SUAP: {}", if nomes.is_empty() { "nenhum".to_string() } else { nomes.join(", ") }));
     if cookies.is_empty() {
         return Ok(Some("login".into()));
     }
@@ -99,7 +131,18 @@ pub async fn suap_baixar_materiais(
             .build();
         for (indice, item) in itens.iter().enumerate() {
             let endereco = base.join(&item.caminho).map_err(|e| e.to_string())?;
-            let evento = match baixar_um(&agente, &endereco, &host, &cookie, &destino, &item.nome) {
+            registro.linha(&format!("material {indice}: {}", item.caminho));
+            let resultado = baixar_um(&agente, &endereco, &host, &cookie, &destino, &item.nome, &registro);
+            registro.linha(&format!(
+                "  resultado: {}",
+                match &resultado {
+                    Ok(Resultado::Gravado(a)) => format!("gravado como {a}"),
+                    Ok(Resultado::NaoArquivo(m)) => format!("não é arquivo ({m})"),
+                    Ok(Resultado::PrecisaEntrar) => "o SUAP pediu login".into(),
+                    Err(e) => format!("erro: {e}"),
+                }
+            ));
+            let evento = match resultado {
                 Ok(Resultado::Gravado(arquivo)) => serde_json::json!({ "indice": indice, "ok": true, "arquivo": arquivo }),
                 Ok(Resultado::NaoArquivo(motivo)) => serde_json::json!({ "indice": indice, "ok": false, "erro": motivo }),
                 Ok(Resultado::PrecisaEntrar) => return Ok(Some("login".to_string())),
@@ -120,6 +163,7 @@ fn baixar_um(
     cookie: &str,
     pasta: &std::path::Path,
     nome: &str,
+    registro: &Registro,
 ) -> Result<Resultado, String> {
     let mut endereco = inicio.clone();
     let mut resposta = None;
@@ -137,10 +181,22 @@ fn baixar_um(
             pedido = pedido.set("Cookie", cookie);
         }
         let quem = if no_suap { "o SUAP" } else { "o servidor do arquivo" };
-        let r = pedido.call().map_err(|e| match e {
-            ureq::Error::Status(codigo, _) => format!("{quem} respondeu HTTP {codigo}"),
-            ureq::Error::Transport(t) => format!("falha de conexão com {quem}: {}", t.kind()),
+        let r = pedido.call().map_err(|e| {
+            let texto = match e {
+                ureq::Error::Status(codigo, _) => format!("{quem} respondeu HTTP {codigo}"),
+                ureq::Error::Transport(t) => format!("falha de conexão com {quem}: {}", t.kind()),
+            };
+            registro.linha(&format!("  GET {} -> {texto}", sem_parametros(&endereco)));
+            texto
         })?;
+        registro.linha(&format!(
+            "  GET {}{} -> {} {} {}",
+            sem_parametros(&endereco),
+            if no_suap { " (com cookie)" } else { "" },
+            r.status(),
+            r.content_type(),
+            r.header("content-disposition").unwrap_or("")
+        ));
         if (300..400).contains(&r.status()) {
             let destino = r.header("location").ok_or("redirecionamento sem endereço")?;
             endereco = endereco.join(destino).map_err(|e| e.to_string())?;
@@ -151,6 +207,7 @@ fn baixar_um(
         if no_suap && !seguiu_pagina && r.content_type().eq_ignore_ascii_case("text/html") && !e_login(&endereco) {
             let mut html = String::new();
             r.into_reader().take(4 * 1024 * 1024).read_to_string(&mut html).map_err(|e| e.to_string())?;
+            registro.linha(&format!("  página: {} caracteres, título: {}", html.len(), titulo_de(&html)));
             match link_do_arquivo(&html) {
                 Some(link) => {
                     endereco = endereco.join(&link).map_err(|e| e.to_string())?;
@@ -198,6 +255,17 @@ fn baixar_um(
         format!("não consegui gravar: {e}")
     })?;
     Ok(Resultado::Gravado(caminho.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default()))
+}
+
+/// Título da página (para o registro), sem dados do aluno: só o <title>.
+fn titulo_de(html: &str) -> String {
+    let minusculo = html.to_ascii_lowercase();
+    let inicio = minusculo.find("<title>").map(|i| i + 7);
+    let fim = minusculo.find("</title>");
+    match (inicio, fim) {
+        (Some(i), Some(f)) if f > i => html[i..f].trim().chars().take(120).collect(),
+        _ => "(sem título)".into(),
+    }
 }
 
 fn e_login(endereco: &Url) -> bool {
