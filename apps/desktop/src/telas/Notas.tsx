@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
   casarDisciplinaMoodle,
@@ -63,6 +63,7 @@ const TIPOS_AVALIADOS = new Set(["prova", "trabalho", "apresentacao"]);
  * trabalho pendentes já é o que importa no dia a dia.
  */
 export function Notas({ aoIrAgenda }: { aoIrAgenda: () => void }) {
+  const mural = useMural();
   const { t } = useTranslation();
   const { banco, disciplinas } = useSemestre();
   const [importando, setImportando] = useState(false);
@@ -103,7 +104,7 @@ export function Notas({ aoIrAgenda }: { aoIrAgenda: () => void }) {
             {moodle.estado === "carregando" && t("notas.moodle.carregando")}
             {moodle.estado === "erro" && t("notas.moodle.erro")}
           </p>
-          <div className="grade-cartoes notas-grade">
+          <div className="grade-cartoes notas-grade" ref={mural}>
             {disciplinas.map((d) => (
               <CartaoNotas
                 key={d.id}
@@ -432,3 +433,36 @@ function ComoCalcula({ disciplina }: { disciplina: Disciplina }) {
   );
 }
 
+/** Altura de cada linha da grade de Notas e o espaço entre cartões (igual ao CSS). */
+const LINHA_MURAL = 4;
+const ESPACO_MURAL = 12;
+
+/**
+ * Grade em mural: cada cartão ocupa só as linhas da grade de que precisa
+ * (`grid-row-end: span N`), refeito sempre que um cartão muda de altura
+ * (abrir o detalhamento, por exemplo). O CSS não faz isso sozinho: numa
+ * grade comum a linha inteira estica até o cartão mais alto.
+ */
+function useMural(): (grade: HTMLDivElement | null) => void {
+  const observadores = useRef<{ tamanho: ResizeObserver; filhos: MutationObserver } | null>(null);
+  return useCallback((grade: HTMLDivElement | null) => {
+    observadores.current?.tamanho.disconnect();
+    observadores.current?.filhos.disconnect();
+    observadores.current = null;
+    if (!grade) return;
+    const tamanho = new ResizeObserver((mudancas) => {
+      for (const m of mudancas) {
+        const cartao = m.target as HTMLElement;
+        const altura = cartao.getBoundingClientRect().height + ESPACO_MURAL;
+        cartao.style.gridRowEnd = `span ${Math.ceil(altura / LINHA_MURAL)}`;
+      }
+    });
+    const observarTodos = () => {
+      for (const c of Array.from(grade.children)) tamanho.observe(c);
+    };
+    observarTodos();
+    const filhos = new MutationObserver(observarTodos);
+    filhos.observe(grade, { childList: true });
+    observadores.current = { tamanho, filhos };
+  }, []);
+}

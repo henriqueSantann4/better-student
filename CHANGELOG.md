@@ -7,7 +7,7 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), e
 ### Mudou
 
 - **Configurações em abas:** no topo da tela, ao lado do título, as abas **Faculdade** (faculdade, campus e frequência mínima), **Contas** (SUAP, Moodle e e-mail), **Notificações** (notificações do Windows e lembretes de prazos), **Materiais** (a pasta) e **Geral** (iniciar com o Windows e aparência). O app lembra a última aba aberta enquanto estiver aberto.
-- **Notas mais compactas:** os cartões das disciplinas ficam em colunas, cada um só com a altura do que mostra. Disciplina com pouca informação (ex.: Projeto de Extensão) não ocupa mais a tela toda, e a próxima sobe para o espaço livre.
+- **Notas mais compactas:** os cartões das disciplinas ficam num mural, cada um só com a altura do que mostra e com fundo próprio, para ver onde cada um começa e termina. Disciplina com pouca informação (ex.: Projeto de Extensão) não ocupa mais a tela toda: a próxima entra no espaço livre, e a tela usa toda a largura.
 
 ### Corrigido
 

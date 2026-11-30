@@ -3,6 +3,8 @@
   font-family: "Segoe UI", system-ui, sans-serif;
   --fundo: #f6f7f9;
   --painel: #ffffff;
+  /* Fundo dos cartões que precisam se destacar do fundo da tela. */
+  --cartao: #ffffff;
   --texto: #1c1f24;
   --suave: #6b7280;
   --destaque: #3b5bdb;
@@ -19,6 +21,7 @@
   :root:not([data-tema="claro"]) {
     --fundo: #15171c;
     --painel: #1d2027;
+    --cartao: #252932;
     --texto: #e8eaed;
     --suave: #9aa0a6;
     --destaque: #748ffc;
@@ -32,6 +35,7 @@
   color-scheme: dark;
   --fundo: #15171c;
   --painel: #1d2027;
+  --cartao: #252932;
   --texto: #e8eaed;
   --suave: #9aa0a6;
   --destaque: #748ffc;
@@ -2364,17 +2368,19 @@ textarea {
   background: color-mix(in srgb, var(--destaque) 15%, transparent);
 }
 
-/* Notas: colunas em mural. Cada cartão tem só a altura do que mostra, e o
-   próximo sobe para o espaço livre (em grade, a linha inteira esticava até
-   o cartão mais alto). */
+/* Notas em mural: a grade tem linhas de 4px e cada cartão ocupa só as linhas
+   de que precisa (o `useMural` calcula). Com `dense`, o próximo cartão entra
+   no primeiro buraco livre, então colunas curtas recebem outra disciplina. */
 .notas-grade {
-  display: block;
-  columns: 300px;
-  column-gap: 12px;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  grid-auto-rows: 4px;
+  grid-auto-flow: dense;
+  gap: 0 12px;
 }
 
 .notas-grade > .resumo {
-  break-inside: avoid;
+  align-self: start;
   margin-bottom: 12px;
   gap: 4px;
+  background: var(--cartao);
 }
