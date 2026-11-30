@@ -2354,8 +2354,31 @@ textarea {
   background: var(--cartao);
 }
 
+/* Linhas do boletim com o dobro da altura de uma tabela comum: é a tela principal de Notas. */
+.boletim {
+  font-size: 1rem;
+}
+
+.boletim th {
+  padding: 12px 14px;
+  font-size: 0.85rem;
+}
+
 .boletim td {
   vertical-align: middle;
+  padding: 24px 14px;
+}
+
+.boletim td.numero {
+  font-size: 1.15rem;
+}
+
+.boletim td.pequeno {
+  font-size: 0.9rem;
+}
+
+.boletim-acao .botao {
+  padding: 8px 16px;
 }
 
 .boletim tbody tr:last-child td {
