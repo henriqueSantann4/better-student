@@ -2,7 +2,7 @@
 
 O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), e as versões seguem o [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
-## [1.1.3] (em elaboração)
+## [1.1.3] (30/11/2026)
 
 ### Mudou
 
@@ -16,6 +16,12 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), e
 - **Notificações do Windows:** notas novas (SUAP e Moodle), provas e trabalhos marcados, remarcados ou desmarcados no SUAP, atividades e arquivos novos do Moodle e e-mails novos aparecem no canto da tela quando o app atualiza. Se chegarem muitas de uma vez, vira uma notificação só, com o resumo.
 - **Lembretes de prazos agendados no Windows:** seguindo a tabela de lembretes por tipo de tarefa, eles ficam agendados no próprio Windows e chegam mesmo com o app fechado. São refeitos sempre que o app abre, atualiza ou a Agenda muda.
 - **Configurações → Notificações do Windows:** liga e desliga tudo ou cada tipo, e manda uma notificação de teste.
+
+### Corrigido
+
+- **Atualização do SUAP mais rápida:** as páginas das Turmas Virtuais são buscadas quatro de cada vez, e não uma por uma. Com várias disciplinas, a busca passava do tempo máximo e o SUAP não atualizava nada.
+- **Motivo dos erros do SUAP:** o painel só pede "Entrar no SUAP" quando a sessão expirou de verdade; qualquer outra falha aparece como erro, com o motivo.
+- **Download dos materiais do SUAP:** é feito pelo próprio núcleo do app, com a sessão do SUAP do app e a mesma identificação de navegador (o SUAP recusa a sessão vinda de outro navegador).
 
 ## [1.1.2] (26/11/2026)
 
