@@ -259,7 +259,8 @@ export async function baixarMateriaisSuap(
 ): Promise<string | null> {
   const parar = await listen<MaterialBaixado>("suap:material", (e) => aoMaterial(e.payload));
   try {
-    return await invoke<string | null>("suap_baixar_materiais", { servidor, raiz, pasta, itens });
+    // A mesma identificação da webview em que o aluno entrou no SUAP (ver materiais_suap.rs).
+    return await invoke<string | null>("suap_baixar_materiais", { servidor, raiz, pasta, itens, navegador: navigator.userAgent });
   } finally {
     parar();
   }

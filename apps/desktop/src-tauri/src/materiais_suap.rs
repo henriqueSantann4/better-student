@@ -91,6 +91,7 @@ pub async fn suap_baixar_materiais(
     raiz: String,
     pasta: String,
     itens: Vec<ItemMaterial>,
+    navegador: String,
 ) -> Result<Option<String>, String> {
     if itens.is_empty() || itens.len() > MAXIMO_ITENS {
         return Err("lista de materiais inválida".into());
@@ -107,6 +108,11 @@ pub async fn suap_baixar_materiais(
         return Err("o endereço precisa ser https://suap.<instituto>.edu.br".into());
     }
     let destino = pasta_dentro(&raiz_valida(&raiz)?, &pasta)?;
+    // O SUAP liga a sessão ao navegador em que o aluno entrou: o pedido vai com a
+    // mesma identificação (User-Agent) da webview do app, que é quem entrou.
+    if navegador.is_empty() || navegador.len() > 400 || !navegador.chars().all(|c| c.is_ascii_graphic() || c == ' ') {
+        return Err("identificação do navegador inválida".into());
+    }
     let registro = Registro::novo(&app);
     registro.linha(&format!("pedido: {} materiais", itens.len()));
 
@@ -126,13 +132,17 @@ pub async fn suap_baixar_materiais(
         let agente = ureq::AgentBuilder::new()
             .tls_connector(Arc::new(tls))
             .redirects(0) // seguidos à mão, para o cookie nunca sair do SUAP
+            .user_agent(&navegador)
             .timeout_connect(Duration::from_secs(15))
             .timeout_read(Duration::from_secs(60))
             .build();
         for (indice, item) in itens.iter().enumerate() {
             let endereco = base.join(&item.caminho).map_err(|e| e.to_string())?;
+            // Como um clique na aba "Materiais de Aula" da Turma Virtual.
+            let diario = item.caminho.trim_matches('/').split('/').nth(2).unwrap_or("");
+            let origem = base.join(&format!("/edu/sala_virtual/{diario}/?tab=materiais")).map_err(|e| e.to_string())?;
             registro.linha(&format!("material {indice}: {}", item.caminho));
-            let resultado = baixar_um(&agente, &endereco, &host, &cookie, &destino, &item.nome, &registro);
+            let resultado = baixar_um(&agente, &endereco, &origem, &host, &cookie, &destino, &item.nome, &registro);
             registro.linha(&format!(
                 "  resultado: {}",
                 match &resultado {
@@ -159,6 +169,7 @@ pub async fn suap_baixar_materiais(
 fn baixar_um(
     agente: &ureq::Agent,
     inicio: &Url,
+    origem: &Url,
     host: &str,
     cookie: &str,
     pasta: &std::path::Path,
@@ -178,7 +189,7 @@ fn baixar_um(
         // SUAP costuma redirecionar o arquivo para outro servidor (endereço
         // assinado, que não precisa de login): esse é seguido sem o cookie.
         if no_suap {
-            pedido = pedido.set("Cookie", cookie);
+            pedido = pedido.set("Cookie", cookie).set("Referer", origem.as_str());
         }
         let quem = if no_suap { "o SUAP" } else { "o servidor do arquivo" };
         let r = pedido.call().map_err(|e| {
