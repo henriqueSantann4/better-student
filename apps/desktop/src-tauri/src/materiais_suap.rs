@@ -8,8 +8,10 @@
 //!
 //! Cuidados:
 //! - só caminhos de material do SUAP (`/edu/registrar_acesso_aluno_material_aula/<diário>/<id>/`);
-//! - o cookie só vai para o próprio SUAP; redirecionou para outro site = é um
-//!   link (Drive, YouTube...): o app oferece abrir no navegador;
+//! - o cookie só vai para o próprio SUAP. O "registrar acesso" redireciona
+//!   para o arquivo (às vezes em outro servidor, com endereço assinado): é
+//!   seguido sem o cookie. Terminou numa página de outro site (Drive,
+//!   YouTube...) = é um link: o app oferece abrir no navegador;
 //! - a pasta e o nome vêm do app; do SUAP só a extensão (validada);
 //! - nada é sobrescrito: se o nome já existe, vira "nome (2).pdf".
 
@@ -121,23 +123,42 @@ fn baixar_um(
 ) -> Result<Resultado, String> {
     let mut endereco = inicio.clone();
     let mut resposta = None;
+    let mut seguiu_pagina = false;
     for _ in 0..=MAXIMO_REDIRECIONAMENTOS {
-        let r = agente
-            .get(endereco.as_str())
-            .set("Cookie", cookie)
-            .call()
-            .map_err(|e| match e {
-                ureq::Error::Status(codigo, _) => format!("o SUAP respondeu HTTP {codigo}"),
-                ureq::Error::Transport(t) => format!("falha de conexão com o SUAP: {}", t.kind()),
-            })?;
+        let no_suap = endereco.host_str() == Some(host);
+        if !matches!(endereco.scheme(), "https" | "http") {
+            return Ok(Resultado::NaoArquivo("externo"));
+        }
+        let mut pedido = agente.get(endereco.as_str());
+        // O cookie de sessão só vai para o próprio SUAP. O "registrar acesso" do
+        // SUAP costuma redirecionar o arquivo para outro servidor (endereço
+        // assinado, que não precisa de login): esse é seguido sem o cookie.
+        if no_suap {
+            pedido = pedido.set("Cookie", cookie);
+        }
+        let quem = if no_suap { "o SUAP" } else { "o servidor do arquivo" };
+        let r = pedido.call().map_err(|e| match e {
+            ureq::Error::Status(codigo, _) => format!("{quem} respondeu HTTP {codigo}"),
+            ureq::Error::Transport(t) => format!("falha de conexão com {quem}: {}", t.kind()),
+        })?;
         if (300..400).contains(&r.status()) {
-            let destino = r.header("location").ok_or("o SUAP redirecionou sem endereço")?;
+            let destino = r.header("location").ok_or("redirecionamento sem endereço")?;
             endereco = endereco.join(destino).map_err(|e| e.to_string())?;
-            // Outro site (Drive, YouTube...): é um link; o cookie do SUAP não vai para lá.
-            if endereco.host_str() != Some(host) {
-                return Ok(Resultado::NaoArquivo("externo"));
-            }
             continue;
+        }
+        // Página do SUAP (não de login) no lugar do arquivo: procura nela, uma
+        // vez, o link do arquivo enviado pelo professor (/media/...).
+        if no_suap && !seguiu_pagina && r.content_type().eq_ignore_ascii_case("text/html") && !e_login(&endereco) {
+            let mut html = String::new();
+            r.into_reader().take(4 * 1024 * 1024).read_to_string(&mut html).map_err(|e| e.to_string())?;
+            match link_do_arquivo(&html) {
+                Some(link) => {
+                    endereco = endereco.join(&link).map_err(|e| e.to_string())?;
+                    seguiu_pagina = true;
+                    continue;
+                }
+                None => return Ok(Resultado::NaoArquivo("pagina")),
+            }
         }
         resposta = Some(r);
         break;
@@ -146,8 +167,11 @@ fn baixar_um(
 
     let tipo = resposta.content_type().to_ascii_lowercase();
     if tipo == "text/html" {
-        let caminho = endereco.path();
-        if caminho.contains("/accounts/login") || caminho.contains("/login") {
+        if endereco.host_str() != Some(host) {
+            // Terminou numa página de outro site (Drive, YouTube...): é um link.
+            return Ok(Resultado::NaoArquivo("externo"));
+        }
+        if e_login(&endereco) {
             return Ok(Resultado::PrecisaEntrar);
         }
         return Ok(Resultado::NaoArquivo("pagina"));
@@ -174,6 +198,25 @@ fn baixar_um(
         format!("não consegui gravar: {e}")
     })?;
     Ok(Resultado::Gravado(caminho.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default()))
+}
+
+fn e_login(endereco: &Url) -> bool {
+    endereco.path().contains("/accounts/login") || endereco.path().contains("/login")
+}
+
+/// Primeiro link para um arquivo enviado (`/media/...`) numa página do SUAP.
+fn link_do_arquivo(html: &str) -> Option<String> {
+    for parte in html.split("href=").skip(1) {
+        let aspas = parte.chars().next()?;
+        if aspas != '"' && aspas != '\'' {
+            continue;
+        }
+        let valor = parte[1..].split(aspas).next().unwrap_or("");
+        if valor.contains("/media/") {
+            return Some(valor.replace("&amp;", "&"));
+        }
+    }
+    None
 }
 
 /// Extensão do arquivo: do nome que o SUAP manda, do endereço final ou do tipo.
@@ -212,7 +255,14 @@ fn extensao_de(disposicao: Option<&str>, caminho: &str, tipo: &str) -> String {
 
 #[cfg(test)]
 mod testes {
-    use super::{caminho_de_material, extensao_de};
+    use super::{caminho_de_material, extensao_de, link_do_arquivo};
+
+    #[test]
+    fn acha_o_link_do_arquivo_na_pagina() {
+        let html = r#"<a href="/edu/aluno/1/">x</a> <a class="btn" href="/media/edu/material_aula/aula%201.pdf?a=1&amp;b=2">Baixar</a>"#;
+        assert_eq!(link_do_arquivo(html).as_deref(), Some("/media/edu/material_aula/aula%201.pdf?a=1&b=2"));
+        assert_eq!(link_do_arquivo("<a href='/edu/x/'>x</a>"), None);
+    }
 
     #[test]
     fn so_aceita_caminho_de_material_do_suap() {
