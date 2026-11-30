@@ -2,12 +2,12 @@
 
 O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), e as versões seguem o [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
-## [1.2.1] (em elaboração)
+## [1.2.1] (30/11/2026)
 
 ### Mudou
 
 - **Configurações em abas:** no topo da tela, ao lado do título, as abas **Faculdade** (faculdade, campus e frequência mínima), **Contas** (SUAP, Moodle e e-mail), **Notificações** (notificações do Windows e lembretes de prazos), **Materiais** (a pasta) e **Geral** (iniciar com o Windows e aparência). O app lembra a última aba aberta enquanto estiver aberto.
-- **Notas como boletim:** a tela de Notas virou uma tabela, uma linha por disciplina: nota de cada etapa (ou quantas avaliações já têm nota, se a etapa não fechou), recuperação, média final, situação e a próxima prova ou trabalho. O botão **Detalhes** abre uma janela com tudo da disciplina: as notas do SUAP, **como a nota é calculada** (o critério do professor na Turma Virtual e, logo abaixo, as avaliações lançadas no SUAP, juntos num lugar só), as notas do Moodle e as próximas provas e trabalhos.
+- **Notas como boletim:** a tela de Notas virou uma tabela, uma linha por disciplina: nota de cada etapa (ou quantas avaliações já têm nota, se a etapa não fechou), recuperação, média final, situação e a próxima prova ou trabalho. O botão **Detalhes** abre uma janela com tudo da disciplina: as notas do SUAP, **como a nota é calculada** (o critério do professor no Plano de Aulas e, logo abaixo, as avaliações lançadas no SUAP, juntos num lugar só), as notas do Moodle e as próximas provas e trabalhos. As linhas são altas, para ler as notas num relance.
 
 ### Corrigido
 
