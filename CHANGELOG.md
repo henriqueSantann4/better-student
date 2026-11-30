@@ -2,6 +2,12 @@
 
 O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), e as versões seguem o [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
+## [1.1.4] (em elaboração)
+
+### Novo
+
+- **Abrir junto com o Windows:** na primeira abertura (depois de instalar ou atualizar), o app pergunta uma vez se deve abrir sozinho quando o computador liga. Nada é ligado sem o aluno dizer que sim, e a escolha pode ser trocada em **Configurações → Iniciar com o Windows** (ou desligada pelo Gerenciador de Tarefas).
+
 ## [1.1.3] (30/11/2026)
 
 ### Mudou

@@ -25,6 +25,7 @@ import { PERFIS } from "../instituicoes";
 import { desconectar as desconectarMoodle, estaConectado as moodleConectado, moodleDisponivel } from "../moodle/api";
 import { caminhoCompleto, materiaisDisponivel, pastaPadrao } from "../materiais";
 import { aplicarTema, temaSalvo, type Tema } from "../tema";
+import { inicioDisponivel, inicioLigado, ligarInicio } from "../inicioWindows";
 import { SeletorInstituicao } from "./EscolherInstituicao";
 
 /** Pasta sugerida para os materiais (o caminho real é resolvido no Windows). */
@@ -57,6 +58,7 @@ export function Configuracoes() {
       <Instituicao />
       {dados && <Regras semestre={dados.semestre} />}
       <Contas />
+      <InicioComWindows />
       <NotificacoesWindows />
       <Notificacoes />
       <Aparencia />
@@ -299,6 +301,40 @@ function Contas() {
 }
 
 const MINUTOS_DIA = 24 * 60;
+
+/** Abrir junto com o Windows: o estado vem do próprio Windows (ver inicioWindows.ts). */
+function InicioComWindows() {
+  const { t } = useTranslation();
+  const [ligado, setLigado] = useState<boolean | null>(null);
+  const [erro, setErro] = useState<string | null>(null);
+
+  useEffect(() => {
+    void inicioLigado()
+      .then(setLigado)
+      .catch(() => setLigado(false));
+  }, []);
+
+  async function mudar(valor: boolean) {
+    setErro(null);
+    try {
+      await ligarInicio(valor);
+      setLigado(await inicioLigado());
+    } catch (e) {
+      setErro(t("inicioWindows.falhou", { erro: String(e) }));
+    }
+  }
+
+  return (
+    <Secao titulo={t("config.inicio.titulo")} dica={t("config.inicio.dica")}>
+      <label className="linha-marcar">
+        <input type="checkbox" disabled={!inicioDisponivel() || ligado === null} checked={!!ligado} onChange={(e) => void mudar(e.target.checked)} />
+        <strong>{t("config.inicio.ligar")}</strong>
+      </label>
+      {erro && <p className="aviso">{erro}</p>}
+      {!inicioDisponivel() && <p className="pequeno suave">{t("config.inicio.soNoApp")}</p>}
+    </Secao>
+  );
+}
 
 /** O que vira notificação do Windows (avisos na hora e lembretes agendados). */
 function NotificacoesWindows() {

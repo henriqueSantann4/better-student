@@ -358,6 +358,9 @@ pub fn run() {
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_updater::Builder::new().build())
         .plugin(tauri_plugin_process::init())
+        // Abrir junto com o Windows (só se o aluno escolher): registra o app na
+        // lista "Inicializar" do Windows, a mesma do Gerenciador de Tarefas.
+        .plugin(tauri_plugin_autostart::Builder::new().args(["--com-o-windows"]).build())
         .invoke_handler(tauri::generate_handler![
             versao_nucleo,
             abrir_suap,

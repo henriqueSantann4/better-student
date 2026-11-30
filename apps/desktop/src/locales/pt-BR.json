@@ -559,6 +559,12 @@
       "testeEnviado": "Enviada. Se não apareceu, confira se o Windows não está em \"Não incomodar\".",
       "testeFalhou": "Não consegui mostrar: {{erro}}",
       "soNoApp": "As notificações do Windows só funcionam no app instalado."
+    },
+    "inicio": {
+      "titulo": "Iniciar com o Windows",
+      "dica": "O app abre sozinho quando o computador liga. Também dá para desligar pelo Gerenciador de Tarefas, na aba Aplicativos de inicialização.",
+      "ligar": "Abrir o Better Student quando o Windows iniciar",
+      "soNoApp": "Disponível só no app instalado."
     }
   },
   "inicio": {
@@ -788,5 +794,13 @@
     },
     "paginaInesperada": "O SUAP não abriu o formulário como esperado ({{motivo}}). Tente de novo; se continuar, me avise com essa mensagem.",
     "aguardandoEntrada": "Entre na janela do SUAP. Assim que terminar, o formulário abre aqui sozinho."
+  },
+  "inicioWindows": {
+    "titulo": "Abrir o Better Student junto com o Windows?",
+    "texto": "Assim, ao ligar o computador, o app já abre e busca as novidades do SUAP, do Moodle e do e-mail sozinho.",
+    "dica": "Você pode mudar isso quando quiser em Configurações.",
+    "sim": "Sim, abrir com o Windows",
+    "nao": "Não, eu abro quando quiser",
+    "falhou": "Não consegui mudar a inicialização do Windows: {{erro}}"
   }
 }

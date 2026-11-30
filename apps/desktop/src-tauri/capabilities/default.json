@@ -10,6 +10,7 @@
     "allow-versao-nucleo",
     "updater:default",
     "process:allow-restart",
+    "autostart:default",
     "allow-abrir-suap",
     "allow-fechar-suap-escondido",
     "allow-suap-formulario-enviar",

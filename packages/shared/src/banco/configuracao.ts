@@ -18,7 +18,9 @@ export type ChaveConfiguracao =
   /** O que vira notificação do Windows (ver regras/notificacoes). */
   | "notificacoes"
   /** Resumo da última busca do SUAP (quando, o que veio ou o erro): para achar problemas. */
-  | "ultimaBuscaSuap";
+  | "ultimaBuscaSuap"
+  /** Se o app já perguntou sobre abrir junto com o Windows (a escolha em si fica no Windows). */
+  | "inicioComWindowsPerguntado";
 
 /** Configurações gerais, guardadas como JSON numa tabela chave/valor. */
 export const configuracao = {

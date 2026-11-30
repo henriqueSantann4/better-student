@@ -40,6 +40,7 @@ ureq = { version = "2", default-features = false, features = ["native-tls"] }
 tauri-plugin-updater = "2"
 # Reabrir o app depois de atualizar.
 tauri-plugin-process = "2"
+tauri-plugin-autostart = "2"
 
 # Notificações do Windows (mostrar na hora e agendar lembretes no próprio
 # Windows). Mesma versão que o Tauri já usa, para não compilar duas.

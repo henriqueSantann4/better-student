@@ -18,6 +18,8 @@ import { Moodle } from "./telas/Moodle";
 import { Notas } from "./telas/Notas";
 import { Suap } from "./telas/Suap";
 import { CaixaNovidades, PainelAtualizar } from "./telas/Novidades";
+import { PerguntaInicioWindows } from "./telas/PerguntaInicioWindows";
+import { precisaPerguntarInicio } from "./inicioWindows";
 import { ProvedorSincronizacao } from "./sincronizacao";
 
 const SECOES = ["inicio", "agenda", "grade", "faltas", "notas", "materiais", "moodle", "suap", "email", "configuracoes"] as const;
@@ -54,7 +56,7 @@ export function App() {
 
 function Layout() {
   const { t } = useTranslation();
-  const { dados, instituicao } = useApp();
+  const { banco, dados, instituicao } = useApp();
   const [secao, setSecao] = useState<Secao | null>(null);
   const [versaoNucleo, setVersaoNucleo] = useState<string | null>(null);
   // E-mail a abrir quando o Início leva para a tela de E-mail.
@@ -66,9 +68,17 @@ function Layout() {
   // A caixa "Enquanto você estava fora" abre uma vez, junto com o app.
   const [caixa, setCaixa] = useState<"fechada" | "aberta" | "vista">("fechada");
   const pronto = !!dados && !!instituicao;
+  // Antes dela, uma vez só na vida do app: abrir junto com o Windows?
+  const [pergunta, setPergunta] = useState<"carregando" | "perguntar" | "feita">("carregando");
   useEffect(() => {
-    if (pronto && caixa === "fechada") setCaixa("aberta");
-  }, [pronto, caixa]);
+    if (!pronto || pergunta !== "carregando") return;
+    precisaPerguntarInicio(banco)
+      .then((precisa) => setPergunta(precisa ? "perguntar" : "feita"))
+      .catch(() => setPergunta("feita"));
+  }, [pronto, pergunta, banco]);
+  useEffect(() => {
+    if (pronto && pergunta === "feita" && caixa === "fechada") setCaixa("aberta");
+  }, [pronto, pergunta, caixa]);
 
   useEffect(() => {
     if (!isTauri()) return;
@@ -144,6 +154,7 @@ function Layout() {
           <Moodle />
         )}
       </main>
+      {pronto && pergunta === "perguntar" && <PerguntaInicioWindows aoResponder={() => setPergunta("feita")} />}
       {pronto && caixa === "aberta" && <CaixaNovidades aoFechar={() => setCaixa("vista")} aoIr={setSecao} />}
     </div>
   );
