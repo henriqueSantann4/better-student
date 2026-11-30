@@ -577,6 +577,13 @@
       "dica": "O app abre sozinho quando o computador liga. Também dá para desligar pelo Gerenciador de Tarefas, na aba Aplicativos de inicialização.",
       "ligar": "Abrir o Better Student quando o Windows iniciar",
       "soNoApp": "Disponível só no app instalado."
+    },
+    "abas": {
+      "faculdade": "Faculdade",
+      "contas": "Contas",
+      "notificacoes": "Notificações",
+      "materiais": "Materiais",
+      "geral": "Geral"
     }
   },
   "inicio": {

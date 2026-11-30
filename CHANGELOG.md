@@ -2,6 +2,12 @@
 
 O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), e as versões seguem o [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
+## [1.2.1] (em elaboração)
+
+### Mudou
+
+- **Configurações em abas:** no topo da tela, ao lado do título, as abas **Faculdade** (faculdade, campus e frequência mínima), **Contas** (SUAP, Moodle e e-mail), **Notificações** (notificações do Windows e lembretes de prazos), **Materiais** (a pasta) e **Geral** (iniciar com o Windows e aparência). O app lembra a última aba aberta enquanto estiver aberto.
+
 ## [1.2.0] (30/11/2026)
 
 ### Novo

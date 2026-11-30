@@ -2330,3 +2330,36 @@ textarea {
   color: var(--atencao-texto);
   background: color-mix(in srgb, var(--atencao) 20%, transparent);
 }
+
+/* Abas de Configurações: no topo, ao lado do título. */
+.cabecalho-config {
+  align-items: center;
+}
+
+.abas-config {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.abas-config button {
+  padding: 8px 18px;
+  border: 1px solid var(--borda);
+  border-radius: 8px;
+  background: none;
+  color: var(--suave);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.abas-config button:hover {
+  color: var(--texto);
+  border-color: var(--suave);
+}
+
+.abas-config button.ativo {
+  color: var(--texto);
+  border-color: var(--destaque);
+  background: color-mix(in srgb, var(--destaque) 15%, transparent);
+}

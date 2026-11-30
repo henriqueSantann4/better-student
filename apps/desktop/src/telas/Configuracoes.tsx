@@ -47,22 +47,78 @@ function Secao({ titulo, dica, children }: { titulo: string; dica?: string; chil
   );
 }
 
+/** As abas de Configurações, no topo da tela. */
+const ABAS = ["faculdade", "contas", "notificacoes", "materiais", "geral"] as const;
+type Aba = (typeof ABAS)[number];
+
+/** A aba aberta por último (só nesta sessão; se não der para guardar, abre na primeira). */
+const CHAVE_ABA = "better-student:config-aba";
+function abaGuardada(): Aba {
+  try {
+    const salva = sessionStorage.getItem(CHAVE_ABA);
+    return (ABAS as readonly string[]).includes(salva ?? "") ? (salva as Aba) : "faculdade";
+  } catch {
+    return "faculdade";
+  }
+}
+
 export function Configuracoes() {
   const { t } = useTranslation();
   const { dados } = useApp();
+  const [aba, setAba] = useState<Aba>(abaGuardada);
+
+  function escolher(nova: Aba) {
+    setAba(nova);
+    try {
+      sessionStorage.setItem(CHAVE_ABA, nova);
+    } catch {
+      // Sem armazenamento: só não lembra a aba.
+    }
+  }
+
   return (
     <>
-      <header className="cabecalho">
+      <header className="cabecalho cabecalho-config">
         <h1>{t("config.titulo")}</h1>
+        <nav className="abas-config" role="tablist" aria-label={t("config.titulo")}>
+          {ABAS.map((a) => (
+            <button
+              key={a}
+              type="button"
+              role="tab"
+              id={`aba-config-${a}`}
+              aria-selected={aba === a}
+              aria-controls="painel-config"
+              className={aba === a ? "ativo" : ""}
+              onClick={() => escolher(a)}
+            >
+              {t(`config.abas.${a}`)}
+            </button>
+          ))}
+        </nav>
       </header>
-      <Instituicao />
-      {dados && <Regras semestre={dados.semestre} />}
-      <Contas />
-      <InicioComWindows />
-      <NotificacoesWindows />
-      <Notificacoes />
-      <Aparencia />
-      <Materiais />
+      <div id="painel-config" role="tabpanel" aria-labelledby={`aba-config-${aba}`}>
+        {aba === "faculdade" && (
+          <>
+            <Instituicao />
+            {dados && <Regras semestre={dados.semestre} />}
+          </>
+        )}
+        {aba === "contas" && <Contas />}
+        {aba === "notificacoes" && (
+          <>
+            <NotificacoesWindows />
+            <Notificacoes />
+          </>
+        )}
+        {aba === "materiais" && <Materiais />}
+        {aba === "geral" && (
+          <>
+            <InicioComWindows />
+            <Aparencia />
+          </>
+        )}
+      </div>
     </>
   );
 }
