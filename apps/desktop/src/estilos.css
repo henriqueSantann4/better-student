@@ -2268,3 +2268,23 @@ textarea {
 .grupo-lembretes .linha {
   margin-left: 24px;
 }
+
+/* Aviso de download (Materiais): no canto da tela, some sozinho. */
+.aviso-flutuante {
+  position: fixed;
+  right: 24px;
+  bottom: 24px;
+  z-index: 50;
+  max-width: 420px;
+  margin: 0;
+  border-left: 4px solid var(--atencao, #e8590c);
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.35);
+}
+
+.aviso-flutuante p {
+  margin: 0 0 8px;
+}
+
+.aviso-flutuante .acoes {
+  margin-top: 4px;
+}

@@ -29,6 +29,23 @@ function tipoDo(nome: string): string {
   return i > 0 && nome.length - i <= 6 ? nome.slice(i + 1).toUpperCase() : "";
 }
 
+/**
+ * Aviso de um download que não deu certo: o motivo e, quando falta o login,
+ * a pergunta se o aluno quer entrar no SUAP (o Moodle também entra por ele).
+ */
+interface AvisoDownload {
+  texto: string;
+  entrar: boolean;
+}
+
+/** Quanto tempo o aviso fica na tela, se ninguém mexer nele. */
+const AVISO_MS = 20_000;
+
+/** Erros do Moodle que querem dizer "sem conexão": a chave não existe ou não vale mais. */
+function moodleSemConexao(erro: string): boolean {
+  return /não conectado|chave expirada|HTTP 401|HTTP 403/i.test(erro);
+}
+
 interface Contexto {
   raiz: string;
   /** No modo navegador, tudo é de exemplo e nada mexe em disco. */
@@ -52,6 +69,9 @@ export function Materiais() {
   const [cache, setCache] = useState<CacheMoodle | null>(null);
   const [site, setSite] = useState<string | null>(null);
   const [servidorSuap, setServidorSuap] = useState<string | null>(null);
+  // Fica à parte do erro da tela: reler a pasta depois do download não o apaga.
+  const [aviso, setAviso] = useState<AvisoDownload | null>(null);
+  const fecharAviso = useCallback(() => setAviso(null), []);
 
   // A lista do Moodle vem da última atualização (ao abrir o app ou no botão
   // Atualizar): a tela abre na hora, já sabendo quantos arquivos cada sala tem.
@@ -184,13 +204,50 @@ export function Materiais() {
               fonte={cache ? null : fontes.moodle}
               aoMudar={recarregar}
               aoErro={setErro}
+              aoAviso={setAviso}
             />
           ) : (
             <p className="cartao suave">{t("materiais.escolha")}</p>
           )}
         </div>
       )}
+      {aviso && <AvisoFlutuante aviso={aviso} aoFechar={fecharAviso} />}
     </>
+  );
+}
+
+/** Aviso no canto da tela, que some sozinho; com o botão de entrar quando falta o login. */
+function AvisoFlutuante({ aviso, aoFechar }: { aviso: AvisoDownload; aoFechar: () => void }) {
+  const { t } = useTranslation();
+  const { entrarNoSuap } = useSincronizacao();
+
+  useEffect(() => {
+    const relogio = window.setTimeout(aoFechar, AVISO_MS);
+    return () => window.clearTimeout(relogio);
+  }, [aviso, aoFechar]);
+
+  return (
+    <div className="aviso-flutuante cartao" role="alert">
+      <p>{aviso.texto}</p>
+      {aviso.entrar && <p className="pequeno suave">{t("materiais.avisos.depoisDeEntrar")}</p>}
+      <div className="acoes">
+        {aviso.entrar && (
+          <button
+            type="button"
+            className="botao primario"
+            onClick={() => {
+              void entrarNoSuap();
+              aoFechar();
+            }}
+          >
+            {t("atualizar.entrarSuap")}
+          </button>
+        )}
+        <button type="button" className="botao" onClick={aoFechar}>
+          {aviso.entrar ? t("materiais.avisos.agoraNao") : t("comum.fechar")}
+        </button>
+      </div>
+    </div>
   );
 }
 
@@ -248,6 +305,7 @@ function PainelPasta({
   fonte,
   aoMudar,
   aoErro,
+  aoAviso,
 }: {
   pasta: PastaMaterial;
   titulo: string;
@@ -260,6 +318,7 @@ function PainelPasta({
   fonte: EstadoFonte | null;
   aoMudar: () => Promise<void>;
   aoErro: (erro: string) => void;
+  aoAviso: (aviso: AvisoDownload) => void;
 }) {
   const { t } = useTranslation();
   const [passando, setPassando] = useState(false);
@@ -342,7 +401,7 @@ function PainelPasta({
           site={site}
           fonte={fonte}
           aoMudar={aoMudar}
-          aoErro={aoErro}
+          aoAviso={aoAviso}
         />
       )}
     </section>
@@ -361,7 +420,7 @@ function DoMoodle({
   site,
   fonte,
   aoMudar,
-  aoErro,
+  aoAviso,
 }: {
   pasta: PastaMaterial;
   ctx: Contexto;
@@ -369,7 +428,7 @@ function DoMoodle({
   site: string | null;
   fonte: EstadoFonte | null;
   aoMudar: () => Promise<void>;
-  aoErro: (erro: string) => void;
+  aoAviso: (aviso: AvisoDownload) => void;
 }) {
   const { t } = useTranslation();
   const [baixando, setBaixando] = useState<{ feitos: number; total: number } | null>(null);
@@ -384,18 +443,32 @@ function DoMoodle({
   const faltam = arquivosMoodle.filter((a) => !jaTem.has(a.nome.toLowerCase()));
 
   async function baixar(lista: ArquivoMoodle[]) {
-    if (lista.length === 0 || (!site && !ctx.exemplo)) return;
+    if (lista.length === 0) return;
+    if (!site && !ctx.exemplo) {
+      aoAviso({ texto: t("materiais.avisos.moodleEntrar"), entrar: true });
+      return;
+    }
     setBaixando({ feitos: 0, total: lista.length });
+    const falhas: string[] = [];
+    let semConexao = false;
     for (const [i, a] of lista.entries()) {
       try {
         if (!ctx.exemplo) await arquivos.baixarDoMoodle(ctx.raiz, pasta.pasta, a.nome, a.url, site!);
       } catch (e) {
-        aoErro(t("materiais.moodle.falhou", { nome: a.nome, erro: String(e) }));
+        // Sem conexão, os outros também falhariam: para e pergunta se quer entrar.
+        if (moodleSemConexao(String(e))) {
+          semConexao = true;
+          break;
+        }
+        falhas.push(t("materiais.moodle.falhou", { nome: a.nome, erro: String(e) }));
       }
       setBaixando({ feitos: i + 1, total: lista.length });
     }
     setBaixando(null);
     await aoMudar();
+    // Depois de reler a pasta, para o aviso não sumir junto.
+    if (semConexao) aoAviso({ texto: t("materiais.avisos.moodleEntrar"), entrar: true });
+    else if (falhas.length > 0) aoAviso({ texto: resumirFalhas(t, falhas), entrar: false });
   }
 
   if (faltam.length === 0) {
@@ -432,6 +505,11 @@ function DoMoodle({
   );
 }
 
+/** Uma falha, ou a primeira e quantas mais. */
+function resumirFalhas(t: ReturnType<typeof useTranslation>["t"], falhas: string[]): string {
+  return falhas.length === 1 ? falhas[0]! : t("materiais.avisos.variasFalhas", { primeira: falhas[0], count: falhas.length - 1 });
+}
+
 /** Nome (sem extensão) com que um material do SUAP fica na pasta. */
 function nomeDoMaterial(m: MaterialSuap): string {
   return nomeSeguro(m.descricao, "Material", 100);
@@ -460,7 +538,7 @@ function ParaBaixar(props: {
   site: string | null;
   fonte: EstadoFonte | null;
   aoMudar: () => Promise<void>;
-  aoErro: (erro: string) => void;
+  aoAviso: (aviso: AvisoDownload) => void;
 }) {
   const { t } = useTranslation();
   const tem = new Set(props.pasta.arquivos.map((a) => a.nome.toLowerCase()));
@@ -490,7 +568,7 @@ function ParaBaixar(props: {
           site={props.site}
           fonte={props.fonte}
           aoMudar={props.aoMudar}
-          aoErro={props.aoErro}
+          aoAviso={props.aoAviso}
         />
       ) : (
         <DoSuap
@@ -499,7 +577,7 @@ function ParaBaixar(props: {
           materiais={props.suap}
           servidor={props.servidorSuap}
           aoMudar={props.aoMudar}
-          aoErro={props.aoErro}
+          aoAviso={props.aoAviso}
         />
       )}
     </div>
@@ -517,14 +595,14 @@ function DoSuap({
   materiais,
   servidor,
   aoMudar,
-  aoErro,
+  aoAviso,
 }: {
   pasta: PastaMaterial;
   ctx: Contexto;
   materiais: MaterialSuap[] | null;
   servidor: string | null;
   aoMudar: () => Promise<void>;
-  aoErro: (erro: string) => void;
+  aoAviso: (aviso: AvisoDownload) => void;
 }) {
   const { t } = useTranslation();
   const [baixando, setBaixando] = useState<{ feitos: number; total: number } | null>(null);
@@ -536,9 +614,15 @@ function DoSuap({
   const faltam = materiais.filter((m) => !materialBaixado(pasta, m));
 
   async function baixar(lista: MaterialSuap[]) {
-    if (!servidor || lista.length === 0 || ctx.exemplo) return;
+    if (lista.length === 0 || ctx.exemplo) return;
+    if (!servidor) {
+      aoAviso({ texto: t("materiais.avisos.suapEntrar"), entrar: true });
+      return;
+    }
     setBaixando({ feitos: 0, total: lista.length });
     let feitos = 0;
+    const falhas: string[] = [];
+    let aviso: AvisoDownload | null = null;
     try {
       const motivo = await baixarMateriaisSuap(
         servidor,
@@ -551,16 +635,19 @@ function DoSuap({
           const m = lista[r.indice];
           if (!r.ok && m) {
             if (r.erro === "externo" || r.erro === "pagina") setLinks((atual) => new Set(atual).add(m.id));
-            else aoErro(t("materiais.moodle.falhou", { nome: m.descricao, erro: r.erro ?? "?" }));
+            else falhas.push(t("materiais.moodle.falhou", { nome: m.descricao, erro: r.erro ?? "?" }));
           }
         },
       );
-      if (motivo === "login") aoErro(t("materiais.suap.precisaEntrar"));
+      if (motivo === "login") aviso = { texto: t("materiais.avisos.suapEntrar"), entrar: true };
+      else if (falhas.length > 0) aviso = { texto: resumirFalhas(t, falhas), entrar: false };
     } catch (e) {
-      aoErro(String(e));
+      aviso = { texto: t("materiais.avisos.suapFalhou", { erro: String(e) }), entrar: false };
     } finally {
       setBaixando(null);
       await aoMudar();
+      // Depois de reler a pasta, para o aviso não sumir junto.
+      if (aviso) aoAviso(aviso);
     }
   }
 
@@ -573,7 +660,7 @@ function DoSuap({
           {faltam.length > 0 ? t("materiais.suap.titulo", { count: faltam.length }) : t("materiais.suap.tudoBaixado")}
         </h3>
         {faltam.length > 0 && !baixando && (
-          <button type="button" className="botao primario" disabled={!servidor || ctx.exemplo} onClick={() => void baixar(faltam)}>
+          <button type="button" className="botao primario" disabled={ctx.exemplo} onClick={() => void baixar(faltam)}>
             {t("materiais.moodle.baixarTodos", { count: faltam.length })}
           </button>
         )}
@@ -593,7 +680,7 @@ function DoSuap({
                   {t("materiais.suap.abrir")}
                 </button>
               ) : (
-                <button type="button" className="botao" disabled={!!baixando || !servidor || ctx.exemplo} onClick={() => void baixar([m])}>
+                <button type="button" className="botao" disabled={!!baixando || ctx.exemplo} onClick={() => void baixar([m])}>
                   {t("materiais.moodle.baixar")}
                 </button>
               )}

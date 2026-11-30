@@ -675,8 +675,16 @@
       "nenhum": "O professor não vinculou materiais na Turma Virtual do SUAP.",
       "semDados": "Clique em Atualizar (no menu) para buscar os materiais da Turma Virtual do SUAP.",
       "abrir": "Abrir no navegador",
-      "linksDica": "Alguns materiais são links ou páginas, e não arquivos: abrem no navegador (pode pedir o login do SUAP).",
-      "precisaEntrar": "O SUAP pediu para entrar de novo. Use \"Entrar no SUAP\" no menu e tente baixar outra vez."
+      "linksDica": "Alguns materiais são links ou páginas, e não arquivos: abrem no navegador (pode pedir o login do SUAP)."
+    },
+    "avisos": {
+      "suapEntrar": "Não deu para baixar: você não está conectado ao SUAP pelo app. Quer entrar agora?",
+      "moodleEntrar": "Não deu para baixar: o Moodle não está conectado. O app entra no Moodle pelo SUAP. Quer entrar agora?",
+      "depoisDeEntrar": "Entre na janela do SUAP que vai abrir. Quando ela fechar, clique em Baixar de novo.",
+      "agoraNao": "Agora não",
+      "suapFalhou": "Não deu para baixar do SUAP: {{erro}}",
+      "variasFalhas_one": "{{primeira}} (e mais 1 arquivo)",
+      "variasFalhas_other": "{{primeira}} (e mais {{count}} arquivos)"
     }
   },
   "novidades": {

@@ -9,6 +9,10 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), e
 - **Abrir junto com o Windows:** na primeira abertura (depois de instalar ou atualizar), o app pergunta uma vez se deve abrir sozinho quando o computador liga. Nada é ligado sem o aluno dizer que sim, e a escolha pode ser trocada em **Configurações → Iniciar com o Windows** (ou desligada pelo Gerenciador de Tarefas).
 - **Lembretes de cada tarefa:** ao criar ou editar uma tarefa na Agenda, dá para usar os lembretes do tipo (os de Configurações), escolher outros só para ela (quantos, a partir de quantos dias antes e de quanto em quanto tempo) ou não ter lembrete nenhum. Atualizações do SUAP e do Moodle não desfazem essa escolha.
 
+### Corrigido
+
+- **Aviso quando um download não dá certo:** em Materiais, baixar do SUAP ou do Moodle sem estar conectado não fica mais em silêncio. Aparece um aviso no canto da tela dizendo o motivo e perguntando se o aluno quer entrar no SUAP (o Moodle também entra por ele). Outros erros também aparecem ali, juntos num aviso só. Antes, o aviso era apagado no mesmo instante em que a pasta era relida.
+
 ## [1.1.3] (30/11/2026)
 
 ### Mudou
