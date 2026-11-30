@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
   casarDisciplinaMoodle,
@@ -55,7 +55,10 @@ function useNotasMoodle(): { estado: EstadoMoodle; porDisciplina: Map<string, No
 const TIPOS_AVALIADOS = new Set(["prova", "trabalho", "apresentacao"]);
 
 /**
- * Notas: o que já saiu no SUAP e o que ainda vem pela frente.
+ * Notas: um boletim de verdade, uma linha por disciplina com o que o SUAP já
+ * tem e a próxima avaliação. "Detalhes" abre uma janela com como a nota é
+ * calculada (o critério do professor e as avaliações lançadas no SUAP), as
+ * notas do Moodle e as próximas provas e trabalhos.
  *
  * De propósito, o app NÃO tenta prever a média nem se o aluno vai para a
  * recuperação: para isso ele teria de saber quanto vale cada prova, e pedir
@@ -63,13 +66,14 @@ const TIPOS_AVALIADOS = new Set(["prova", "trabalho", "apresentacao"]);
  * trabalho pendentes já é o que importa no dia a dia.
  */
 export function Notas({ aoIrAgenda }: { aoIrAgenda: () => void }) {
-  const mural = useMural();
   const { t } = useTranslation();
-  const { banco, disciplinas } = useSemestre();
+  const { banco, disciplinas, instituicao } = useSemestre();
   const [importando, setImportando] = useState(false);
   const [tarefas, setTarefas] = useState<Tarefa[]>([]);
+  const [detalhando, setDetalhando] = useState<string | null>(null);
   const moodle = useNotasMoodle();
   const { versao } = useSincronizacao();
+  const recuperacao = textosRecuperacao(instituicao.perfil);
 
   // Provas e trabalhos (inclusive os que vêm do SUAP) mudam a cada atualização.
   useEffect(() => {
@@ -83,6 +87,28 @@ export function Notas({ aoIrAgenda }: { aoIrAgenda: () => void }) {
     .sort()
     .at(-1);
   const agora = new Date();
+
+  function pendentesDe(id: string): Tarefa[] {
+    return (
+      tarefas
+        .filter(
+          (x) =>
+            x.disciplinaId === id &&
+            TIPOS_AVALIADOS.has(x.tipo) &&
+            x.concluidaEm === null &&
+            x.excluidoEm === null &&
+            (x.prazo === null || new Date(x.prazo).getTime() >= agora.getTime()),
+        )
+        // Com data primeiro, na ordem; sem data no fim.
+        .sort((a, b) => (a.prazo ?? "9999").localeCompare(b.prazo ?? "9999"))
+    );
+  }
+
+  // Colunas do boletim: uma por etapa (o maior número de etapas entre as
+  // disciplinas) e a da recuperação só se alguém já tem nota nela.
+  const etapas = Math.max(1, ...disciplinas.map((d) => d.suap?.etapas.length ?? 0));
+  const temRecuperacao = disciplinas.some((d) => d.suap?.naf != null);
+  const aberta = disciplinas.find((d) => d.id === detalhando) ?? null;
 
   return (
     <>
@@ -104,58 +130,164 @@ export function Notas({ aoIrAgenda }: { aoIrAgenda: () => void }) {
             {moodle.estado === "carregando" && t("notas.moodle.carregando")}
             {moodle.estado === "erro" && t("notas.moodle.erro")}
           </p>
-          <div className="grade-cartoes notas-grade" ref={mural}>
-            {disciplinas.map((d) => (
-              <CartaoNotas
-                key={d.id}
-                disciplina={d}
-                agora={agora}
-                pendentes={tarefas
-                  .filter(
-                    (x) =>
-                      x.disciplinaId === d.id &&
-                      TIPOS_AVALIADOS.has(x.tipo) &&
-                      x.concluidaEm === null &&
-                      x.excluidoEm === null &&
-                      (x.prazo === null || new Date(x.prazo).getTime() >= agora.getTime()),
-                  )
-                  // Com data primeiro, na ordem; sem data no fim.
-                  .sort((a, b) => (a.prazo ?? "9999").localeCompare(b.prazo ?? "9999"))}
-                aoIrAgenda={aoIrAgenda}
-                notasMoodle={moodle.porDisciplina.get(d.id) ?? []}
-              />
-            ))}
+          <div className="cartao boletim-cartao">
+            <div className="tabela-rolagem">
+              <table className="tabela boletim">
+                <thead>
+                  <tr>
+                    <th>{t("notas.boletim.disciplina")}</th>
+                    {Array.from({ length: etapas }, (_, i) => (
+                      <th key={i} className="numero">
+                        {t("notas.etapa", { numero: i + 1 })}
+                      </th>
+                    ))}
+                    {temRecuperacao && <th className="numero">{recuperacao.Recuperacao}</th>}
+                    <th className="numero">{t("notas.boletim.final")}</th>
+                    <th>{t("notas.boletim.situacao")}</th>
+                    <th>{t("notas.boletim.proxima")}</th>
+                    <th>
+                      <span className="so-leitor">{t("notas.boletim.detalhes")}</span>
+                    </th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {disciplinas.map((d) => (
+                    <LinhaBoletim
+                      key={d.id}
+                      disciplina={d}
+                      etapas={etapas}
+                      temRecuperacao={temRecuperacao}
+                      proxima={pendentesDe(d.id)[0] ?? null}
+                      agora={agora}
+                      aoDetalhar={() => setDetalhando(d.id)}
+                    />
+                  ))}
+                </tbody>
+              </table>
+            </div>
           </div>
         </>
+      )}
+      {aberta && (
+        <JanelaDetalhes
+          disciplina={aberta}
+          pendentes={pendentesDe(aberta.id)}
+          agora={agora}
+          notasMoodle={moodle.porDisciplina.get(aberta.id) ?? []}
+          aoIrAgenda={() => {
+            setDetalhando(null);
+            aoIrAgenda();
+          }}
+          aoFechar={() => setDetalhando(null)}
+        />
       )}
     </>
   );
 }
 
-function CartaoNotas({
+/** Uma disciplina no boletim: só o que o SUAP já tem; nada calculado pelo app. */
+function LinhaBoletim({
+  disciplina,
+  etapas,
+  temRecuperacao,
+  proxima,
+  agora,
+  aoDetalhar,
+}: {
+  disciplina: Disciplina;
+  etapas: number;
+  temRecuperacao: boolean;
+  proxima: Tarefa | null;
+  agora: Date;
+  aoDetalhar: () => void;
+}) {
+  const { t } = useTranslation();
+  const suap = disciplina.suap;
+  const final = suap?.mfd ?? suap?.media ?? null;
+
+  return (
+    <tr>
+      <td className="boletim-disciplina" style={{ borderLeftColor: disciplina.cor ?? undefined }}>
+        <strong>{disciplina.nome}</strong>
+      </td>
+      {Array.from({ length: etapas }, (_, i) => {
+        const numero = i + 1;
+        const nota = suap?.etapas.find((e) => e.numero === numero)?.nota ?? null;
+        // Etapa sem nota fechada, mas com avaliações já corrigidas no "Detalhar".
+        const lancadas =
+          suap?.detalhe?.etapas.find((e) => e.numero === numero)?.avaliacoes.filter((a) => a.nota !== null).length ?? 0;
+        return (
+          <td key={i} className="numero">
+            {nota !== null ? (
+              formatarNota(nota)
+            ) : lancadas > 0 ? (
+              <span className="pequeno suave">{t("notas.boletim.parcial", { count: lancadas })}</span>
+            ) : (
+              <span className="suave">-</span>
+            )}
+          </td>
+        );
+      })}
+      {temRecuperacao && (
+        <td className="numero">{suap?.naf != null ? formatarNota(suap.naf) : <span className="suave">-</span>}</td>
+      )}
+      <td className="numero boletim-final">{final !== null ? formatarNota(final) : <span className="suave">-</span>}</td>
+      <td className="pequeno">{suap?.situacao ?? <span className="suave">{t("notas.boletim.semSuap")}</span>}</td>
+      <td className="pequeno">
+        {proxima ? (
+          <>
+            <div>{proxima.titulo}</div>
+            <div className={proxima.tipo === "prova" ? "texto-perigo" : "suave"}>
+              {t(`agenda.tipos.${proxima.tipo}`)} · {proxima.prazo ? formatarPrazo(proxima.prazo, agora) : t("notas.semData")}
+            </div>
+          </>
+        ) : (
+          <span className="suave">{t("notas.boletim.nenhuma")}</span>
+        )}
+      </td>
+      <td className="boletim-acao">
+        <button type="button" className="botao pequeno" onClick={aoDetalhar}>
+          {t("notas.boletim.detalhes")}
+        </button>
+      </td>
+    </tr>
+  );
+}
+
+/**
+ * Janela de detalhes de uma disciplina: as notas do SUAP, como a nota é
+ * calculada (o critério do professor no plano de ensino e as avaliações do
+ * "Detalhar", juntos: são a mesma pergunta), o Moodle e o que vem pela frente.
+ */
+function JanelaDetalhes({
   disciplina,
   pendentes,
   agora,
-  aoIrAgenda,
   notasMoodle,
+  aoIrAgenda,
+  aoFechar,
 }: {
   disciplina: Disciplina;
   pendentes: Tarefa[];
   agora: Date;
-  aoIrAgenda: () => void;
   notasMoodle: NotaMoodle[];
+  aoIrAgenda: () => void;
+  aoFechar: () => void;
 }) {
   const { t } = useTranslation();
   const { instituicao } = useSemestre();
   const recuperacao = textosRecuperacao(instituicao.perfil);
   const suap = disciplina.suap;
   const detalhe = suap?.detalhe ?? null;
-  // A nota da etapa ainda não saiu, mas o professor já lançou alguma avaliação.
-  const avaliacoesComNota = (detalhe?.etapas ?? []).flatMap((e) => e.avaliacoes).filter((a) => a.nota !== null).length;
-  // Nesse caso o detalhamento já começa aberto: é ali que estão as notas.
-  const [aberto, setAberto] = useState(() => avaliacoesComNota > 0 && !(suap?.etapas ?? []).some((e) => e.nota !== null));
 
-  // Só o que o SUAP já tem; nada calculado pelo app.
+  useEffect(() => {
+    const tecla = (e: KeyboardEvent) => {
+      if (e.key === "Escape") aoFechar();
+    };
+    window.addEventListener("keydown", tecla);
+    return () => window.removeEventListener("keydown", tecla);
+  }, [aoFechar]);
+
   const notas: { rotulo: string; valor: number; destaque?: boolean }[] = [];
   for (const e of suap?.etapas ?? []) {
     if (e.nota !== null) notas.push({ rotulo: t("notas.etapa", { numero: e.numero }), valor: e.nota });
@@ -167,59 +299,64 @@ function CartaoNotas({
   if (suap?.mfd != null) notas.push({ rotulo: t("notas.mfd"), valor: suap.mfd, destaque: true });
 
   return (
-    <article className="resumo" style={{ borderTopColor: disciplina.cor ?? undefined }}>
-      <div>
-        <strong>{disciplina.nome}</strong>
-        {suap?.situacao && <div className="pequeno suave">{suap.situacao}</div>}
-      </div>
-
-      {notas.length === 0 && avaliacoesComNota > 0 ? (
-        <p className="pequeno suave">{t("notas.etapaAberta", { count: avaliacoesComNota })}</p>
-      ) : notas.length > 0 ? (
-        // Com o detalhamento, clicar nas notas mostra de onde elas vieram.
-        detalhe ? (
-          <button type="button" className="notas-suap-botao" aria-expanded={aberto} onClick={() => setAberto(!aberto)}>
-            <ListaNotas notas={notas} />
+    <div className="sobreposto" role="presentation" onClick={(e) => e.target === e.currentTarget && aoFechar()}>
+      <section
+        className="cartao janela-notas"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="titulo-detalhes-notas"
+        style={{ borderTopColor: disciplina.cor ?? undefined }}
+      >
+        <header className="janela-notas-topo">
+          <div>
+            <h2 id="titulo-detalhes-notas">{disciplina.nome}</h2>
+            {suap?.situacao && <div className="pequeno suave">{suap.situacao}</div>}
+          </div>
+          <button type="button" className="botao pequeno" onClick={aoFechar} autoFocus>
+            {t("notas.boletim.fechar")}
           </button>
-        ) : (
+        </header>
+
+        {notas.length > 0 ? (
           <ListaNotas notas={notas} />
-        )
-      ) : (
-        <p className="pequeno suave">{suap ? t("notas.semNotaSuap") : t("notas.semSuap")}</p>
-      )}
-      {detalhe && (
-        <button type="button" className="link pequeno notas-ver" aria-expanded={aberto} onClick={() => setAberto(!aberto)}>
-          {aberto ? t("notas.esconderDetalhe") : t("notas.verDetalhe")}
-        </button>
-      )}
-      {detalhe && aberto && <DetalheDaNota detalhe={detalhe} />}
+        ) : (
+          <p className="pequeno suave">{suap ? t("notas.semNotaSuap") : t("notas.semSuap")}</p>
+        )}
 
-      <ComoCalcula disciplina={disciplina} />
+        <h3 className="notas-subtitulo">{t("notas.criterios.ver")}</h3>
+        <ComoCalcula disciplina={disciplina} />
+        {detalhe && (
+          <>
+            <h4 className="pequeno suave notas-subtitulo">{t("notas.boletim.avaliacoes")}</h4>
+            <DetalheDaNota detalhe={detalhe} />
+          </>
+        )}
 
-      {notasMoodle.length > 0 && <NotasDoMoodle notas={notasMoodle} />}
+        {notasMoodle.length > 0 && <NotasDoMoodle notas={notasMoodle} />}
 
-      <h3 className="pequeno suave notas-subtitulo">{t("notas.proximas")}</h3>
-      {pendentes.length > 0 ? (
-        <ul className="lista">
-          {pendentes.map((x) => (
-            <li key={x.id} className="item">
-              <div className="item-texto">
-                <span>{x.titulo}</span>
-                <span className={`pequeno ${x.tipo === "prova" ? "texto-perigo" : "suave"}`}>{t(`agenda.tipos.${x.tipo}`)}</span>
-              </div>
-              <span className="pequeno suave inicio-quando">{x.prazo ? formatarPrazo(x.prazo, agora) : t("notas.semData")}</span>
-            </li>
-          ))}
-        </ul>
-      ) : (
-        <p className="pequeno suave">
-          {t("notas.nadaMarcado")}{" "}
-          <button type="button" className="link" onClick={aoIrAgenda}>
-            {t("notas.marcar")}
-          </button>
-        </p>
-      )}
-    </article>
+        <h3 className="notas-subtitulo">{t("notas.proximas")}</h3>
+        {pendentes.length > 0 ? (
+          <ul className="lista">
+            {pendentes.map((x) => (
+              <li key={x.id} className="item">
+                <div className="item-texto">
+                  <span>{x.titulo}</span>
+                  <span className={`pequeno ${x.tipo === "prova" ? "texto-perigo" : "suave"}`}>{t(`agenda.tipos.${x.tipo}`)}</span>
+                </div>
+                <span className="pequeno suave inicio-quando">{x.prazo ? formatarPrazo(x.prazo, agora) : t("notas.semData")}</span>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="pequeno suave">
+            {t("notas.nadaMarcado")}{" "}
+            <button type="button" className="link" onClick={aoIrAgenda}>
+              {t("notas.marcar")}
+            </button>
+          </p>
+        )}
+      </section>
+    </div>
   );
 }
 
@@ -323,7 +460,7 @@ function NotasDoMoodle({ notas }: { notas: NotaMoodle[] }) {
   const semNota = notas.length - comNota.length;
   return (
     <>
-      <h3 className="pequeno suave notas-subtitulo">{t("notas.moodle.titulo")}</h3>
+      <h3 className="notas-subtitulo">{t("notas.moodle.titulo")}</h3>
       {comNota.length > 0 ? (
         <ul className="lista">
           {comNota.map((n) => (
@@ -361,7 +498,6 @@ function ComoCalcula({ disciplina }: { disciplina: Disciplina }) {
   const { t } = useTranslation();
   const { banco, acao } = useSemestre();
   const { suap: doSuap, editados } = disciplina.criterios;
-  const [aberto, setAberto] = useState(false);
   const [editando, setEditando] = useState(false);
   const [rascunho, setRascunho] = useState("");
   const texto = editados ?? (doSuap || null);
@@ -369,7 +505,6 @@ function ComoCalcula({ disciplina }: { disciplina: Disciplina }) {
   function comecarEdicao() {
     setRascunho(texto ?? "");
     setEditando(true);
-    setAberto(true);
   }
 
   async function salvar() {
@@ -380,12 +515,7 @@ function ComoCalcula({ disciplina }: { disciplina: Disciplina }) {
 
   return (
     <div className="como-calcula">
-      <button type="button" className="link pequeno notas-ver" aria-expanded={aberto} onClick={() => setAberto(!aberto)}>
-        {aberto ? t("notas.criterios.esconder") : t("notas.criterios.ver")}
-        {editados !== null && ` (${t("notas.criterios.editado")})`}
-      </button>
-      {aberto &&
-        (editando ? (
+      {editando ? (
           <div className="formulario">
             <textarea value={rascunho} onChange={(e) => setRascunho(e.target.value)} rows={8} autoFocus />
             <div className="acoes">
@@ -428,41 +558,7 @@ function ComoCalcula({ disciplina }: { disciplina: Disciplina }) {
               )}
             </div>
           </>
-        ))}
+        )}
     </div>
   );
-}
-
-/** Altura de cada linha da grade de Notas e o espaço entre cartões (igual ao CSS). */
-const LINHA_MURAL = 4;
-const ESPACO_MURAL = 12;
-
-/**
- * Grade em mural: cada cartão ocupa só as linhas da grade de que precisa
- * (`grid-row-end: span N`), refeito sempre que um cartão muda de altura
- * (abrir o detalhamento, por exemplo). O CSS não faz isso sozinho: numa
- * grade comum a linha inteira estica até o cartão mais alto.
- */
-function useMural(): (grade: HTMLDivElement | null) => void {
-  const observadores = useRef<{ tamanho: ResizeObserver; filhos: MutationObserver } | null>(null);
-  return useCallback((grade: HTMLDivElement | null) => {
-    observadores.current?.tamanho.disconnect();
-    observadores.current?.filhos.disconnect();
-    observadores.current = null;
-    if (!grade) return;
-    const tamanho = new ResizeObserver((mudancas) => {
-      for (const m of mudancas) {
-        const cartao = m.target as HTMLElement;
-        const altura = cartao.getBoundingClientRect().height + ESPACO_MURAL;
-        cartao.style.gridRowEnd = `span ${Math.ceil(altura / LINHA_MURAL)}`;
-      }
-    });
-    const observarTodos = () => {
-      for (const c of Array.from(grade.children)) tamanho.observe(c);
-    };
-    observarTodos();
-    const filhos = new MutationObserver(observarTodos);
-    filhos.observe(grade, { childList: true });
-    observadores.current = { tamanho, filhos };
-  }, []);
 }

@@ -1319,26 +1319,6 @@ textarea {
   color: var(--destaque);
 }
 
-.notas-suap-botao {
-  display: block;
-  width: 100%;
-  padding: 0;
-  border: 0;
-  background: none;
-  color: inherit;
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-}
-
-.notas-suap-botao:hover dd {
-  color: var(--destaque);
-}
-
-.notas-ver {
-  align-self: flex-start;
-}
-
 .notas-detalhe {
   display: flex;
   flex-direction: column;
@@ -2368,19 +2348,72 @@ textarea {
   background: color-mix(in srgb, var(--destaque) 15%, transparent);
 }
 
-/* Notas em mural: a grade tem linhas de 4px e cada cartão ocupa só as linhas
-   de que precisa (o `useMural` calcula). Com `dense`, o próximo cartão entra
-   no primeiro buraco livre, então colunas curtas recebem outra disciplina. */
-.notas-grade {
-  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
-  grid-auto-rows: 4px;
-  grid-auto-flow: dense;
-  gap: 0 12px;
+/* Notas como boletim: uma linha por disciplina, os detalhes numa janela. */
+.boletim-cartao {
+  padding: 4px 8px;
+  background: var(--cartao);
 }
 
-.notas-grade > .resumo {
-  align-self: start;
-  margin-bottom: 12px;
-  gap: 4px;
+.boletim td {
+  vertical-align: middle;
+}
+
+.boletim tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.boletim tbody tr:hover td {
+  background: color-mix(in srgb, var(--suave) 6%, transparent);
+}
+
+.boletim-disciplina {
+  border-left: 4px solid var(--destaque);
+  min-width: 200px;
+}
+
+.boletim-final {
+  font-weight: 700;
+}
+
+.boletim-acao {
+  text-align: right;
+  width: 1%;
+  white-space: nowrap;
+}
+
+.so-leitor {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.janela-notas {
+  width: 100%;
+  max-width: 720px;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  border-top: 4px solid var(--destaque);
   background: var(--cartao);
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.35);
+}
+
+.janela-notas-topo {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.janela-notas-topo h2 {
+  margin: 0;
+}
+
+.janela-notas h3.notas-subtitulo {
+  margin: 12px 0 0;
+  font-size: 1rem;
 }

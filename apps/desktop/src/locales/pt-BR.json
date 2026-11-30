@@ -436,8 +436,6 @@
     "semData": "sem data",
     "nadaMarcado": "Nada marcado.",
     "marcar": "Marcar na Agenda",
-    "verDetalhe": "Ver como a nota foi feita",
-    "esconderDetalhe": "Esconder o detalhamento",
     "etapaFinal": "Avaliação final ({{recuperacao}})",
     "semNota": "sem nota",
     "conta": {
@@ -460,15 +458,27 @@
     },
     "criterios": {
       "ver": "Como a nota é calculada",
-      "esconder": "Esconder como a nota é calculada",
       "editado": "editado por você",
       "doSuap": "Texto do professor no plano de ensino (Turma Virtual do SUAP):",
       "daVoce": "Sua versão. O texto do SUAP continua guardado: dá para voltar a ele.",
       "vazioSuap": "O professor não preencheu os critérios de avaliação no SUAP.",
-      "naoBuscado": "Ainda não buscado no SUAP. Em Configurações, use \"Buscar tudo do SUAP de novo\".",
+      "naoBuscado": "Ainda não buscado no SUAP. Clique em Atualizar no menu.",
       "escrever": "Escrever",
       "voltar": "Voltar ao texto do SUAP",
       "confirmarVoltar": "Apagar a sua versão e voltar ao texto do SUAP?"
+    },
+    "boletim": {
+      "disciplina": "Disciplina",
+      "final": "Média final",
+      "situacao": "Situação",
+      "proxima": "Próxima avaliação",
+      "detalhes": "Detalhes",
+      "fechar": "Fechar",
+      "nenhuma": "Nada marcado",
+      "semSuap": "Sem dados do SUAP",
+      "parcial_one": "{{count}} nota lançada",
+      "parcial_other": "{{count}} notas lançadas",
+      "avaliacoes": "Avaliações lançadas no SUAP"
     }
   },
   "instituicao": {
