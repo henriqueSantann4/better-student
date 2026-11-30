@@ -20,7 +20,9 @@ export type ChaveConfiguracao =
   /** Resumo da última busca do SUAP (quando, o que veio ou o erro): para achar problemas. */
   | "ultimaBuscaSuap"
   /** Se o app já perguntou sobre abrir junto com o Windows (a escolha em si fica no Windows). */
-  | "inicioComWindowsPerguntado";
+  | "inicioComWindowsPerguntado"
+  /** Última leitura da aba "Atividades Complementares" do SUAP (ver importacao/atividadesComplementaresSuap). */
+  | "atividadesComplementares";
 
 /** Configurações gerais, guardadas como JSON numa tabela chave/valor. */
 export const configuracao = {

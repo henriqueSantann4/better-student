@@ -209,6 +209,8 @@ struct PacoteSuap {
     aulas: Vec<DetalheSuap>,
     /// Tabela "Materiais de Aula" de cada turma virtual (só a tabela).
     materiais: Vec<DetalheSuap>,
+    /// Aba "Atividades Complementares" do aluno (só as três caixas).
+    atividades: Option<String>,
 }
 
 /// Recebido da janela do SUAP: repassa o boletim (e horários/calendário, se vieram)
@@ -226,6 +228,7 @@ fn entregar_suap(
     turmas: Option<Vec<DetalheSuap>>,
     aulas: Option<Vec<DetalheSuap>>,
     materiais: Option<Vec<DetalheSuap>>,
+    atividades: Option<String>,
 ) -> Result<(), String> {
     if janela.label() != JANELA_SUAP {
         return Err("comando exclusivo da janela do SUAP".into());
@@ -238,6 +241,7 @@ fn entregar_suap(
     if grande(&boletim)
         || horarios.as_deref().is_some_and(grande)
         || calendario.as_deref().is_some_and(grande)
+        || atividades.as_deref().is_some_and(grande)
         || detalhes.len() > MAXIMO_DETALHES
         || detalhes.iter().any(|d| grande(&d.html) || d.diario.len() > 32)
         || turmas.len() > MAXIMO_DETALHES
@@ -250,7 +254,7 @@ fn entregar_suap(
         return Err("página do SUAP grande demais".into());
     }
     let escondida = !janela.is_visible().unwrap_or(true);
-    app.emit_to("main", "suap:boletim", PacoteSuap { boletim, horarios, calendario, detalhes, turmas, aulas, materiais })
+    app.emit_to("main", "suap:boletim", PacoteSuap { boletim, horarios, calendario, detalhes, turmas, aulas, materiais, atividades })
         .map_err(|e| e.to_string())?;
     if !escondida {
         if let Some(principal) = app.get_webview_window("main") {

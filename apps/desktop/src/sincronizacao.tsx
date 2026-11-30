@@ -22,6 +22,8 @@ import {
   sincronizarSuap,
   tarefas as repoTarefas,
   disciplinas as repoDisciplinas,
+  gravarAtividadesComplementares,
+  lerAtividadesComplementares,
   type Banco,
   type NovaNovidade,
 } from "@better-student/shared";
@@ -97,7 +99,14 @@ export function ProvedorSincronizacao({ children }: { children: ReactNode }) {
       if (periodoConfere(boletim, semestre) === false) throw new Error("periodoDiferente");
       const r = await sincronizarSuap(banco, semestre, boletim, extras, { cores: CORES });
       await registrarBuscaSuap(banco, { etapa: "gravado", materiaisNovos: r.materiaisNovos.length });
-      const doSuap = novidadesDoSuap(r);
+      // Atividades complementares: avaliadas desde a última vez viram novidade.
+      const avaliadas = pacote.atividades
+        ? await gravarAtividadesComplementares(banco, lerAtividadesComplementares(pacote.atividades)).catch(() => [])
+        : [];
+      const doSuap = [
+        ...novidadesDoSuap(r),
+        ...avaliadas.map((l): NovaNovidade => ({ tipo: "atividade_complementar", titulo: l.atividade, detalhe: l.situacao })),
+      ];
       await novidades.registrar(banco, doSuap);
       void avisarNovidades(banco, doSuap);
       await avisarTelas();

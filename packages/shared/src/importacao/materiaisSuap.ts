@@ -8,7 +8,7 @@
  * o login do aluno (por isso o download é feito pela janela do SUAP).
  */
 import type { DataIso } from "../tipos.ts";
-import { decodificarEntidades, linhasDe, textoDe, trecho } from "./html.ts";
+import { dataPorExtenso, decodificarEntidades, linhasDe, textoDe, trecho } from "./html.ts";
 
 export interface MaterialSuap {
   /** Id do material no SUAP (o último número do link). */
@@ -18,20 +18,6 @@ export interface MaterialSuap {
   data: DataIso | null;
   /** Caminho do link no SUAP (sem o endereço do servidor). */
   caminho: string;
-}
-
-const MESES: Record<string, string> = {
-  janeiro: "01", fevereiro: "02", marco: "03", "março": "03", abril: "04", maio: "05", junho: "06",
-  julho: "07", agosto: "08", setembro: "09", outubro: "10", novembro: "11", dezembro: "12",
-};
-
-/** "28 de Maio de 2026" (ou "28/05/2026") → "2026-05-28". */
-function dataIso(texto: string): DataIso | null {
-  const numerica = /(\d{2})\/(\d{2})\/(\d{4})/.exec(texto);
-  if (numerica) return `${numerica[3]}-${numerica[2]}-${numerica[1]}`;
-  const extenso = /(\d{1,2})\s+de\s+([A-Za-zçÇ]+)\s+de\s+(\d{4})/i.exec(texto);
-  const mes = extenso ? MESES[extenso[2]!.toLowerCase()] : undefined;
-  return extenso && mes ? `${extenso[3]}-${mes}-${extenso[1]!.padStart(2, "0")}` : null;
 }
 
 /** Os materiais da tabela, do mais novo para o mais antigo (como no SUAP). */
@@ -54,7 +40,7 @@ export function lerMateriaisSuap(html: string): MaterialSuap[] {
     } catch {
       // fica como veio
     }
-    materiais.push({ id: link[2]!, descricao, data: dataIso(celulas[celulas.length - 1] ?? ""), caminho });
+    materiais.push({ id: link[2]!, descricao, data: dataPorExtenso(celulas[celulas.length - 1] ?? ""), caminho });
   }
   return materiais;
 }

@@ -42,6 +42,8 @@ export interface PacoteSuap {
   aulas?: { diario: string; html: string }[];
   /** Tabela "Materiais de Aula" de cada turma virtual (em toda busca). */
   materiais?: { diario: string; html: string }[];
+  /** Aba "Atividades Complementares" do aluno (em toda busca). */
+  atividades?: string | null;
 }
 
 /**

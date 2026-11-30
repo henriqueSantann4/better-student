@@ -9,3 +9,4 @@ export * from "./sincronizarSuap.ts";
 export * from "./criteriosSuap.ts";
 export * from "./aulasSuap.ts";
 export * from "./materiaisSuap.ts";
+export * from "./atividadesComplementaresSuap.ts";

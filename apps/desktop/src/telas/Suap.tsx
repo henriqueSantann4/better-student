@@ -1,6 +1,14 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
+import {
+  horasAguardando,
+  horasQueFaltam,
+  lerAtividadesGuardadas,
+  type AtividadesGuardadas,
+  type LancamentoAtividade,
+} from "@better-student/shared";
 import { useApp } from "../contexto";
+import { formatarData, formatarDataEmail } from "../formatos";
 import { useSincronizacao } from "../sincronizacao";
 import {
   abrirFormularioAtividade,
@@ -16,6 +24,8 @@ const TAMANHO_MAXIMO = 5 * 1024 * 1024;
 const TIPOS_ANEXO = ".pdf,.png,.jpg,.jpeg";
 
 type Estado =
+  /** O formulário só carrega quando o aluno pede (abre uma janela escondida do SUAP). */
+  | { fase: "fechado" }
   | { fase: "esperando" }
   | { fase: "carregando" }
   | { fase: "login" }
@@ -44,6 +54,146 @@ const OPCOES_EXEMPLO: FormularioAtividade = {
   ajudaAnexo: "Tipos de arquivos aceitados: pdf, png ou jpg. Tamanho Máximo: 5Mb",
 };
 
+/** Só no modo navegador de desenvolvimento: horas inventadas, para ver a tela. */
+const ATIVIDADES_EXEMPLO: AtividadesGuardadas = {
+  atualizadoEm: "2026-11-30T12:00:00.000Z",
+  dados: {
+    prevista: 150,
+    cadastrada: 12,
+    cumprida: 6,
+    tipos: [
+      { tipo: "Participação como ouvinte em palestra (exemplo)", minimoCurso: null, maximoPeriodo: null, maximoCurso: 80, cadastrada: 6, contabilizada: 4 },
+      { tipo: "Visita Técnica (exemplo)", minimoCurso: null, maximoPeriodo: null, maximoCurso: 40, cadastrada: 2, contabilizada: 2 },
+    ],
+    lancamentos: [
+      { id: "1", periodo: "2026.1", tipo: "Participação como ouvinte em palestra (exemplo)", horas: 4, data: "2026-03-12", atividade: "Palestra de abertura (exemplo)", curricular: true, situacao: "deferida", motivo: null },
+      { id: "2", periodo: "2026.1", tipo: "Visita Técnica (exemplo)", horas: 2, data: "2026-05-05", atividade: "Visita a uma empresa (exemplo)", curricular: true, situacao: "deferida", motivo: null },
+      { id: "3", periodo: "2026.2", tipo: "Participação como ouvinte em palestra (exemplo)", horas: 2, data: "2026-08-20", atividade: "Palestra sem certificado (exemplo)", curricular: true, situacao: "indeferida", motivo: "Certificado ilegível" },
+      { id: "4", periodo: "2026.2", tipo: "Participação como ouvinte em palestra (exemplo)", horas: 4, data: "2026-11-10", atividade: "Palestra sobre carreira (exemplo)", curricular: true, situacao: "aguardando", motivo: null },
+    ],
+  },
+};
+
+/** "2" → "2 h"; "2.5" → "2,5 h". */
+function emHoras(valor: number | null): string {
+  return valor === null ? "-" : `${new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 1 }).format(valor)} h`;
+}
+
+const ETIQUETA: Record<LancamentoAtividade["situacao"], string> = {
+  deferida: "etiqueta situacao-deferida",
+  indeferida: "etiqueta situacao-indeferida",
+  aguardando: "etiqueta situacao-aguardando",
+};
+
+/**
+ * As horas complementares do aluno, como o SUAP mostra na aba "Atividades
+ * Complementares": quanto o curso exige, quanto já conta, quanto falta, o
+ * quadro por tipo e cada atividade enviada. Vêm em toda atualização.
+ */
+function HorasComplementares() {
+  const { t } = useTranslation();
+  const { banco } = useApp();
+  const { versao } = useSincronizacao();
+  const [guardadas, setGuardadas] = useState<AtividadesGuardadas | null | undefined>(undefined);
+
+  useEffect(() => {
+    if (!suapAutomaticoDisponivel() && import.meta.env.DEV) return setGuardadas(ATIVIDADES_EXEMPLO);
+    void lerAtividadesGuardadas(banco)
+      .then(setGuardadas)
+      .catch(() => setGuardadas(null));
+  }, [banco, versao]);
+
+  if (guardadas === undefined) return null;
+  if (guardadas === null) {
+    return (
+      <section className="cartao">
+        <h2>{t("suap.horas.titulo")}</h2>
+        <p className="suave">{t("suap.horas.semDados")}</p>
+      </section>
+    );
+  }
+
+  const a = guardadas.dados;
+  const falta = horasQueFaltam(a);
+  const aguardando = horasAguardando(a);
+  const porcento = a.prevista ? Math.min(100, ((a.cumprida ?? 0) / a.prevista) * 100) : 0;
+  // As mais novas primeiro (o SUAP lista das mais antigas para as mais novas).
+  const enviadas = [...a.lancamentos].reverse();
+
+  return (
+    <>
+      <section className="cartao">
+        <h2>{t("suap.horas.titulo")}</h2>
+        {a.prevista !== null ? (
+          <>
+            <p className="horas-numeros">
+              <strong>{emHoras(a.cumprida ?? 0)}</strong> {t("suap.horas.de", { total: emHoras(a.prevista) })}
+            </p>
+            <div className="barra horas-barra" role="progressbar" aria-valuemin={0} aria-valuemax={a.prevista} aria-valuenow={a.cumprida ?? 0}>
+              <div style={{ width: `${porcento}%` }} />
+            </div>
+            <p>{falta === 0 ? <span className="texto-ok">{t("suap.horas.completo")}</span> : t("suap.horas.falta", { horas: emHoras(falta) })}</p>
+          </>
+        ) : (
+          <p className="suave">{t("suap.horas.semMeta")}</p>
+        )}
+        {aguardando > 0 && <p className="pequeno suave">{t("suap.horas.aguardando", { horas: emHoras(aguardando) })}</p>}
+        <p className="pequeno suave">{t("suap.horas.atualizado", { quando: formatarDataEmail(guardadas.atualizadoEm, true) })}</p>
+      </section>
+
+      {a.tipos.length > 0 && (
+        <section className="cartao">
+          <h2>{t("suap.horas.porTipo")}</h2>
+          <p className="pequeno suave">{t("suap.horas.porTipoDica")}</p>
+          <ul className="lista horas-tipos">
+            {a.tipos.map((tipo) => (
+              <li key={tipo.tipo} className="item">
+                <div className="item-texto">
+                  <span>{tipo.tipo}</span>
+                  {tipo.maximoCurso !== null && (
+                    <div className="barra">
+                      <div style={{ width: `${Math.min(100, ((tipo.contabilizada ?? 0) / tipo.maximoCurso) * 100)}%` }} />
+                    </div>
+                  )}
+                </div>
+                <span className="pequeno horas-valor">
+                  {tipo.maximoCurso !== null
+                    ? t("suap.horas.contouDe", { contou: emHoras(tipo.contabilizada ?? 0), maximo: emHoras(tipo.maximoCurso) })
+                    : t("suap.horas.contou", { contou: emHoras(tipo.contabilizada ?? 0) })}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      <section className="cartao">
+        <h2>{t("suap.horas.enviadas", { count: enviadas.length })}</h2>
+        {enviadas.length === 0 ? (
+          <p className="suave">{t("suap.horas.nenhuma")}</p>
+        ) : (
+          <ul className="lista">
+            {enviadas.map((l) => (
+              <li key={l.id} className="item">
+                <span className={ETIQUETA[l.situacao]}>{t(`suap.horas.situacoes.${l.situacao}`)}</span>
+                <div className="item-texto">
+                  <span>{l.atividade}</span>
+                  <span className="pequeno suave">
+                    {[l.tipo, l.data ? formatarData(l.data) : null, t("suap.horas.periodo", { periodo: l.periodo })].filter(Boolean).join(" · ")}
+                  </span>
+                  {l.curricular === false && <span className="pequeno texto-atencao">{t("suap.horas.naoCurricular")}</span>}
+                  {l.motivo && <span className="pequeno texto-atencao">{t("suap.horas.motivo", { motivo: l.motivo })}</span>}
+                </div>
+                <span className="horas-valor">{emHoras(l.horas)}</span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+    </>
+  );
+}
+
 /**
  * Enviar atividade complementar pelo próprio app. O formulário é do app, com
  * TODOS os campos para o aluno preencher (nada vem preenchido). As opções
@@ -54,10 +204,10 @@ const OPCOES_EXEMPLO: FormularioAtividade = {
 export function Suap() {
   const { t } = useTranslation();
   const { banco } = useApp();
-  const { buscando, entrarNoSuap, fontes } = useSincronizacao();
+  const { buscando, entrarNoSuap, fontes, atualizar } = useSincronizacao();
   // O aluno clicou em "Entrar no SUAP": quando a entrada terminar, o formulário abre sozinho.
   const [aguardandoEntrada, setAguardandoEntrada] = useState(false);
-  const [estado, setEstado] = useState<Estado>({ fase: "esperando" });
+  const [estado, setEstado] = useState<Estado>({ fase: "fechado" });
   const noApp = suapAutomaticoDisponivel();
   // Um pedido por vez (o React, em desenvolvimento, roda os efeitos duas vezes).
   const abrindo = useRef(false);
@@ -121,11 +271,29 @@ export function Suap() {
     <>
       <header className="cabecalho">
         <h1>{t("suap.titulo")}</h1>
+        {estado.fase === "fechado" && (
+          <button type="button" className="botao primario empurrar-direita" onClick={() => setEstado({ fase: "esperando" })}>
+            {t("suap.atividade.abrir")}
+          </button>
+        )}
       </header>
+      {!noApp && import.meta.env.DEV && <p className="pequeno texto-atencao">{t("suap.exemplo")}</p>}
+      {estado.fase !== "fechado" && (
       <section className="cartao formulario-suap">
-        <h2>{t("suap.atividade.titulo")}</h2>
+        <div className="resumo-topo">
+          <h2>{t("suap.atividade.titulo")}</h2>
+          <button
+            type="button"
+            className="botao"
+            onClick={() => {
+              void fecharFormulario().catch(() => undefined);
+              setEstado({ fase: "fechado" });
+            }}
+          >
+            {t("comum.fechar")}
+          </button>
+        </div>
         <p className="pequeno suave">{t("suap.atividade.explicacao")}</p>
-        {!noApp && import.meta.env.DEV && <p className="pequeno texto-atencao">{t("suap.exemplo")}</p>}
 
         {(estado.fase === "esperando" || estado.fase === "carregando") && (
           <p className="suave">{buscando ? t("suap.esperandoAtualizacao") : t("suap.carregando")}</p>
@@ -177,10 +345,18 @@ export function Suap() {
           <FormularioAtividadeComplementar
             opcoes={estado.opcoes}
             podeEnviar={noApp}
-            aoEnviado={(mensagens) => setEstado({ fase: "enviado", mensagens })}
+            aoEnviado={(mensagens) => {
+              setEstado({ fase: "enviado", mensagens });
+              // A atividade nova aparece na lista na hora: fecha o formulário escondido e atualiza.
+              void fecharFormulario()
+                .catch(() => undefined)
+                .then(() => atualizar());
+            }}
           />
         )}
       </section>
+      )}
+      <HorasComplementares />
     </>
   );
 }

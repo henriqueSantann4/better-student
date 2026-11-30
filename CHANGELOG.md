@@ -7,6 +7,7 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), e
 ### Novo
 
 - **Abrir junto com o Windows:** na primeira abertura (depois de instalar ou atualizar), o app pergunta uma vez se deve abrir sozinho quando o computador liga. Nada é ligado sem o aluno dizer que sim, e a escolha pode ser trocada em **Configurações → Iniciar com o Windows** (ou desligada pelo Gerenciador de Tarefas).
+- **Horas complementares numa aba só:** a aba SUAP virou **Horas complementares**. Ela mostra quantas horas você já tem e quantas o curso exige (com barra de progresso), quanto falta, quanto ainda aguarda avaliação, quanto cada tipo de atividade já contou (e o máximo que ele pode contar) e todas as atividades enviadas, com a situação (deferida, indeferida ou aguardando) e o motivo do indeferimento. Tudo vem do SUAP em toda atualização; nada é digitado à mão. O envio de uma atividade nova continua ali, no botão "Enviar nova atividade". Atividade deferida ou indeferida vira notificação.
 - **Lembretes de cada tarefa:** ao criar ou editar uma tarefa na Agenda, dá para usar os lembretes do tipo (os de Configurações), escolher outros só para ela (quantos, a partir de quantos dias antes e de quanto em quanto tempo) ou não ter lembrete nenhum. Atualizações do SUAP e do Moodle não desfazem essa escolha.
 
 ### Corrigido

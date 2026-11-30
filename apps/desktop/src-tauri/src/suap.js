@@ -91,6 +91,8 @@
       var materiais = await buscarMateriais(html).catch(function () {
         return [];
       });
+      aviso("buscando suas atividades complementares…");
+      var atividades = await buscarAtividadesComplementares(matricula).catch(nada);
       aviso("buscando o detalhamento das notas…");
       var detalhes = await buscarDetalhes(html).catch(function () {
         return [];
@@ -102,6 +104,7 @@
       if (turmas.length) achados.push("critérios de avaliação");
       if (aulas.length) achados.push("faltas por dia");
       if (materiais.length) achados.push("materiais de aula");
+      if (atividades) achados.push("atividades complementares");
       aviso(achados.join(", ").replace(/, ([^,]*)$/, " e $1") + " encontrados! Voltando para o app…", "ok");
       await window.__TAURI_INTERNALS__.invoke("entregar_suap", {
         boletim: html,
@@ -111,6 +114,7 @@
         turmas: turmas,
         aulas: aulas,
         materiais: materiais,
+        atividades: atividades,
       });
     } catch (erro) {
       var mensagem = erro && erro.message ? erro.message : erro;
@@ -255,6 +259,28 @@
     return resultados.filter(function (r) {
       return r !== null && r !== undefined;
     });
+  }
+
+  /**
+   * Aba "Atividades Complementares" do aluno, buscada como o site faz ao
+   * clicar nela. Vão só as três caixas (carga horária, quadro por tipo e
+   * lançamentos); nada do resto da página do aluno.
+   */
+  async function buscarAtividadesComplementares(matricula) {
+    var resposta = await fetch("/edu/aluno/" + encodeURIComponent(matricula) + "/atividades-complementares/", {
+      credentials: "same-origin",
+      headers: { "HX-Request": "true" },
+    });
+    if (!resposta.ok) return null;
+    var doc = new DOMParser().parseFromString(await resposta.text(), "text/html");
+    var partes = [];
+    doc.querySelectorAll("h3").forEach(function (h) {
+      if (/Carga Hor|Quadro Resumo|Lan[çc]amentos/i.test(h.textContent || "")) {
+        var caixa = h.closest(".box") || h.parentElement;
+        if (caixa) partes.push(caixa.outerHTML);
+      }
+    });
+    return partes.length ? partes.join("\n") : null;
   }
 
   /** Período do boletim, ex.: { ano: "2026", periodo: "2" }. */

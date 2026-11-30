@@ -55,6 +55,7 @@ const GRUPO: Record<TipoNovidade, keyof Omit<PreferenciasNotificacao, "windows" 
   atividade_moodle: "moodle",
   arquivo_moodle: "moodle",
   material_suap: "moodle",
+  atividade_complementar: "notas",
   email: "email",
 };
 

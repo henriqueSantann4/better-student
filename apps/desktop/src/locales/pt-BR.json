@@ -16,7 +16,7 @@
     "email": "E-mail",
     "moodle": "Moodle",
     "configuracoes": "Configurações",
-    "suap": "SUAP"
+    "suap": "Horas complementares"
   },
   "comum": {
     "salvar": "Salvar",
@@ -559,7 +559,7 @@
         "lembretes": "Lembretes de prazos"
       },
       "dicas": {
-        "notas": "do SUAP e do Moodle, assim que aparecem",
+        "notas": "do SUAP e do Moodle, e atividades complementares avaliadas",
         "provas": "marcados, remarcados ou desmarcados pelo professor",
         "moodle": "do Moodle e das Turmas Virtuais do SUAP",
         "email": "da aba Principal",
@@ -708,7 +708,8 @@
       "atividade_moodle": "Moodle",
       "arquivo_moodle": "Arquivo",
       "email": "E-mail",
-      "material_suap": "Material"
+      "material_suap": "Material",
+      "atividade_complementar": "Horas"
     },
     "tipos": {
       "prova_suap": "{{titulo}} marcada para {{data}}",
@@ -719,7 +720,9 @@
       "atividade_moodle_prazo": "Atividade nova: {{titulo}} (até {{prazo}})",
       "arquivo_moodle": "Arquivo novo: {{titulo}}",
       "email": "{{de}}: {{titulo}}",
-      "material_suap": "Material novo no SUAP: {{titulo}}"
+      "material_suap": "Material novo no SUAP: {{titulo}}",
+      "atividade_deferida": "Atividade complementar deferida: {{titulo}}",
+      "atividade_indeferida": "Atividade complementar indeferida: {{titulo}}"
     }
   },
   "atualizar": {
@@ -761,7 +764,8 @@
       "atividade_moodle": "Atividade nova no Moodle",
       "arquivo_moodle": "Arquivo novo no Moodle",
       "email": "E-mail novo",
-      "material_suap": "Material novo no SUAP"
+      "material_suap": "Material novo no SUAP",
+      "atividade_complementar": "Atividade complementar avaliada"
     },
     "resumo": {
       "titulo_one": "{{count}} novidade no Better Student",
@@ -776,7 +780,7 @@
     }
   },
   "suap": {
-    "titulo": "SUAP",
+    "titulo": "Horas complementares",
     "soNoApp": "O envio pelo SUAP só funciona no app.",
     "semServidor": "O endereço do SUAP não está configurado (Configurações → Sistemas e contas).",
     "exemplo": "Modo navegador: opções de exemplo, só para ver a tela (o envio fica desligado).",
@@ -810,10 +814,36 @@
       "enviando": "Enviando…",
       "enviada": "Atividade enviada ao SUAP. Agora é esperar a avaliação da coordenação.",
       "outra": "Enviar outra atividade",
-      "semAnos": "Não consegui carregar os anos letivos do SUAP ({{motivo}}). Clique em \"Tentar de novo\" lá em cima; se continuar, me avise com essa mensagem."
+      "semAnos": "Não consegui carregar os anos letivos do SUAP ({{motivo}}). Clique em \"Tentar de novo\" lá em cima; se continuar, me avise com essa mensagem.",
+      "abrir": "Enviar nova atividade"
     },
     "paginaInesperada": "O SUAP não abriu o formulário como esperado ({{motivo}}). Tente de novo; se continuar, me avise com essa mensagem.",
-    "aguardandoEntrada": "Entre na janela do SUAP. Assim que terminar, o formulário abre aqui sozinho."
+    "aguardandoEntrada": "Entre na janela do SUAP. Assim que terminar, o formulário abre aqui sozinho.",
+    "horas": {
+      "titulo": "Suas horas",
+      "de": "de {{total}} exigidas pelo curso",
+      "falta": "Faltam {{horas}}.",
+      "completo": "Você já tem todas as horas exigidas.",
+      "semMeta": "O SUAP não informou a carga horária exigida pelo curso.",
+      "aguardando": "{{horas}} enviadas ainda aguardam avaliação (não contam até serem deferidas).",
+      "atualizado": "Do SUAP, atualizado em {{quando}}.",
+      "semDados": "Clique em Atualizar (no menu) para buscar suas horas complementares no SUAP.",
+      "porTipo": "Por tipo de atividade",
+      "porTipoDica": "Cada tipo tem um máximo de horas que conta no curso; passar disso não soma.",
+      "contouDe": "{{contou}} de {{maximo}}",
+      "contou": "{{contou}}",
+      "enviadas_one": "Enviada ({{count}})",
+      "enviadas_other": "Enviadas ({{count}})",
+      "nenhuma": "Nenhuma atividade enviada ainda.",
+      "periodo": "{{periodo}}",
+      "naoCurricular": "Não curricular: não conta para a carga horária do curso.",
+      "motivo": "Indeferida: {{motivo}}",
+      "situacoes": {
+        "deferida": "Deferida",
+        "indeferida": "Indeferida",
+        "aguardando": "Aguardando"
+      }
+    }
   },
   "inicioWindows": {
     "titulo": "Abrir o Better Student junto com o Windows?",

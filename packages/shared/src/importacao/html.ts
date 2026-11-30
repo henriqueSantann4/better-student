@@ -127,3 +127,17 @@ export function rotulosDoCabecalho(linhas: Celula[][]): string[] {
 export function expandirColspan(celulas: Celula[]): string[] {
   return celulas.flatMap((c) => Array.from({ length: c.colspan }, () => c.texto));
 }
+
+const MESES: Record<string, string> = {
+  janeiro: "01", fevereiro: "02", marco: "03", "março": "03", abril: "04", maio: "05", junho: "06",
+  julho: "07", agosto: "08", setembro: "09", outubro: "10", novembro: "11", dezembro: "12",
+};
+
+/** "28 de Maio de 2026" (ou "28/05/2026") → "2026-05-28". */
+export function dataPorExtenso(texto: string): string | null {
+  const numerica = /(\d{2})\/(\d{2})\/(\d{4})/.exec(texto);
+  if (numerica) return `${numerica[3]}-${numerica[2]}-${numerica[1]}`;
+  const extenso = /(\d{1,2})\s+de\s+([A-Za-zçÇ]+)\s+de\s+(\d{4})/i.exec(texto);
+  const mes = extenso ? MESES[extenso[2]!.toLowerCase()] : undefined;
+  return extenso && mes ? `${extenso[3]}-${mes}-${extenso[1]!.padStart(2, "0")}` : null;
+}

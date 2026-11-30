@@ -2288,3 +2288,45 @@ textarea {
 .aviso-flutuante .acoes {
   margin-top: 4px;
 }
+
+/* Horas complementares (aba SUAP). */
+.horas-numeros {
+  margin: 4px 0 8px;
+  font-size: 1.1rem;
+}
+
+.horas-numeros strong {
+  font-size: 1.8rem;
+}
+
+.barra.horas-barra {
+  height: 12px;
+  border-radius: 6px;
+  margin-bottom: 10px;
+}
+
+.horas-tipos .barra {
+  margin-top: 6px;
+}
+
+.horas-valor {
+  flex: none;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Situação de cada atividade complementar (vence o cinza das etiquetas em listas). */
+.item .etiqueta.situacao-deferida {
+  color: var(--ok);
+  background: color-mix(in srgb, var(--ok) 15%, transparent);
+}
+
+.item .etiqueta.situacao-indeferida {
+  color: var(--perigo);
+  background: color-mix(in srgb, var(--perigo) 15%, transparent);
+}
+
+.item .etiqueta.situacao-aguardando {
+  color: var(--atencao-texto);
+  background: color-mix(in srgb, var(--atencao) 20%, transparent);
+}

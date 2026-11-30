@@ -8,7 +8,7 @@ import { hojeIso, type Aviso, type Disciplina, type Novidade } from "@better-stu
 import { formatarData, formatarDataEmail, formatarNota } from "./formatos";
 
 /** Telas para onde um aviso ou uma novidade leva ao ser clicado. */
-export type Destino = "agenda" | "grade" | "faltas" | "notas" | "materiais" | "email";
+export type Destino = "agenda" | "grade" | "faltas" | "notas" | "materiais" | "email" | "suap";
 
 export function textoDoAviso(t: TFunction, aviso: Aviso, agora: Date = new Date()): string {
   switch (aviso.motivo) {
@@ -36,6 +36,7 @@ const DESTINO_NOVIDADE: Record<Novidade["tipo"], Destino> = {
   atividade_moodle: "agenda",
   arquivo_moodle: "materiais",
   material_suap: "materiais",
+  atividade_complementar: "suap",
   email: "email",
 };
 
@@ -67,6 +68,8 @@ export function textoDaNovidade(t: TFunction, n: Novidade): string {
       return t("novidades.tipos.arquivo_moodle", { titulo: n.titulo });
     case "material_suap":
       return t("novidades.tipos.material_suap", { titulo: n.titulo });
+    case "atividade_complementar":
+      return t(d === "indeferida" ? "novidades.tipos.atividade_indeferida" : "novidades.tipos.atividade_deferida", { titulo: n.titulo });
     case "email":
       return t("novidades.tipos.email", { titulo: n.titulo, de: d ?? "" });
   }
