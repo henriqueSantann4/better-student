@@ -244,41 +244,24 @@ export interface MaterialBaixado {
 }
 
 /**
- * Baixa Materiais de Aula pela janela do SUAP (escondida, com o login do
- * aluno) direto para a pasta da disciplina. `itens` traz o caminho do SUAP e o
- * nome (sem extensão) com que o arquivo fica na pasta. Termina com `null` ou
- * com o motivo de ter parado ("login" = o SUAP pediu para entrar).
+ * Baixa Materiais de Aula direto para a pasta da disciplina. Quem baixa é o
+ * núcleo, com a sessão do SUAP que já está no app (o aluno entrou pela janela
+ * do SUAP). `itens` traz o caminho do SUAP e o nome (sem extensão) com que o
+ * arquivo fica na pasta. Termina com `null`, ou com "login" se o SUAP pediu
+ * para entrar de novo.
  */
-export function baixarMateriaisSuap(
+export async function baixarMateriaisSuap(
   servidor: string,
   raiz: string,
   pasta: string,
   itens: { caminho: string; nome: string }[],
   aoMaterial: (resultado: MaterialBaixado) => void,
 ): Promise<string | null> {
-  return new Promise((resolver, rejeitar) => {
-    const paradas: UnlistenFn[] = [];
-    let terminou = false;
-    const terminar = (fazer: () => void) => {
-      if (terminou) return;
-      terminou = true;
-      window.clearTimeout(relogio);
-      paradas.forEach((p) => p());
-      fazer();
-    };
-    const relogio = window.setTimeout(() => {
-      void invoke("suap_baixar_cancelar").catch(() => undefined);
-      terminar(() => rejeitar(new Error("o SUAP demorou demais para responder")));
-    }, 60_000 + itens.length * 60_000);
-    void (async () => {
-      try {
-        paradas.push(await listen<MaterialBaixado>("suap:material", (e) => aoMaterial(e.payload)));
-        paradas.push(await listen<string | null>("suap:materiais_fim", (e) => terminar(() => resolver(e.payload))));
-        await invoke("suap_baixar_materiais", { servidor, raiz, pasta, itens });
-      } catch (erro) {
-        terminar(() => rejeitar(erro));
-      }
-    })();
-  });
+  const parar = await listen<MaterialBaixado>("suap:material", (e) => aoMaterial(e.payload));
+  try {
+    return await invoke<string | null>("suap_baixar_materiais", { servidor, raiz, pasta, itens });
+  } finally {
+    parar();
+  }
 }
 

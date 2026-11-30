@@ -358,7 +358,6 @@ pub fn run() {
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_updater::Builder::new().build())
         .plugin(tauri_plugin_process::init())
-        .manage(materiais_suap::DownloadsSuap::default())
         .invoke_handler(tauri::generate_handler![
             versao_nucleo,
             abrir_suap,
@@ -368,10 +367,6 @@ pub fn run() {
             entregar_envio_suap,
             suap_formulario_enviar,
             materiais_suap::suap_baixar_materiais,
-            materiais_suap::entregar_material_suap,
-            materiais_suap::suap_material_falhou,
-            materiais_suap::suap_baixar_fim,
-            materiais_suap::suap_baixar_cancelar,
             fechar_suap_escondido,
             email::email_conectar,
             email::email_conectado,

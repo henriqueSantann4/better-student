@@ -1,46 +1,38 @@
 //! Download dos "Materiais de Aula" das Turmas Virtuais do SUAP.
 //!
-//! O link de cada material só abre com o login do aluno, então quem baixa é
-//! a janela do SUAP (escondida), que já tem a sessão. Ela entrega os bytes
-//! ao Rust, que grava na pasta da disciplina.
+//! O link de cada material só abre com o login do aluno. Quem baixa é o
+//! próprio núcleo, como no Moodle: ele lê o cookie de sessão do SUAP que já
+//! está na webview do app (o aluno entrou pela janela do SUAP) e faz o pedido
+//! com ele. A página do SUAP não participa: nada vindo do site decide onde ou
+//! com que nome gravar.
 //!
-//! Cuidados, porque a janela do SUAP é um site de fora:
-//! - só há gravação enquanto existe um download PEDIDO PELO APP (`Pedido`);
-//! - a pasta e o nome de cada arquivo vêm do pedido do app, nunca da página;
-//!   da página só vem a extensão (validada) e os bytes;
-//! - só caminhos de material do SUAP são aceitos no pedido;
+//! Cuidados:
+//! - só caminhos de material do SUAP (`/edu/registrar_acesso_aluno_material_aula/<diário>/<id>/`);
+//! - o cookie só vai para o próprio SUAP; redirecionou para outro site = é um
+//!   link (Drive, YouTube...): o app oferece abrir no navegador;
+//! - a pasta e o nome vêm do app; do SUAP só a extensão (validada);
 //! - nada é sobrescrito: se o nome já existe, vira "nome (2).pdf".
 
-use base64::Engine;
 use std::fs;
-use std::path::PathBuf;
-use std::sync::Mutex;
-use tauri::{AppHandle, Emitter, Manager, State, WebviewUrl, WebviewWindow, WebviewWindowBuilder};
+use std::io::{Read, Write};
+use std::sync::Arc;
+use std::time::Duration;
+use tauri::{AppHandle, Emitter, Manager, Url};
 
 use crate::materiais::{nome_livre, nome_valido, pasta_dentro, raiz_valida};
-use crate::{JANELA_SUAP, SCRIPT_SUAP};
 
-/// Até quantos materiais por pedido e o tamanho máximo de cada um.
+/// Até quantos materiais por pedido, o tamanho máximo de cada um e quantos redirecionamentos seguir.
 const MAXIMO_ITENS: usize = 60;
-const TAMANHO_MAXIMO: usize = 100 * 1024 * 1024;
+const TAMANHO_MAXIMO: u64 = 500 * 1024 * 1024;
+const MAXIMO_REDIRECIONAMENTOS: usize = 5;
 
-#[derive(Clone, serde::Deserialize, serde::Serialize)]
+#[derive(Clone, serde::Deserialize)]
 pub struct ItemMaterial {
     /// Caminho do material no SUAP: /edu/registrar_acesso_aluno_material_aula/<diário>/<id>/
     caminho: String,
     /// Nome do arquivo SEM extensão (vem do app, já limpo).
     nome: String,
 }
-
-/// O download em andamento (no máximo um por vez).
-struct Pedido {
-    pasta: PathBuf,
-    itens: Vec<ItemMaterial>,
-    entregues: Vec<bool>,
-}
-
-#[derive(Default)]
-pub struct DownloadsSuap(Mutex<Option<Pedido>>);
 
 fn caminho_de_material(caminho: &str) -> bool {
     let partes: Vec<&str> = caminho.trim_matches('/').split('/').collect();
@@ -50,17 +42,26 @@ fn caminho_de_material(caminho: &str) -> bool {
         && partes[2..].iter().all(|p| !p.is_empty() && p.len() <= 12 && p.chars().all(|c| c.is_ascii_digit()))
 }
 
-/// Pedido do APP: baixa estes materiais para a pasta da disciplina. Abre a
-/// janela do SUAP escondida, que baixa um por um e chama `entregar_material_suap`.
+/// O que aconteceu com um material.
+enum Resultado {
+    Gravado(String),
+    /// Não é arquivo: "externo" (outro site) ou "pagina" (página do SUAP).
+    NaoArquivo(&'static str),
+    /// O SUAP pediu login: a sessão do app expirou.
+    PrecisaEntrar,
+}
+
+/// Baixa os materiais para a pasta da disciplina, um por um. Avisa cada
+/// resultado pelo evento `suap:material` (para a barra de progresso) e
+/// devolve `None` no fim, ou `Some("login")` se o SUAP pediu para entrar.
 #[tauri::command]
 pub async fn suap_baixar_materiais(
     app: AppHandle,
-    estado: State<'_, DownloadsSuap>,
     servidor: String,
     raiz: String,
     pasta: String,
     itens: Vec<ItemMaterial>,
-) -> Result<(), String> {
+) -> Result<Option<String>, String> {
     if itens.is_empty() || itens.len() > MAXIMO_ITENS {
         return Err("lista de materiais inválida".into());
     }
@@ -70,115 +71,148 @@ pub async fn suap_baixar_materiais(
         }
         nome_valido(&item.nome)?;
     }
-    let url: tauri::Url = servidor.parse().map_err(|_| "endereço do SUAP inválido".to_string())?;
-    let host = url.host_str().unwrap_or_default();
-    if url.scheme() != "https" || !host.starts_with("suap.") || !host.ends_with(".edu.br") {
+    let base: Url = servidor.parse().map_err(|_| "endereço do SUAP inválido".to_string())?;
+    let host = base.host_str().unwrap_or_default().to_string();
+    if base.scheme() != "https" || !host.starts_with("suap.") || !host.ends_with(".edu.br") {
         return Err("o endereço precisa ser https://suap.<instituto>.edu.br".into());
-    }
-    if app.get_webview_window(JANELA_SUAP).is_some() {
-        return Err("o SUAP está ocupado (atualizando ou com outra janela aberta); tente de novo em instantes".into());
     }
     let destino = pasta_dentro(&raiz_valida(&raiz)?, &pasta)?;
 
-    // Só os caminhos vão para a página (os nomes ficam aqui).
-    let caminhos: Vec<&str> = itens.iter().map(|i| i.caminho.as_str()).collect();
-    let modo = format!(
-        "window.__BETTER_STUDENT_SILENCIOSO__ = true; window.__BETTER_STUDENT_BAIXAR__ = {};",
-        serde_json::to_string(&caminhos).map_err(|e| e.to_string())?
-    );
-    let quantidade = itens.len();
-    *estado.0.lock().map_err(|e| e.to_string())? = Some(Pedido { pasta: destino, itens, entregues: vec![false; quantidade] });
-
-    let resultado = WebviewWindowBuilder::new(&app, JANELA_SUAP, WebviewUrl::External(url))
-        .title("SUAP · Better Student")
-        .visible(false)
-        .initialization_script(&modo)
-        .initialization_script(SCRIPT_SUAP)
-        .build();
-    if let Err(erro) = resultado {
-        *estado.0.lock().map_err(|e| e.to_string())? = None;
-        return Err(erro.to_string());
+    // O cookie de sessão do SUAP fica na webview (o aluno entrou pela janela do SUAP do app).
+    // Lido aqui, num comando assíncrono: no Windows, ler cookies na thread principal trava.
+    let janela = app.get_webview_window("main").ok_or("janela principal não encontrada")?;
+    let cookies = janela.cookies_for_url(base.clone()).map_err(|e| e.to_string())?;
+    if cookies.is_empty() {
+        return Ok(Some("login".into()));
     }
-    Ok(())
+    let cookie = cookies.iter().map(|c| format!("{}={}", c.name(), c.value())).collect::<Vec<_>>().join("; ");
+
+    tauri::async_runtime::spawn_blocking(move || {
+        let tls = native_tls::TlsConnector::new().map_err(|e| e.to_string())?;
+        let agente = ureq::AgentBuilder::new()
+            .tls_connector(Arc::new(tls))
+            .redirects(0) // seguidos à mão, para o cookie nunca sair do SUAP
+            .timeout_connect(Duration::from_secs(15))
+            .timeout_read(Duration::from_secs(60))
+            .build();
+        for (indice, item) in itens.iter().enumerate() {
+            let endereco = base.join(&item.caminho).map_err(|e| e.to_string())?;
+            let evento = match baixar_um(&agente, &endereco, &host, &cookie, &destino, &item.nome) {
+                Ok(Resultado::Gravado(arquivo)) => serde_json::json!({ "indice": indice, "ok": true, "arquivo": arquivo }),
+                Ok(Resultado::NaoArquivo(motivo)) => serde_json::json!({ "indice": indice, "ok": false, "erro": motivo }),
+                Ok(Resultado::PrecisaEntrar) => return Ok(Some("login".to_string())),
+                Err(erro) => serde_json::json!({ "indice": indice, "ok": false, "erro": erro }),
+            };
+            let _ = app.emit_to("main", "suap:material", evento);
+        }
+        Ok(None)
+    })
+    .await
+    .map_err(|e| e.to_string())?
 }
 
-/// Da janela do SUAP: os bytes do material `indice` (em base64) e a extensão.
-#[tauri::command]
-pub fn entregar_material_suap(
-    app: AppHandle,
-    janela: WebviewWindow,
-    estado: State<'_, DownloadsSuap>,
-    indice: usize,
-    extensao: String,
-    base64: String,
-) -> Result<(), String> {
-    if janela.label() != JANELA_SUAP {
-        return Err("comando exclusivo da janela do SUAP".into());
+fn baixar_um(
+    agente: &ureq::Agent,
+    inicio: &Url,
+    host: &str,
+    cookie: &str,
+    pasta: &std::path::Path,
+    nome: &str,
+) -> Result<Resultado, String> {
+    let mut endereco = inicio.clone();
+    let mut resposta = None;
+    for _ in 0..=MAXIMO_REDIRECIONAMENTOS {
+        let r = agente
+            .get(endereco.as_str())
+            .set("Cookie", cookie)
+            .call()
+            .map_err(|e| match e {
+                ureq::Error::Status(codigo, _) => format!("o SUAP respondeu HTTP {codigo}"),
+                ureq::Error::Transport(t) => format!("falha de conexão com o SUAP: {}", t.kind()),
+            })?;
+        if (300..400).contains(&r.status()) {
+            let destino = r.header("location").ok_or("o SUAP redirecionou sem endereço")?;
+            endereco = endereco.join(destino).map_err(|e| e.to_string())?;
+            // Outro site (Drive, YouTube...): é um link; o cookie do SUAP não vai para lá.
+            if endereco.host_str() != Some(host) {
+                return Ok(Resultado::NaoArquivo("externo"));
+            }
+            continue;
+        }
+        resposta = Some(r);
+        break;
     }
-    let mut guarda = estado.0.lock().map_err(|e| e.to_string())?;
-    let pedido = guarda.as_mut().ok_or("nenhum download pedido")?;
-    if indice >= pedido.itens.len() || pedido.entregues[indice] {
-        return Err("material fora do pedido".into());
+    let resposta = resposta.ok_or("redirecionamentos demais")?;
+
+    let tipo = resposta.content_type().to_ascii_lowercase();
+    if tipo == "text/html" {
+        let caminho = endereco.path();
+        if caminho.contains("/accounts/login") || caminho.contains("/login") {
+            return Ok(Resultado::PrecisaEntrar);
+        }
+        return Ok(Resultado::NaoArquivo("pagina"));
     }
-    let extensao = extensao.to_ascii_lowercase();
-    if extensao.is_empty() || extensao.len() > 8 || !extensao.chars().all(|c| c.is_ascii_alphanumeric()) {
-        return Err("tipo de arquivo inválido".into());
-    }
-    if base64.len() > TAMANHO_MAXIMO / 3 * 4 + 8 {
-        return Err("arquivo grande demais".into());
-    }
-    let bytes = base64::engine::general_purpose::STANDARD.decode(base64.as_bytes()).map_err(|_| "arquivo corrompido".to_string())?;
-    let nome = format!("{}.{extensao}", pedido.itens[indice].nome);
-    let caminho = nome_livre(&pedido.pasta, nome_valido(&nome)?);
+
+    let extensao = extensao_de(resposta.header("content-disposition"), endereco.path(), &tipo);
+    let caminho = nome_livre(pasta, nome_valido(&format!("{nome}.{extensao}"))?);
     // Grava num temporário e renomeia: arquivo pela metade nunca fica com o nome final.
     let temporario = caminho.with_extension(format!("{extensao}.baixando"));
-    fs::write(&temporario, &bytes).map_err(|e| format!("não consegui gravar: {e}"))?;
-    fs::rename(&temporario, &caminho).map_err(|e| format!("não consegui gravar: {e}"))?;
-    pedido.entregues[indice] = true;
-    let arquivo = caminho.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
-    let _ = app.emit_to("main", "suap:material", serde_json::json!({ "indice": indice, "ok": true, "arquivo": arquivo }));
-    Ok(())
-}
-
-/// Da janela do SUAP: o material `indice` não deu para baixar (ex.: é um link
-/// para outro site). O app oferece abrir no navegador.
-#[tauri::command]
-pub fn suap_material_falhou(app: AppHandle, janela: WebviewWindow, indice: usize, motivo: String) -> Result<(), String> {
-    if janela.label() != JANELA_SUAP {
-        return Err("comando exclusivo da janela do SUAP".into());
+    let mut saida = fs::File::create(&temporario).map_err(|e| format!("não consegui gravar: {e}"))?;
+    let mut leitor = resposta.into_reader().take(TAMANHO_MAXIMO + 1);
+    let copiados = std::io::copy(&mut leitor, &mut saida).map_err(|e| {
+        let _ = fs::remove_file(&temporario);
+        format!("download interrompido: {e}")
+    })?;
+    saida.flush().map_err(|e| e.to_string())?;
+    drop(saida);
+    if copiados > TAMANHO_MAXIMO {
+        let _ = fs::remove_file(&temporario);
+        return Err("arquivo grande demais (mais de 500 MB)".into());
     }
-    let motivo: String = motivo.chars().take(200).collect();
-    app.emit_to("main", "suap:material", serde_json::json!({ "indice": indice, "ok": false, "erro": motivo }))
-        .map_err(|e| e.to_string())
+    fs::rename(&temporario, &caminho).map_err(|e| {
+        let _ = fs::remove_file(&temporario);
+        format!("não consegui gravar: {e}")
+    })?;
+    Ok(Resultado::Gravado(caminho.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default()))
 }
 
-/// Da janela do SUAP: terminou (ou o SUAP pediu login). Encerra o pedido e fecha a janela.
-#[tauri::command]
-pub fn suap_baixar_fim(app: AppHandle, janela: WebviewWindow, estado: State<'_, DownloadsSuap>, motivo: Option<String>) -> Result<(), String> {
-    if janela.label() != JANELA_SUAP {
-        return Err("comando exclusivo da janela do SUAP".into());
-    }
-    *estado.0.lock().map_err(|e| e.to_string())? = None;
-    let motivo: Option<String> = motivo.map(|m| m.chars().take(200).collect());
-    let _ = app.emit_to("main", "suap:materiais_fim", motivo);
-    janela.destroy().map_err(|e| e.to_string())
-}
-
-/// Do APP: desiste (ex.: demorou demais). Encerra o pedido e fecha a janela escondida.
-#[tauri::command]
-pub fn suap_baixar_cancelar(app: AppHandle, estado: State<'_, DownloadsSuap>) -> Result<(), String> {
-    *estado.0.lock().map_err(|e| e.to_string())? = None;
-    if let Some(janela) = app.get_webview_window(JANELA_SUAP) {
-        if !janela.is_visible().unwrap_or(true) {
-            let _ = janela.destroy();
+/// Extensão do arquivo: do nome que o SUAP manda, do endereço final ou do tipo.
+fn extensao_de(disposicao: Option<&str>, caminho: &str, tipo: &str) -> String {
+    let valida = |e: &str| !e.is_empty() && e.len() <= 8 && e.chars().all(|c| c.is_ascii_alphanumeric());
+    let do_nome = |nome: &str| nome.rsplit_once('.').map(|(_, e)| e.trim_matches(|c| c == '"' || c == '\'' || c == ' ').to_ascii_lowercase());
+    if let Some(d) = disposicao {
+        if let Some(pos) = d.to_ascii_lowercase().find("filename") {
+            let resto = &d[pos..];
+            let nome = resto.split(';').next().unwrap_or("").rsplit(['=', '\'']).next().unwrap_or("");
+            if let Some(e) = do_nome(nome).filter(|e| valida(e)) {
+                return e;
+            }
         }
     }
-    Ok(())
+    if let Some(e) = caminho.rsplit('/').next().and_then(do_nome).filter(|e| valida(e)) {
+        return e;
+    }
+    match tipo {
+        "application/pdf" => "pdf",
+        "image/png" => "png",
+        "image/jpeg" => "jpg",
+        "image/gif" => "gif",
+        "application/zip" => "zip",
+        "text/plain" => "txt",
+        "application/msword" => "doc",
+        "application/vnd.ms-powerpoint" => "ppt",
+        "application/vnd.ms-excel" => "xls",
+        "application/vnd.openxmlformats-officedocument.wordprocessingml.document" => "docx",
+        "application/vnd.openxmlformats-officedocument.presentationml.presentation" => "pptx",
+        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" => "xlsx",
+        _ => "bin",
+    }
+    .to_string()
 }
 
 #[cfg(test)]
 mod testes {
-    use super::caminho_de_material;
+    use super::{caminho_de_material, extensao_de};
 
     #[test]
     fn so_aceita_caminho_de_material_do_suap() {
@@ -186,5 +220,14 @@ mod testes {
         assert!(!caminho_de_material("/edu/aluno/123/"));
         assert!(!caminho_de_material("/edu/registrar_acesso_aluno_material_aula/1/../2/"));
         assert!(!caminho_de_material("//outro.site/edu/registrar_acesso_aluno_material_aula/1/2/"));
+    }
+
+    #[test]
+    fn acha_a_extensao() {
+        assert_eq!(extensao_de(Some("attachment; filename=\"Aula 1.PDF\""), "/x", "application/octet-stream"), "pdf");
+        assert_eq!(extensao_de(Some("inline; filename*=UTF-8''aula%20dois.pptx"), "/x", ""), "pptx");
+        assert_eq!(extensao_de(None, "/media/edu/material/aula.docx", ""), "docx");
+        assert_eq!(extensao_de(None, "/edu/registrar/1/2/", "application/pdf"), "pdf");
+        assert_eq!(extensao_de(None, "/x", "application/x-estranho"), "bin");
     }
 }
