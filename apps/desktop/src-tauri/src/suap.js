@@ -76,12 +76,11 @@
       };
       var horarios = COMPLETO ? await buscarHorarios(matricula).catch(nada) : null;
       var calendario = COMPLETO ? await buscarCalendario(periodoDoBoletim(html)).catch(nada) : null;
-      if (COMPLETO) aviso("buscando os critérios de avaliação das disciplinas…");
-      var turmas = COMPLETO
-        ? await buscarCriterios(html).catch(function () {
-            return [];
-          })
-        : [];
+      // O professor pode escrever ou mudar os critérios a qualquer hora: vêm em toda busca.
+      aviso("buscando os critérios de avaliação das disciplinas…");
+      var turmas = await buscarCriterios(html).catch(function () {
+        return [];
+      });
       // As faltas de cada dia mudam toda semana: vêm em toda busca.
       aviso("buscando as aulas e faltas de cada dia…");
       var aulas = await buscarAulas(html).catch(function () {
@@ -161,17 +160,20 @@
    * Da Turma Virtual de cada disciplina (link no boletim), só a seção
    * "Instrumentos e Critérios de Avaliação da Aprendizagem" do plano de
    * ensino. O resto da página (lista de colegas etc.) não sai daqui.
-   * Página aberta sem a seção = o professor não preencheu: vai vazia.
+   * Página da Turma Virtual sem a seção = o professor não preencheu: vai
+   * vazia. Página que não é a Turma Virtual (login, erro) não manda nada,
+   * para não apagar o texto que o app já tinha.
    */
   async function buscarCriterios(htmlBoletim) {
     return emParalelo(diariosDoBoletim(htmlBoletim), async function (diario) {
       var resposta = await fetch("/edu/sala_virtual/" + diario + "/?tab=dados_gerais", { credentials: "same-origin" });
       if (!resposta.ok) return null;
       var doc = new DOMParser().parseFromString(await resposta.text(), "text/html");
+      if (!doc.querySelector('[data-tab="dados_gerais"]')) return null;
       var secao = "";
-      doc.querySelectorAll("h3").forEach(function (h) {
+      doc.querySelectorAll("h2, h3, h4, summary, legend").forEach(function (h) {
         if (!secao && /Instrumentos\s+e\s+Crit/i.test(h.textContent || "")) {
-          secao = (h.closest(".box") || h.parentElement).outerHTML;
+          secao = (h.closest(".box, details") || h.parentElement).outerHTML;
         }
       });
       return { diario: diario, html: secao };

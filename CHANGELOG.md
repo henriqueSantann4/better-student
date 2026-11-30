@@ -7,6 +7,11 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), e
 ### Mudou
 
 - **Configurações em abas:** no topo da tela, ao lado do título, as abas **Faculdade** (faculdade, campus e frequência mínima), **Contas** (SUAP, Moodle e e-mail), **Notificações** (notificações do Windows e lembretes de prazos), **Materiais** (a pasta) e **Geral** (iniciar com o Windows e aparência). O app lembra a última aba aberta enquanto estiver aberto.
+- **Notas mais compactas:** os cartões das disciplinas ficam em colunas, cada um só com a altura do que mostra. Disciplina com pouca informação (ex.: Projeto de Extensão) não ocupa mais a tela toda, e a próxima sobe para o espaço livre.
+
+### Corrigido
+
+- **Como a nota é calculada:** os critérios de avaliação da Turma Virtual eram buscados só uma vez. Se o professor escrevesse ou mudasse o texto depois, o app continuava com o antigo (ou dizendo que ele não preencheu). Agora vêm em toda atualização do SUAP; o texto que você editou no app continua valendo.
 
 ## [1.2.0] (30/11/2026)
 

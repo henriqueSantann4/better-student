@@ -79,9 +79,9 @@ describe("critérios de avaliação e busca completa", () => {
   it("busca completa só enquanto falta algo que quase não muda", () => {
     const com = (suap: string | null) => ({ suap: { diario: "1" }, criterios: { suap, editados: null } }) as Disciplina;
     assert.equal(precisaBuscaCompleta([], true, true), true);
-    assert.equal(precisaBuscaCompleta([com(null)], true, true), true);
     assert.equal(precisaBuscaCompleta([com("")], false, true), true);
-    // Professor que não preencheu ("") não força buscar de novo toda vez.
-    assert.equal(precisaBuscaCompleta([com(""), com("texto")], true, true), false);
+    assert.equal(precisaBuscaCompleta([com("")], true, false), true);
+    // Os critérios vêm em toda busca: não forçam a busca completa.
+    assert.equal(precisaBuscaCompleta([com(null), com("texto")], true, true), false);
   });
 });

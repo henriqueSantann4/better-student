@@ -2363,3 +2363,18 @@ textarea {
   border-color: var(--destaque);
   background: color-mix(in srgb, var(--destaque) 15%, transparent);
 }
+
+/* Notas: colunas em mural. Cada cartão tem só a altura do que mostra, e o
+   próximo sobe para o espaço livre (em grade, a linha inteira esticava até
+   o cartão mais alto). */
+.notas-grade {
+  display: block;
+  columns: 300px;
+  column-gap: 12px;
+}
+
+.notas-grade > .resumo {
+  break-inside: avoid;
+  margin-bottom: 12px;
+  gap: 4px;
+}

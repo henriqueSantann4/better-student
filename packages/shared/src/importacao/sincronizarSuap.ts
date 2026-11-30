@@ -163,9 +163,9 @@ export async function sincronizarSuap(
 
 /**
  * Se a próxima busca no SUAP precisa ser COMPLETA: falta algo que só a busca
- * completa traz (horários, calendário acadêmico ou os critérios de avaliação
- * de alguma disciplina). Depois de trazido, isso quase não muda, então as
- * buscas seguintes pegam só o que muda (boletim e notas).
+ * completa traz (horários ou calendário acadêmico). Depois de trazido, isso
+ * quase não muda, então as buscas seguintes pegam só o que muda (boletim,
+ * notas, faltas, materiais e critérios de avaliação).
  */
 export function precisaBuscaCompleta(
   disciplinas: readonly Disciplina[],
@@ -174,7 +174,7 @@ export function precisaBuscaCompleta(
 ): boolean {
   const doSuap = disciplinas.filter((d) => d.suap?.diario);
   if (doSuap.length === 0) return true;
-  return !temHorarios || !temCalendario || doSuap.some((d) => d.criterios.suap === null);
+  return !temHorarios || !temCalendario;
 }
 
 /**
