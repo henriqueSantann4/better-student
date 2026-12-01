@@ -145,6 +145,17 @@ body {
   margin: 0;
 }
 
+/* Nota do Moodle de uma avaliação ainda sem nota no SUAP: destacada, para não passar por oficial. */
+.nota-moodle,
+.nota-moodle-etiqueta {
+  color: var(--destaque);
+}
+
+.nota-moodle-escolha {
+  margin-left: 8px;
+  max-width: 220px;
+}
+
 /* I.R.A. no topo da tela de Notas. */
 .ira-resumo {
   display: flex;

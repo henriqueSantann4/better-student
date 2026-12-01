@@ -480,7 +480,17 @@
       "de": "de {{maxima}}",
       "nenhumaComNota": "Nenhuma atividade corrigida ainda.",
       "semNota_one": "{{count}} atividade ainda sem nota.",
-      "semNota_other": "{{count}} atividades ainda sem nota."
+      "semNota_other": "{{count}} atividades ainda sem nota.",
+      "doMoodle": "do Moodle, ainda não está no SUAP.",
+      "naoEEsta": "Não é esta",
+      "desfazer": "Desfazer",
+      "podeSer": "Pode ser \"{{nome}}\", do Moodle:",
+      "eEsta": "É esta",
+      "naoE": "Não é",
+      "qualAvaliacao": "Qual avaliação do SUAP é \"{{nome}}\"",
+      "appAcha": "O app acha que é a {{sigla}}",
+      "appNaoSabe": "Sem avaliação (o app acha)",
+      "nenhuma": "Não é avaliação do SUAP"
     },
     "criterios": {
       "ver": "Como a nota é calculada",
@@ -504,6 +514,8 @@
       "semSuap": "Sem dados do SUAP",
       "parcial_one": "{{count}} nota lançada",
       "parcial_other": "{{count}} notas lançadas",
+      "doMoodle_one": "{{count}} do Moodle",
+      "doMoodle_other": "{{count}} do Moodle",
       "avaliacoes": "Avaliações lançadas no SUAP"
     }
   },

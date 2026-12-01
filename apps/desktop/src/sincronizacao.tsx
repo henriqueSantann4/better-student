@@ -12,7 +12,9 @@ import { isTauri } from "@tauri-apps/api/core";
 import {
   calendario as repoCalendario,
   casarDisciplinaMoodle,
+  casarNotasMoodle,
   configuracao,
+  lerEscolhasMoodle,
   horarios as repoHorarios,
   precisaBuscaCompleta,
   ErroBoletim,
@@ -30,6 +32,7 @@ import {
   lerRendimentoSuap,
   lerAtividadesComplementares,
   type Banco,
+  type Disciplina,
   type NovaNovidade,
 } from "@better-student/shared";
 import { useApp } from "./contexto";
@@ -205,12 +208,13 @@ export function ProvedorSincronizacao({ children }: { children: ReactNode }) {
       await gravarCacheMoodle(banco, cache);
 
       // Na primeira busca, tudo seria "novo": só vira novidade a partir da segunda.
+      const avaliacao = await avaliacaoDaNota(banco, cache, lista, disciplinaDaSala);
       if (anterior) {
         const lista: NovaNovidade[] = [
           ...atividades
             .filter((a) => !antes.has(String(a.id)))
             .map((a): NovaNovidade => ({ tipo: "atividade_moodle", titulo: a.nome, detalhe: a.prazo, disciplinaId: disciplinaDaSala(a.disciplinaId) })),
-          ...novidadesDoCache(anterior, cache, disciplinaDaSala),
+          ...novidadesDoCache(anterior, cache, disciplinaDaSala, avaliacao),
         ];
         await novidades.registrar(banco, lista);
         void avisarNovidades(banco, lista);
@@ -347,10 +351,33 @@ function novidadesDoSuap(r: Awaited<ReturnType<typeof sincronizarSuap>>): NovaNo
 }
 
 /** Arquivos postados e notas lançadas no Moodle desde a busca anterior. */
+/**
+ * Para o aviso de nota nova do Moodle: de qual avaliação do SUAP ela é
+ * ("P2 (Segunda avaliação)"), quando o app tem certeza (ou o aluno escolheu).
+ */
+async function avaliacaoDaNota(
+  banco: Banco,
+  cache: CacheMoodle,
+  disciplinas: readonly Disciplina[],
+  disciplinaDaSala: (salaId: number) => string | null,
+): Promise<(salaId: number, notaId: number) => string | null> {
+  const escolhas = await lerEscolhasMoodle(banco).catch((): Awaited<ReturnType<typeof lerEscolhasMoodle>> => ({}));
+  return (salaId, notaId) => {
+    const id = disciplinaDaSala(salaId);
+    const d = disciplinas.find((x) => x.id === id);
+    if (!d) return null;
+    const c = casarNotasMoodle(d.suap?.detalhe, cache.notas[salaId] ?? [], escolhas[d.id]).find(
+      (x) => x.moodleId === notaId && x.confianca !== "media",
+    );
+    return c ? `${c.sigla}${c.descricao ? ` (${c.descricao})` : ""}` : null;
+  };
+}
+
 function novidadesDoCache(
   anterior: CacheMoodle,
   atual: CacheMoodle,
   disciplinaDaSala: (salaId: number) => string | null,
+  avaliacao: (salaId: number, notaId: number) => string | null = () => null,
 ): NovaNovidade[] {
   const lista: NovaNovidade[] = [];
   for (const sala of atual.salas) {
@@ -368,7 +395,8 @@ function novidadesDoCache(
       const antes = new Map(notasAntes.map((n) => [n.id, n.nota]));
       for (const n of atual.notas[sala.id] ?? []) {
         if (n.nota !== null && antes.get(n.id) !== n.nota) {
-          lista.push({ tipo: "nota", titulo: n.nome, detalhe: n.maxima !== null ? `${n.nota}/${n.maxima}` : String(n.nota), disciplinaId });
+          const sigla = avaliacao(sala.id, n.id);
+          lista.push({ tipo: "nota", titulo: sigla ? `${sigla}: ${n.nome}` : n.nome, detalhe: n.maxima !== null ? `${n.nota}/${n.maxima}` : String(n.nota), disciplinaId });
         }
       }
     }

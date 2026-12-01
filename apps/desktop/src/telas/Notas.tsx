@@ -1,8 +1,12 @@
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
+  avaliacoesDoDetalhe,
   casarDisciplinaMoodle,
+  casarNotasMoodle,
   disciplinas as repoDisciplinas,
+  escolherNotaMoodle,
+  lerEscolhasMoodle,
   explicarEtapa,
   gravarAjustesIra,
   iraDoPeriodo,
@@ -11,6 +15,8 @@ import {
   lerAjustesIra,
   lerRendimentoGuardado,
   type AjustesIra,
+  type EscolhasMoodle,
+  type NotaCasada,
   tarefas as repoTarefas,
   textosRecuperacao,
   type DetalheNotasSuap,
@@ -79,6 +85,7 @@ export function Notas({ aoIrAgenda }: { aoIrAgenda: () => void }) {
   const { banco, semestre, disciplinas, instituicao, historico } = useSemestre();
   const [importando, setImportando] = useState(false);
   const [rendimento, setRendimento] = useState<RendimentoSuap | null>(null);
+  const [escolhas, setEscolhas] = useState<Record<string, EscolhasMoodle>>({});
   const [tarefas, setTarefas] = useState<Tarefa[]>([]);
   const [detalhando, setDetalhando] = useState<string | null>(null);
   const moodle = useNotasMoodle();
@@ -89,6 +96,21 @@ export function Notas({ aoIrAgenda }: { aoIrAgenda: () => void }) {
   useEffect(() => {
     lerRendimentoGuardado(banco).then(setRendimento).catch(() => setRendimento(null));
   }, [banco, versao]);
+
+  // Notas do Moodle que o aluno ligou (ou recusou) a avaliações do SUAP.
+  useEffect(() => {
+    lerEscolhasMoodle(banco).then(setEscolhas).catch(() => setEscolhas({}));
+  }, [banco]);
+
+  /**
+   * Notas do Moodle de avaliações ainda sem nota no SUAP (ver
+   * `moodle/avaliacoes.ts`). Semestre anterior: o Moodle guardado é do atual.
+   */
+  const casadasDe = (d: Disciplina): NotaCasada[] =>
+    historico ? [] : casarNotasMoodle(d.suap?.detalhe, moodle.porDisciplina.get(d.id) ?? [], escolhas[d.id]);
+  const escolher = (disciplinaId: string, moodleId: number, chave: string | null | undefined) => {
+    void escolherNotaMoodle(banco, disciplinaId, moodleId, chave).then(setEscolhas).catch(() => undefined);
+  };
 
   // Provas e trabalhos (inclusive os que vêm do SUAP) mudam a cada atualização.
   useEffect(() => {
@@ -175,6 +197,7 @@ export function Notas({ aoIrAgenda }: { aoIrAgenda: () => void }) {
                       etapas={etapas}
                       temRecuperacao={temRecuperacao}
                       proxima={historico ? undefined : (pendentesDe(d.id)[0] ?? null)}
+                      casadas={casadasDe(d)}
                       agora={agora}
                       aoDetalhar={() => setDetalhando(d.id)}
                     />
@@ -191,6 +214,9 @@ export function Notas({ aoIrAgenda }: { aoIrAgenda: () => void }) {
           pendentes={historico ? null : pendentesDe(aberta.id)}
           agora={agora}
           notasMoodle={historico ? [] : (moodle.porDisciplina.get(aberta.id) ?? [])}
+          casadas={casadasDe(aberta)}
+          escolhas={escolhas[aberta.id] ?? {}}
+          aoEscolher={(moodleId, chave) => escolher(aberta.id, moodleId, chave)}
           aoIrAgenda={() => {
             setDetalhando(null);
             aoIrAgenda();
@@ -208,6 +234,7 @@ function LinhaBoletim({
   etapas,
   temRecuperacao,
   proxima,
+  casadas,
   agora,
   aoDetalhar,
 }: {
@@ -216,6 +243,8 @@ function LinhaBoletim({
   temRecuperacao: boolean;
   /** `undefined` = sem a coluna (semestre anterior). */
   proxima?: Tarefa | null;
+  /** Notas do Moodle de avaliações ainda sem nota no SUAP. */
+  casadas: NotaCasada[];
   agora: Date;
   aoDetalhar: () => void;
 }) {
@@ -234,12 +263,22 @@ function LinhaBoletim({
         // Etapa sem nota fechada, mas com avaliações já corrigidas no "Detalhar".
         const lancadas =
           suap?.detalhe?.etapas.find((e) => e.numero === numero)?.avaliacoes.filter((a) => a.nota !== null).length ?? 0;
+        // Do Moodle, só as que o app tem certeza (ou o aluno confirmou); sugestão fica no Detalhes.
+        const doMoodle = casadas.filter((c) => c.chave.startsWith(`${numero}:`) && c.confianca !== "media").length;
         return (
           <td key={i} className="numero">
             {nota !== null ? (
               formatarNota(nota)
-            ) : lancadas > 0 ? (
-              <span className="pequeno suave">{t("notas.boletim.parcial", { count: lancadas })}</span>
+            ) : lancadas > 0 || doMoodle > 0 ? (
+              <span className="pequeno suave">
+                {lancadas > 0 && t("notas.boletim.parcial", { count: lancadas })}
+                {doMoodle > 0 && (
+                  <span className="nota-moodle-etiqueta">
+                    {lancadas > 0 ? " + " : ""}
+                    {t("notas.boletim.doMoodle", { count: doMoodle })}
+                  </span>
+                )}
+              </span>
             ) : (
               <span className="suave">-</span>
             )}
@@ -284,6 +323,9 @@ function JanelaDetalhes({
   pendentes,
   agora,
   notasMoodle,
+  casadas,
+  escolhas,
+  aoEscolher,
   aoIrAgenda,
   aoFechar,
 }: {
@@ -292,6 +334,9 @@ function JanelaDetalhes({
   pendentes: Tarefa[] | null;
   agora: Date;
   notasMoodle: NotaMoodle[];
+  casadas: NotaCasada[];
+  escolhas: EscolhasMoodle;
+  aoEscolher: (moodleId: number, chave: string | null | undefined) => void;
   aoIrAgenda: () => void;
   aoFechar: () => void;
 }) {
@@ -349,11 +394,13 @@ function JanelaDetalhes({
         {detalhe && (
           <>
             <h4 className="pequeno suave notas-subtitulo">{t("notas.boletim.avaliacoes")}</h4>
-            <DetalheDaNota detalhe={detalhe} />
+            <DetalheDaNota detalhe={detalhe} casadas={casadas} aoEscolher={aoEscolher} />
           </>
         )}
 
-        {notasMoodle.length > 0 && <NotasDoMoodle notas={notasMoodle} />}
+        {notasMoodle.length > 0 && (
+          <NotasDoMoodle notas={notasMoodle} detalhe={detalhe} casadas={casadas} escolhas={escolhas} aoEscolher={aoEscolher} />
+        )}
 
         {pendentes && <h3 className="notas-subtitulo">{t("notas.proximas")}</h3>}
         {!pendentes ? null : pendentes.length > 0 ? (
@@ -398,18 +445,28 @@ function ListaNotas({ notas }: { notas: { rotulo: string; valor: number; destaqu
  * O "Detalhar" do SUAP: as avaliações de cada etapa e a conta que o SUAP faz.
  * A etapa final (a prova de recuperação) só aparece se já tiver nota.
  */
-function DetalheDaNota({ detalhe }: { detalhe: DetalheNotasSuap }) {
+type AoEscolher = (moodleId: number, chave: string | null | undefined) => void;
+
+function DetalheDaNota({
+  detalhe,
+  casadas,
+  aoEscolher,
+}: {
+  detalhe: DetalheNotasSuap;
+  casadas: NotaCasada[];
+  aoEscolher: AoEscolher;
+}) {
   const etapas = detalhe.etapas.filter((e) => e.numero !== null || e.avaliacoes.some((a) => a.nota !== null));
   return (
     <div className="notas-detalhe">
       {etapas.map((etapa, i) => (
-        <EtapaDaNota key={i} etapa={etapa} />
+        <EtapaDaNota key={i} etapa={etapa} casadas={casadas} aoEscolher={aoEscolher} />
       ))}
     </div>
   );
 }
 
-function EtapaDaNota({ etapa }: { etapa: EtapaDetalhe }) {
+function EtapaDaNota({ etapa, casadas, aoEscolher }: { etapa: EtapaDetalhe; casadas: NotaCasada[]; aoEscolher: AoEscolher }) {
   const { t } = useTranslation();
   const { instituicao } = useSemestre();
   const explicacao = explicarEtapa(etapa);
@@ -444,7 +501,16 @@ function EtapaDaNota({ etapa }: { etapa: EtapaDetalhe }) {
                 {a.tipo && a.descricao && a.tipo !== a.descricao && <span className="pequeno suave"> · {a.tipo}</span>}
               </td>
               <td className="pequeno suave sem-quebra">{a.data ? formatarData(a.data) : ""}</td>
-              <td className="numero">{a.nota === null ? <span className="suave pequeno">{t("notas.semNota")}</span> : formatarNota(a.nota)}</td>
+              <td className="numero">
+                {a.nota !== null ? (
+                  formatarNota(a.nota)
+                ) : (
+                  <NotaDoMoodleNaAvaliacao
+                    casada={casadas.find((c) => c.chave === `${etapa.numero ?? "F"}:${a.sigla}`) ?? null}
+                    aoEscolher={aoEscolher}
+                  />
+                )}
+              </td>
             </tr>
           ))}
         </tbody>
@@ -475,9 +541,23 @@ function EtapaDaNota({ etapa }: { etapa: EtapaDetalhe }) {
  * As atividades do Moodle que já têm nota (como o professor lançou) e quantas
  * ainda não têm. Clicar no nome abre a atividade no Moodle.
  */
-function NotasDoMoodle({ notas }: { notas: NotaMoodle[] }) {
+function NotasDoMoodle({
+  notas,
+  detalhe,
+  casadas,
+  escolhas,
+  aoEscolher,
+}: {
+  notas: NotaMoodle[];
+  detalhe: DetalheNotasSuap | null;
+  casadas: NotaCasada[];
+  escolhas: EscolhasMoodle;
+  aoEscolher: AoEscolher;
+}) {
   const { t } = useTranslation();
   const comNota = notas.filter((n) => n.nota !== null);
+  // Para ligar à mão: as avaliações do SUAP que ainda não têm nota lá.
+  const pendentes = avaliacoesDoDetalhe(detalhe).filter((a) => a.nota === null);
   const semNota = notas.length - comNota.length;
   return (
     <>
@@ -499,6 +579,28 @@ function NotasDoMoodle({ notas }: { notas: NotaMoodle[] }) {
                 <strong>{formatarNota(n.nota)}</strong>
                 {n.maxima !== null && <span className="pequeno suave"> {t("notas.moodle.de", { maxima: formatarNota(n.maxima) })}</span>}
               </span>
+              {pendentes.length > 0 && (
+                <select
+                  className="pequeno nota-moodle-escolha"
+                  aria-label={t("notas.moodle.qualAvaliacao", { nome: n.nome })}
+                  value={escolhas[String(n.id)] === undefined ? "" : (escolhas[String(n.id)] ?? "nenhuma")}
+                  onChange={(e) => aoEscolher(n.id, e.target.value === "" ? undefined : e.target.value === "nenhuma" ? null : e.target.value)}
+                >
+                  <option value="">
+                    {(() => {
+                      const c = casadas.find((x) => x.moodleId === n.id && x.confianca !== "aluno");
+                      return c ? t("notas.moodle.appAcha", { sigla: c.sigla }) : t("notas.moodle.appNaoSabe");
+                    })()}
+                  </option>
+                  <option value="nenhuma">{t("notas.moodle.nenhuma")}</option>
+                  {pendentes.map((a) => (
+                    <option key={a.chave} value={a.chave}>
+                      {a.sigla}
+                      {a.descricao ? ` - ${a.descricao}` : ""}
+                    </option>
+                  ))}
+                </select>
+              )}
             </li>
           ))}
         </ul>
@@ -793,5 +895,53 @@ function CampoNota({
         if (e.key === "Enter") (e.target as HTMLInputElement).blur();
       }}
     />
+  );
+}
+
+/**
+ * Nota do Moodle no lugar de uma avaliação que ainda não tem nota no SUAP.
+ * Com certeza (ou escolhida pelo aluno): aparece, marcada como do Moodle.
+ * Sugestão: pergunta se é ela.
+ */
+function NotaDoMoodleNaAvaliacao({ casada, aoEscolher }: { casada: NotaCasada | null; aoEscolher: AoEscolher }) {
+  const { t } = useTranslation();
+  if (!casada) return <span className="suave pequeno">{t("notas.semNota")}</span>;
+  const valor = (
+    <>
+      <strong className="nota-moodle">{formatarNota(casada.nota)}</strong>
+      {casada.maxima !== null && <span className="pequeno suave"> {t("notas.moodle.de", { maxima: formatarNota(casada.maxima) })}</span>}
+    </>
+  );
+  if (casada.confianca === "media") {
+    return (
+      <div className="nota-moodle-sugestao">
+        <span className="pequeno suave">{t("notas.moodle.podeSer", { nome: casada.moodleNome })}</span> {valor}
+        <div>
+          <button type="button" className="link pequeno" onClick={() => aoEscolher(casada.moodleId, casada.chave)}>
+            {t("notas.moodle.eEsta")}
+          </button>{" "}
+          <button type="button" className="link pequeno" onClick={() => aoEscolher(casada.moodleId, null)}>
+            {t("notas.moodle.naoE")}
+          </button>
+        </div>
+      </div>
+    );
+  }
+  return (
+    <div>
+      {valor}
+      <div className="pequeno suave" title={casada.moodleNome}>
+        {t("notas.moodle.doMoodle")}{" "}
+        {casada.confianca === "aluno" ? (
+          <button type="button" className="link pequeno" onClick={() => aoEscolher(casada.moodleId, undefined)}>
+            {t("notas.moodle.desfazer")}
+          </button>
+        ) : (
+          <button type="button" className="link pequeno" onClick={() => aoEscolher(casada.moodleId, null)}>
+            {t("notas.moodle.naoEEsta")}
+          </button>
+        )}
+      </div>
+    </div>
   );
 }
