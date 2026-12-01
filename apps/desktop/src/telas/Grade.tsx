@@ -14,6 +14,7 @@ import { useSemestre } from "../contexto";
 import { CORES } from "../cores";
 import { formatarDataCompleta, formatarNota, nomeDia } from "../formatos";
 import { ImportarSuap } from "./ImportarSuap";
+import { SeletorSemestre } from "./SeletorSemestre";
 
 /** Segunda a sábado; domingo só aparece se tiver aula. */
 const DIAS_UTEIS: DiaSemana[] = [1, 2, 3, 4, 5, 6];
@@ -21,16 +22,18 @@ const TODOS_DIAS: DiaSemana[] = [1, 2, 3, 4, 5, 6, 0];
 
 export function Grade() {
   const { t } = useTranslation();
-  const { semestre, disciplinas, horarios } = useSemestre();
+  const { semestre, disciplinas, horarios, historico } = useSemestre();
   // Sem disciplinas, a importação já aparece aberta: é o jeito mais rápido de começar.
+  // Semestre anterior é só consulta: nada de importar nem de criar horários nele.
   const [importando, setImportando] = useState<boolean | null>(null);
-  const mostrarImportar = importando ?? disciplinas.length === 0;
+  const mostrarImportar = !historico && (importando ?? disciplinas.length === 0);
   const [editandoSemestre, setEditandoSemestre] = useState(false);
 
   return (
     <>
       <header className="cabecalho">
         <h1>{t("grade.titulo")}</h1>
+        <SeletorSemestre />
         <span className="suave">
           {semestre.nome} ·{" "}
           {t("semestre.periodo", {
@@ -42,7 +45,7 @@ export function Grade() {
         <button type="button" className="link pequeno" onClick={() => setEditandoSemestre(!editandoSemestre)}>
           {t("semestre.editar")}
         </button>
-        {!mostrarImportar && (
+        {!mostrarImportar && !historico && (
           <button type="button" className="botao empurrar-direita" onClick={() => setImportando(true)}>
             {t("importar.botao")}
           </button>
@@ -52,7 +55,7 @@ export function Grade() {
       {editandoSemestre && <EditarSemestre aoTerminar={() => setEditandoSemestre(false)} />}
       {mostrarImportar && <ImportarSuap aoFechar={() => setImportando(false)} />}
       <Semana />
-      {disciplinas.length > 0 && <FormHorario />}
+      {disciplinas.length > 0 && !historico && <FormHorario />}
 
       <section className="cartao">
         <h2>{t("grade.disciplinas")}</h2>
@@ -62,7 +65,7 @@ export function Grade() {
             <ItemDisciplina key={d.id} disciplina={d} qtdHorarios={horarios.filter((h) => h.disciplinaId === d.id).length} />
           ))}
         </ul>
-        <FormDisciplina key={disciplinas.length} corPadrao={CORES[disciplinas.length % CORES.length]!} />
+        {!historico && <FormDisciplina key={disciplinas.length} corPadrao={CORES[disciplinas.length % CORES.length]!} />}
       </section>
     </>
   );
@@ -70,7 +73,7 @@ export function Grade() {
 
 function Semana() {
   const { t } = useTranslation();
-  const { banco, acao, disciplinas, horarios } = useSemestre();
+  const { banco, acao, disciplinas, horarios, historico } = useSemestre();
   const porId = new Map(disciplinas.map((d) => [d.id, d]));
   const dias = horarios.some((h) => h.diaSemana === 0) ? TODOS_DIAS : DIAS_UTEIS;
 
@@ -99,6 +102,7 @@ function Semana() {
                     <span className="pequeno suave">
                       {[h.sala, t("grade.aulas", { count: h.quantidadeAulas })].filter(Boolean).join(" · ")}
                     </span>
+                    {!historico && (
                     <button
                       type="button"
                       className="botao-icone"
@@ -108,6 +112,7 @@ function Semana() {
                     >
                       ×
                     </button>
+                    )}
                   </div>
                 );
               })}

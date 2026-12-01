@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import { invoke, isTauri } from "@tauri-apps/api/core";
 import type { Banco } from "@better-student/shared";
 import { abrirBanco } from "./banco";
-import { ProvedorApp, useApp } from "./contexto";
+import { NoSemestreVisto, ProvedorApp, useApp } from "./contexto";
 import { ehDuplicado } from "./formatos";
 import { Agenda } from "./telas/Agenda";
 import { Configuracoes } from "./telas/Configuracoes";
@@ -139,13 +139,21 @@ function Layout() {
         ) : secaoAtiva === "agenda" ? (
           <Agenda />
         ) : secaoAtiva === "grade" ? (
-          <Grade />
+          <NoSemestreVisto>
+            <Grade />
+          </NoSemestreVisto>
         ) : secaoAtiva === "faltas" ? (
-          <Faltas />
+          <NoSemestreVisto>
+            <Faltas />
+          </NoSemestreVisto>
         ) : secaoAtiva === "notas" ? (
-          <Notas aoIrAgenda={() => setSecao("agenda")} />
+          <NoSemestreVisto>
+            <Notas aoIrAgenda={() => setSecao("agenda")} />
+          </NoSemestreVisto>
         ) : secaoAtiva === "materiais" ? (
-          <Materiais />
+          <NoSemestreVisto>
+            <Materiais />
+          </NoSemestreVisto>
         ) : secaoAtiva === "suap" ? (
           <Suap />
         ) : secaoAtiva === "email" ? (

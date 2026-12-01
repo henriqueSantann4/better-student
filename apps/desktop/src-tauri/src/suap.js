@@ -16,6 +16,11 @@
   var COMPLETO = window.__BETTER_STUDENT_COMPLETO__ !== false;
   // Aberta escondida num formulário (atividade complementar): lê as opções e envia o que o aluno preencheu no app.
   var FORMULARIO = window.__BETTER_STUDENT_FORMULARIO__ === true;
+  // Períodos anteriores ("2026_1") que o app já tem por inteiro. `null` = não
+  // buscar semestres anteriores (importação pela tela, com prévia).
+  var CONHECIDOS = Array.isArray(window.__BETTER_STUDENT_PERIODOS_CONHECIDOS__)
+    ? window.__BETTER_STUDENT_PERIODOS_CONHECIDOS__
+    : null;
 
   /** Na janela escondida, quando não dá para seguir: avisa o app, que fecha a janela. */
   function desistir(motivo) {
@@ -96,6 +101,13 @@
       var detalhes = await buscarDetalhes(html).catch(function () {
         return [];
       });
+      var anteriores = [];
+      if (CONHECIDOS) {
+        aviso("procurando semestres anteriores…");
+        anteriores = await buscarAnteriores(matricula, html).catch(function () {
+          return [];
+        });
+      }
       var achados = ["boletim"];
       if (horarios) achados.push("horários");
       if (calendario) achados.push("calendário");
@@ -104,6 +116,7 @@
       if (aulas.length) achados.push("faltas por dia");
       if (materiais.length) achados.push("materiais de aula");
       if (atividades) achados.push("atividades complementares");
+      if (anteriores.length) achados.push(anteriores.length === 1 ? "1 semestre anterior" : anteriores.length + " semestres anteriores");
       aviso(achados.join(", ").replace(/, ([^,]*)$/, " e $1") + " encontrados! Voltando para o app…", "ok");
       await window.__TAURI_INTERNALS__.invoke("entregar_suap", {
         boletim: html,
@@ -114,6 +127,7 @@
         aulas: aulas,
         materiais: materiais,
         atividades: atividades,
+        anteriores: anteriores,
       });
     } catch (erro) {
       var mensagem = erro && erro.message ? erro.message : erro;
@@ -169,10 +183,8 @@
    */
   async function buscarCriterios(htmlBoletim) {
     return emParalelo(diariosDoBoletim(htmlBoletim), async function (diario) {
-      var resposta = await fetch("/edu/sala_virtual/" + diario + "/?tab=dados_gerais", { credentials: "same-origin" });
-      if (!resposta.ok) return null;
-      var turma = new DOMParser().parseFromString(await resposta.text(), "text/html");
-      if (!turma.querySelector('[data-tab="dados_gerais"]')) return null;
+      var turma = await turmaVirtual(diario);
+      if (!turma) return null;
       // Versões antigas do SUAP mostravam a seção na própria Turma Virtual.
       var secao = secaoDeCriterios(turma);
       if (secao) return { diario: diario, html: secao };
@@ -185,6 +197,93 @@
       var titulo = doc.querySelector(".title-container h2, h2");
       if (!titulo || !/Plano de Aulas/i.test(titulo.textContent || "")) return null;
       return { diario: diario, html: secaoDeCriterios(doc) };
+    });
+  }
+
+  /**
+   * Aba "Dados Gerais" da Turma Virtual, já lida. Guardada durante a busca:
+   * os critérios e os dados dos semestres anteriores usam a mesma página.
+   * `null` = não veio a página esperada (login, erro).
+   */
+  var turmasVirtuais = {};
+  function turmaVirtual(diario) {
+    if (!turmasVirtuais[diario]) {
+      turmasVirtuais[diario] = (async function () {
+        var resposta = await fetch("/edu/sala_virtual/" + diario + "/?tab=dados_gerais", { credentials: "same-origin" });
+        if (!resposta.ok) return null;
+        var doc = new DOMParser().parseFromString(await resposta.text(), "text/html");
+        return doc.querySelector('[data-tab="dados_gerais"]') ? doc : null;
+      })();
+    }
+    return turmasVirtuais[diario];
+  }
+
+  /**
+   * Semestres anteriores. O boletim tem o filtro "Selecione o período"; cada
+   * período que o app ainda não tem por inteiro é buscado como o site faz ao
+   * trocar a opção. Um período por vez, porque cada um são várias páginas.
+   */
+  async function buscarAnteriores(matricula, htmlAtual) {
+    var atual = periodoDoBoletim(htmlAtual);
+    var codigoAtual = atual ? atual.ano + "_" + atual.periodo : "";
+    var pagina = new DOMParser().parseFromString(htmlAtual, "text/html");
+    var periodos = [];
+    pagina.querySelectorAll('select[name="ano_periodo"] option').forEach(function (opcao) {
+      var codigo = opcao.value;
+      if (/^\d{4}_\d$/.test(codigo) && codigo !== codigoAtual && CONHECIDOS.indexOf(codigo) < 0 && periodos.length < 20) {
+        periodos.push(codigo);
+      }
+    });
+    var lista = [];
+    for (var i = 0; i < periodos.length; i++) {
+      aviso("buscando o semestre " + periodos[i].replace("_", "/") + "…");
+      var item = await buscarPeriodo(matricula, periodos[i]).catch(function () {
+        return null;
+      });
+      if (item) lista.push(item);
+    }
+    return lista;
+  }
+
+  /** Boletim de um período anterior e o que vem de cada disciplina dele. */
+  async function buscarPeriodo(matricula, codigo) {
+    var resposta = await fetch(
+      "/edu/aluno/" + encodeURIComponent(matricula) + "/boletins/?etapa=&ano_periodo=" + codigo,
+      { credentials: "same-origin", headers: { "HX-Request": "true" } },
+    );
+    var html = await resposta.text();
+    if (!resposta.ok || html.indexOf("tabela_boletim") < 0) return null;
+    var periodo = periodoDoBoletim(html);
+    if (!periodo || periodo.ano + "_" + periodo.periodo !== codigo) return null;
+    var vazio = function () {
+      return [];
+    };
+    return {
+      boletim: html,
+      detalhes: await buscarDetalhes(html).catch(vazio),
+      turmas: await buscarCriterios(html).catch(vazio),
+      dados: await buscarDadosGerais(html).catch(vazio),
+      aulas: await buscarAulas(html).catch(vazio),
+      materiais: await buscarMateriais(html).catch(vazio),
+    };
+  }
+
+  /**
+   * Da aba "Dados Gerais" de cada turma, só as caixas "Horário de Aula" e
+   * "Calendário" (horários e datas do período). O resto tem dados de colegas.
+   */
+  async function buscarDadosGerais(htmlBoletim) {
+    return emParalelo(diariosDoBoletim(htmlBoletim), async function (diario) {
+      var turma = await turmaVirtual(diario);
+      if (!turma) return null;
+      var caixas = [];
+      turma.querySelectorAll(".box").forEach(function (caixa) {
+        var titulo = caixa.querySelector("h3");
+        if (titulo && /^\s*(Hor[aá]rio de Aula|Calend[aá]rio)\s*$/i.test(titulo.textContent || "")) {
+          caixas.push(caixa.outerHTML);
+        }
+      });
+      return { diario: diario, html: caixas.join("") };
     });
   }
 

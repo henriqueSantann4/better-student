@@ -9,6 +9,8 @@ import {
   lerCriteriosAvaliacao,
   lerAulasMinistradas,
   lerMateriaisSuap,
+  lerTurmaSuap,
+  type AnteriorSuap,
   type Banco,
   type BoletimSuap,
   type ExtrasSuap,
@@ -44,6 +46,19 @@ export interface PacoteSuap {
   materiais?: { diario: string; html: string }[];
   /** Aba "Atividades Complementares" do aluno (em toda busca). */
   atividades?: string | null;
+  /** Semestres anteriores que o app ainda não tinha por inteiro (só na atualização automática). */
+  anteriores?: PeriodoPacoteSuap[];
+}
+
+/** Um semestre anterior: o boletim do período e as páginas de cada disciplina. */
+export interface PeriodoPacoteSuap {
+  boletim: string;
+  detalhes?: { diario: string; html: string }[];
+  turmas?: { diario: string; html: string }[];
+  /** Caixas "Horário de Aula" e "Calendário" dos Dados Gerais de cada turma. */
+  dados?: { diario: string; html: string }[];
+  aulas?: { diario: string; html: string }[];
+  materiais?: { diario: string; html: string }[];
 }
 
 /**
@@ -55,13 +70,15 @@ export async function buscarBoletimNoSuap(
   servidor: string,
   aoReceber: (pacote: PacoteSuap) => void,
   completo = true,
+  /** Semestres anteriores que o app já tem; sem a lista, nenhum anterior é buscado. */
+  conhecidos: string[] | null = null,
 ): Promise<UnlistenFn> {
   const parar = await listen<PacoteSuap>("suap:boletim", (evento) => {
     parar();
     aoReceber(evento.payload);
   });
   try {
-    await invoke("abrir_suap", { servidor, completo });
+    await invoke("abrir_suap", { servidor, completo, conhecidos });
   } catch (erro) {
     parar();
     throw erro;
@@ -88,8 +105,29 @@ export function lerPacoteSuap(pacote: PacoteSuap): { boletim: BoletimSuap; extra
   return {
     boletim,
     extras: {
+      ...lerPaginasDasTurmas(pacote),
       horarios: pacote.horarios ? tentar(() => lerHorariosSuap(pacote.horarios!)) : null,
       calendario: pacote.calendario ? tentar(() => lerCalendarioSuap(pacote.calendario!)) : null,
+    },
+  };
+}
+
+/** Semestres anteriores do pacote. Um período cujo boletim não dá para ler fica de fora. */
+export function lerAnteriores(pacote: PacoteSuap): AnteriorSuap[] {
+  return (pacote.anteriores ?? []).flatMap((periodo) => {
+    const boletim = tentar(() => lerBoletimSuap(periodo.boletim));
+    if (!boletim) return [];
+    return [{
+      boletim,
+      extras: { ...lerPaginasDasTurmas(periodo), horarios: null, calendario: null },
+      turmas: (periodo.dados ?? []).map(({ diario, html }) => ({ diario, turma: lerTurmaSuap(html, diario) })),
+    }];
+  });
+}
+
+/** O que vem de cada disciplina: "Detalhar", critérios, faltas por dia e materiais. */
+function lerPaginasDasTurmas(pacote: Omit<PeriodoPacoteSuap, "boletim">): Omit<ExtrasSuap, "horarios" | "calendario"> {
+  return {
       detalhes: (pacote.detalhes ?? []).flatMap(({ diario, html }) => {
         const detalhe = tentar(() => lerDetalheNotasSuap(html));
         return detalhe && detalhe.etapas.length > 0 ? [{ diario, detalhe }] : [];
@@ -98,7 +136,6 @@ export function lerPacoteSuap(pacote: PacoteSuap): { boletim: BoletimSuap; extra
       criterios: (pacote.turmas ?? []).map(({ diario, html }) => ({ diario, texto: lerCriteriosAvaliacao(html) ?? "" })),
       aulas: (pacote.aulas ?? []).map(({ diario, html }) => ({ diario, aulas: tentar(() => lerAulasMinistradas(html)) ?? [] })),
       materiais: (pacote.materiais ?? []).map(({ diario, html }) => ({ diario, materiais: tentar(() => lerMateriaisSuap(html)) ?? [] })),
-    },
   };
 }
 
@@ -113,7 +150,7 @@ const ESPERA_ESCONDIDO_MS = 180_000;
  * sessão ainda aberta do site. Se o SUAP pedir login (sessão expirou),
  * devolve `{ semSessao: "login" }` e o app mostra o botão para entrar.
  */
-export function buscarSuapEscondido(servidor: string, completo: boolean): Promise<RespostaSuapEscondido> {
+export function buscarSuapEscondido(servidor: string, completo: boolean, conhecidos: string[]): Promise<RespostaSuapEscondido> {
   return new Promise((resolver, rejeitar) => {
     const paradas: UnlistenFn[] = [];
     let terminou = false;
@@ -133,7 +170,7 @@ export function buscarSuapEscondido(servidor: string, completo: boolean): Promis
       try {
         paradas.push(await listen<PacoteSuap>("suap:boletim", (e) => terminar(() => resolver({ pacote: e.payload }))));
         paradas.push(await listen<string>("suap:sem_sessao", (e) => terminar(() => resolver({ semSessao: e.payload }))));
-        await invoke("abrir_suap", { servidor, silencioso: true, completo });
+        await invoke("abrir_suap", { servidor, silencioso: true, completo, conhecidos });
       } catch (erro) {
         terminar(() => rejeitar(erro));
       }

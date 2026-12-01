@@ -3,13 +3,14 @@
  * app (e no botão Atualizar). Faz, na ordem certa, tudo o que a importação
  * manual faz e diz o que mudou, para a caixa "Enquanto você estava fora".
  */
-import type { Disciplina, Semestre } from "../tipos.ts";
+import type { Disciplina, RegrasAcademicas, Semestre } from "../tipos.ts";
 import type { Banco } from "../banco/banco.ts";
 import { calendario as repoCalendario } from "../banco/calendario.ts";
 import { disciplinas as repoDisciplinas } from "../banco/disciplinas.ts";
+import { semestres as repoSemestres } from "../banco/semestres.ts";
 import { horarios as repoHorarios } from "../banco/horarios.ts";
 import type { SemestrePacote } from "../calendario/pacote.ts";
-import { periodoDoNome } from "../regras/semestre.ts";
+import { estimarDatas, nomeDoPeriodo, periodoDoNome } from "../regras/semestre.ts";
 import type { BoletimSuap } from "./boletimSuap.ts";
 import type { AulaSuap } from "./aulasSuap.ts";
 import type { MaterialSuap } from "./materiaisSuap.ts";
@@ -24,6 +25,7 @@ import {
   type ResultadoImportacao,
 } from "./importarSuap.ts";
 import { importarProvasSuap, type ResultadoProvasSuap } from "./provasSuap.ts";
+import type { TurmaSuap } from "./turmaSuap.ts";
 
 /** O que veio junto com o boletim na busca automática. */
 export interface ExtrasSuap {
@@ -114,7 +116,7 @@ export async function sincronizarSuap(
   semestre: Semestre,
   boletim: BoletimSuap,
   extras: ExtrasSuap,
-  opcoes: { plano?: readonly ItemImportacao[]; cores?: readonly string[]; agora?: Date } = {},
+  opcoes: { plano?: readonly ItemImportacao[]; cores?: readonly string[]; agora?: Date; provas?: boolean } = {},
 ): Promise<ResultadoSincronizacaoSuap> {
   const antes = await repoDisciplinas.listar(banco, semestre.id);
   const plano = opcoes.plano ?? planejarImportacao(boletim, antes);
@@ -151,7 +153,10 @@ export async function sincronizarSuap(
   }
 
   const depois = await repoDisciplinas.listar(banco, semestre.id);
-  const provas = await importarProvasSuap(
+  // Semestre anterior: as provas já passaram, e encheriam a Agenda de tarefas velhas.
+  const provas = opcoes.provas === false
+    ? { novas: [], juntadas: 0, remarcadas: [], removidas: [] }
+    : await importarProvasSuap(
     banco,
     depois,
     await repoHorarios.listarDoSemestre(banco, semestre.id),
@@ -195,3 +200,81 @@ export function materiaisNovos(
   return novos;
 }
 
+
+/** Um semestre anterior, buscado no SUAP pelo filtro "Selecione o período" do boletim. */
+export interface AnteriorSuap {
+  boletim: BoletimSuap;
+  extras: ExtrasSuap;
+  /** Dados Gerais da Turma Virtual de cada disciplina: horários e datas do período. */
+  turmas: { diario: string; turma: TurmaSuap }[];
+}
+
+/**
+ * Situação de quem ainda não terminou a disciplina. Enquanto alguma estiver
+ * assim, o semestre continua sendo buscado (as notas ainda podem mudar).
+ */
+const EM_ANDAMENTO = /cursando|matriculad|recupera|pendente|aguardando/i;
+
+/**
+ * Semestre já guardado por inteiro: tem disciplinas do SUAP e todas com
+ * situação final (aprovado, reprovado...). O SUAP não muda mais, então a
+ * atualização pula esse período.
+ */
+export function semestreEncerrado(disciplinas: readonly Disciplina[]): boolean {
+  const doSuap = disciplinas.filter((d) => d.suap?.diario);
+  return doSuap.length > 0 && doSuap.every((d) => !!d.suap!.situacao && !EM_ANDAMENTO.test(d.suap!.situacao));
+}
+
+/** "2026.1" → "2026_1", o valor do filtro de período do SUAP. */
+export function codigoDoPeriodo(semestre: Pick<Semestre, "nome">): string | null {
+  const p = periodoDoNome(semestre.nome);
+  return p ? `${p.ano}_${p.periodo}` : null;
+}
+
+/**
+ * Grava um semestre anterior: acha o semestre do mesmo período (ou cria um,
+ * sem marcar como atual) e aplica o boletim, o "Detalhar", as faltas por
+ * dia, os materiais e os horários das Turmas Virtuais. As datas do período
+ * vêm das turmas; sem elas, ficam estimadas. Provas não viram tarefas.
+ */
+export async function sincronizarAnterior(
+  banco: Banco,
+  anterior: AnteriorSuap,
+  opcoes: { regras?: Partial<RegrasAcademicas>; cores?: readonly string[] } = {},
+): Promise<Semestre | null> {
+  const periodo = anterior.boletim.periodo;
+  if (!periodo) return null;
+  const inicios = anterior.turmas.map((t) => t.turma.inicio).filter((d): d is string => !!d).sort();
+  const fins = anterior.turmas.map((t) => t.turma.fim).filter((d): d is string => !!d).sort();
+  const datas = inicios.length > 0 && fins.length > 0 ? { inicio: inicios[0]!, fim: fins[fins.length - 1]! } : null;
+
+  let semestre = (await repoSemestres.listar(banco)).find((s) => {
+    const p = periodoDoNome(s.nome);
+    return !!p && p.ano === periodo.ano && p.periodo === periodo.periodo;
+  });
+  if (!semestre) {
+    semestre = await repoSemestres.criar(
+      banco,
+      { nome: nomeDoPeriodo(periodo), ...(datas ?? estimarDatas(periodo)), datasEstimadas: !datas, regras: opcoes.regras },
+      { marcarAtual: false },
+    );
+  } else if (semestre.datasEstimadas && datas) {
+    await repoSemestres.atualizar(banco, semestre.id, { nome: semestre.nome, ...datas });
+  }
+
+  // Cada turma traz só a própria disciplina; a mesma aula não entra duas vezes.
+  const vistos = new Set<string>();
+  const encontros = anterior.turmas.flatMap((t) => t.turma.encontros).filter((e) => {
+    const chave = `${e.codigo ?? e.nome}|${e.diaSemana}|${e.inicio}`;
+    if (vistos.has(chave)) return false;
+    vistos.add(chave);
+    return true;
+  });
+  const extras: ExtrasSuap = {
+    ...anterior.extras,
+    horarios: encontros.length > 0 ? { periodo: null, encontros } : null,
+    calendario: null,
+  };
+  await sincronizarSuap(banco, semestre, anterior.boletim, extras, { cores: opcoes.cores, provas: false });
+  return semestre;
+}

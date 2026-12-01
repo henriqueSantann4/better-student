@@ -33,6 +33,10 @@
   },
   "semestre": {
     "titulo": "Vamos começar pelo semestre",
+    "ver": "Semestre mostrado",
+    "opcaoAtual": "{{nome}} (atual)",
+    "anterior": "Semestre anterior, só consulta",
+    "voltarAtual": "Voltar ao atual",
     "descricao": "O Better Student organiza tudo por semestre. O jeito mais rápido de começar é pelo boletim do SUAP: ele já traz as disciplinas, o total de aulas e as faltas.",
     "nome": "Nome",
     "nomeDica": "Ex.: 2026.2",
@@ -132,6 +136,7 @@
     "hojeSabadoLetivo": "Hoje é {{evento}}.",
     "encontrosRestantes_one": "Falta {{count}} dia de aula até o fim (de {{total}})",
     "encontrosRestantes_other": "Faltam {{count}} dias de aula até o fim (de {{total}})",
+    "terminouCom": "Terminou com {{valor}} de frequência",
     "podeFaltarDias_one": "Pode faltar mais {{count}} dia de aula",
     "podeFaltarDias_other": "Pode faltar mais {{count}} dias de aula",
     "resumoAulas": "{{faltas}} de {{limite}} aulas de falta já usadas",

@@ -47,6 +47,10 @@ fn versao_nucleo() -> String {
 /// ele chama `suap_sem_sessao` e o app mostra o botão para entrar. A senha
 /// continua nunca passando pelo app.
 ///
+/// `conhecidos`: períodos anteriores ("2026_1") que o app já tem por inteiro.
+/// Os outros períodos do filtro do boletim são buscados também (semestres
+/// anteriores). Sem a lista, nenhum período anterior é buscado.
+///
 /// É `async` de propósito: no Windows, criar uma janela dentro de um comando
 /// síncrono trava o app (problema conhecido do WebView2, wry#583).
 #[tauri::command]
@@ -56,7 +60,21 @@ async fn abrir_suap(
     silencioso: Option<bool>,
     completo: Option<bool>,
     caminho: Option<String>,
+    conhecidos: Option<Vec<String>>,
 ) -> Result<(), String> {
+    // Vai para dentro de um script: só aceita o formato do SUAP ("2026_1").
+    let conhecidos = match conhecidos {
+        Some(lista) => {
+            let valido = |c: &String| {
+                c.len() == 6 && c.as_bytes()[4] == b'_' && c.chars().enumerate().all(|(i, x)| i == 4 || x.is_ascii_digit())
+            };
+            if lista.len() > 40 || !lista.iter().all(valido) {
+                return Err("lista de períodos inválida".into());
+            }
+            format!("[{}]", lista.iter().map(|c| format!("\"{c}\"")).collect::<Vec<_>>().join(","))
+        }
+        None => "null".into(),
+    };
     // `caminho`: abre ESCONDIDA numa página de formulário do SUAP (ex.:
     // solicitar atividade complementar). O script lê as opções do formulário
     // para o app montar o seu, e depois preenche e envia o que o ALUNO
@@ -94,7 +112,7 @@ async fn abrir_suap(
 
     // O modo vai num script à parte, que roda antes do `suap.js`.
     let modo = format!(
-        "window.__BETTER_STUDENT_SILENCIOSO__ = {silencioso}; window.__BETTER_STUDENT_COMPLETO__ = {completo}; window.__BETTER_STUDENT_FORMULARIO__ = {formulario};"
+        "window.__BETTER_STUDENT_SILENCIOSO__ = {silencioso}; window.__BETTER_STUDENT_COMPLETO__ = {completo}; window.__BETTER_STUDENT_FORMULARIO__ = {formulario}; window.__BETTER_STUDENT_PERIODOS_CONHECIDOS__ = {conhecidos};"
     );
     WebviewWindowBuilder::new(&app, JANELA_SUAP, WebviewUrl::External(url))
         .title("SUAP · Better Student")
@@ -194,6 +212,32 @@ struct DetalheSuap {
 /// Limite de "Detalhar" aceitos de uma vez (um por disciplina).
 const MAXIMO_DETALHES: usize = 40;
 
+/// Um semestre anterior: o boletim do período e o que veio de cada disciplina.
+#[derive(Clone, serde::Serialize, serde::Deserialize)]
+struct PeriodoSuap {
+    boletim: String,
+    #[serde(default)]
+    detalhes: Vec<DetalheSuap>,
+    #[serde(default)]
+    turmas: Vec<DetalheSuap>,
+    /// Caixas "Horário de Aula" e "Calendário" dos Dados Gerais de cada turma.
+    #[serde(default)]
+    dados: Vec<DetalheSuap>,
+    #[serde(default)]
+    aulas: Vec<DetalheSuap>,
+    #[serde(default)]
+    materiais: Vec<DetalheSuap>,
+}
+
+/// Limite de semestres anteriores de uma vez.
+const MAXIMO_PERIODOS: usize = 20;
+
+/// Lista de páginas por disciplina dentro dos limites (quantidade e tamanho).
+fn paginas_validas(lista: &[DetalheSuap]) -> bool {
+    lista.len() <= MAXIMO_DETALHES
+        && lista.iter().all(|d| d.html.len() <= TAMANHO_MAXIMO_BOLETIM && d.diario.len() <= 32)
+}
+
 /// O que a janela do SUAP entrega: o boletim e, se achou, os horários de
 /// aula, o calendário acadêmico e o detalhamento das notas.
 #[derive(Clone, serde::Serialize)]
@@ -211,6 +255,8 @@ struct PacoteSuap {
     materiais: Vec<DetalheSuap>,
     /// Aba "Atividades Complementares" do aluno (só as três caixas).
     atividades: Option<String>,
+    /// Semestres anteriores que o app ainda não tinha por inteiro.
+    anteriores: Vec<PeriodoSuap>,
 }
 
 /// Recebido da janela do SUAP: repassa o boletim (e horários/calendário, se vieram)
@@ -229,6 +275,7 @@ fn entregar_suap(
     aulas: Option<Vec<DetalheSuap>>,
     materiais: Option<Vec<DetalheSuap>>,
     atividades: Option<String>,
+    anteriores: Option<Vec<PeriodoSuap>>,
 ) -> Result<(), String> {
     if janela.label() != JANELA_SUAP {
         return Err("comando exclusivo da janela do SUAP".into());
@@ -238,7 +285,18 @@ fn entregar_suap(
     let turmas = turmas.unwrap_or_default();
     let aulas = aulas.unwrap_or_default();
     let materiais = materiais.unwrap_or_default();
-    if grande(&boletim)
+    let anteriores = anteriores.unwrap_or_default();
+    let anteriores_validos = anteriores.len() <= MAXIMO_PERIODOS
+        && anteriores.iter().all(|p| {
+            !grande(&p.boletim)
+                && paginas_validas(&p.detalhes)
+                && paginas_validas(&p.turmas)
+                && paginas_validas(&p.dados)
+                && paginas_validas(&p.aulas)
+                && paginas_validas(&p.materiais)
+        });
+    if !anteriores_validos
+        || grande(&boletim)
         || horarios.as_deref().is_some_and(grande)
         || calendario.as_deref().is_some_and(grande)
         || atividades.as_deref().is_some_and(grande)
@@ -254,7 +312,7 @@ fn entregar_suap(
         return Err("página do SUAP grande demais".into());
     }
     let escondida = !janela.is_visible().unwrap_or(true);
-    app.emit_to("main", "suap:boletim", PacoteSuap { boletim, horarios, calendario, detalhes, turmas, aulas, materiais, atividades })
+    app.emit_to("main", "suap:boletim", PacoteSuap { boletim, horarios, calendario, detalhes, turmas, aulas, materiais, atividades, anteriores })
         .map_err(|e| e.to_string())?;
     if !escondida {
         if let Some(principal) = app.get_webview_window("main") {

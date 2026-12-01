@@ -19,6 +19,9 @@ import {
   novidades,
   periodoConfere,
   semestres,
+  codigoDoPeriodo,
+  semestreEncerrado,
+  sincronizarAnterior,
   sincronizarSuap,
   tarefas as repoTarefas,
   disciplinas as repoDisciplinas,
@@ -33,7 +36,7 @@ import { avisarNovidades, reprogramarLembretes } from "./notificacoes";
 import { sincronizar as sincronizarEmail, estaConectado as emailConectado } from "./email/conexao";
 import { conectarEscondido, estaConectado as moodleConectado, lerSiteMoodle, PRECISA_ENTRAR_SUAP } from "./moodle/api";
 import { buscarMoodle, gravarCacheMoodle, lerCacheMoodle, type CacheMoodle } from "./moodle/cache";
-import { buscarBoletimNoSuap, buscarSuapEscondido, lerPacoteSuap, lerServidorSuap, type PacoteSuap } from "./suap";
+import { buscarBoletimNoSuap, buscarSuapEscondido, lerAnteriores, lerPacoteSuap, lerServidorSuap, type PacoteSuap } from "./suap";
 
 export type Fonte = "suap" | "moodle" | "email";
 
@@ -95,6 +98,13 @@ export function ProvedorSincronizacao({ children }: { children: ReactNode }) {
         materiais: extras.materiais.map((m) => `${m.diario}:${m.materiais.length}`),
         tabelasMateriais: (pacote.materiais ?? []).map((m) => `${m.diario}:${m.html.length}`),
       });
+      // Semestres anteriores: cada um no seu semestre (criado se ainda não existe).
+      // Um que falhar não segura o atual.
+      for (const anterior of lerAnteriores(pacote)) {
+        await sincronizarAnterior(banco, anterior, { regras: semestre, cores: CORES }).catch((erro) =>
+          registrarBuscaSuap(banco, { etapa: "anterior", periodo: anterior.boletim.periodo, erro: mensagemDe(erro) }),
+        );
+      }
       // Boletim de outro período (ex.: o semestre virou): não mistura sozinho.
       if (periodoConfere(boletim, semestre) === false) throw new Error("periodoDiferente");
       const r = await sincronizarSuap(banco, semestre, boletim, extras, { cores: CORES });
@@ -130,13 +140,27 @@ export function ProvedorSincronizacao({ children }: { children: ReactNode }) {
     return precisaBuscaCompleta(lista, grade.length > 0, eventos.length > 0);
   }, [banco]);
 
+  /**
+   * Semestres anteriores que já estão inteiros no app: a janela do SUAP pula
+   * esses períodos. "Buscar tudo do SUAP de novo" busca todos outra vez.
+   */
+  const periodosConhecidos = useCallback(async (forcar: boolean) => {
+    if (forcar) return [];
+    const codigos: string[] = [];
+    for (const s of await semestres.listar(banco)) {
+      const codigo = codigoDoPeriodo(s);
+      if (codigo && semestreEncerrado(await repoDisciplinas.listar(banco, s.id))) codigos.push(codigo);
+    }
+    return codigos;
+  }, [banco]);
+
   const atualizarSuap = useCallback(async (forcarCompleta = false) => {
     const servidor = isTauri() ? await lerServidorSuap(banco) : null;
     if (!servidor) return marcar("suap", INATIVO);
     marcar("suap", { estado: "buscando" });
     await registrarBuscaSuap(banco, { etapa: "iniciado", escondida: true });
     try {
-      const resposta = await buscarSuapEscondido(servidor, await buscaCompleta(forcarCompleta));
+      const resposta = await buscarSuapEscondido(servidor, await buscaCompleta(forcarCompleta), await periodosConhecidos(forcarCompleta));
       if ("semSessao" in resposta) {
         await registrarBuscaSuap(banco, { etapa: "desistiu", motivo: resposta.semSessao });
         // Só a página de login pede para entrar; qualquer outra desistência é um erro, com o motivo.
@@ -149,7 +173,7 @@ export function ProvedorSincronizacao({ children }: { children: ReactNode }) {
       await registrarBuscaSuap(banco, { etapa: "erro", erro: mensagemDe(erro) });
       marcar("suap", { estado: "erro", mensagem: mensagemDe(erro) });
     }
-  }, [banco, marcar, aplicarPacote, buscaCompleta]);
+  }, [banco, marcar, aplicarPacote, buscaCompleta, periodosConhecidos]);
 
   const atualizarMoodle = useCallback(async () => {
     const site = isTauri() ? await lerSiteMoodle(banco) : null;
@@ -244,11 +268,12 @@ export function ProvedorSincronizacao({ children }: { children: ReactNode }) {
             .finally(() => void atualizarMoodleRef.current());
         },
         await buscaCompleta(false),
+        await periodosConhecidos(false),
       );
     } catch (erro) {
       marcar("suap", { estado: "erro", mensagem: mensagemDe(erro) });
     }
-  }, [banco, marcar, aplicarPacote, buscaCompleta]);
+  }, [banco, marcar, aplicarPacote, buscaCompleta, periodosConhecidos]);
 
   const atualizarMoodleRef = useRef(atualizarMoodle);
   atualizarMoodleRef.current = atualizarMoodle;

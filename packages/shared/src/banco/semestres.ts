@@ -65,8 +65,11 @@ export const semestres = {
     await configuracao.gravar(banco, "semestreAtualId", id);
   },
 
-  /** Cria o semestre e já o marca como atual. */
-  async criar(banco: Banco, dados: NovoSemestre): Promise<Semestre> {
+  /**
+   * Cria o semestre e já o marca como atual. Semestres anteriores, vindos do
+   * histórico do SUAP, são criados com `marcarAtual: false`.
+   */
+  async criar(banco: Banco, dados: NovoSemestre, opcoes: { marcarAtual?: boolean } = {}): Promise<Semestre> {
     const id = novoId();
     const momento = agora();
     const r = { ...REGRAS_PADRAO_IFSP, ...dados.regras };
@@ -77,7 +80,7 @@ export const semestres = {
       [id, dados.nome, dados.inicio, dados.fim, r.frequenciaMinima, r.mediaAprovacao,
         r.mediaMinimaIfa, r.notaMinimaIfa, r.tetoAposIfa, dados.datasEstimadas ? 1 : 0, momento, momento],
     );
-    await semestres.definirAtual(banco, id);
+    if (opcoes.marcarAtual !== false) await semestres.definirAtual(banco, id);
     return (await semestres.obter(banco, id))!;
   },
 

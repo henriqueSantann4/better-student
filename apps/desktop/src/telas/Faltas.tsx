@@ -16,10 +16,11 @@ import {
 import { useSemestre } from "../contexto";
 import { formatarData, formatarDataHora, formatarPercentual } from "../formatos";
 import { ImportarSuap } from "./ImportarSuap";
+import { SeletorSemestre } from "./SeletorSemestre";
 
 export function Faltas() {
   const { t } = useTranslation();
-  const { disciplinas, faltas } = useSemestre();
+  const { disciplinas, faltas, historico } = useSemestre();
   const [importando, setImportando] = useState(false);
   // Quem usa o SUAP não precisa anotar nada: a parte manual fica recolhida.
   // Ela abre sozinha só para quem não importou nada ou já anota faltas no app.
@@ -30,7 +31,8 @@ export function Faltas() {
     <>
       <header className="cabecalho">
         <h1>{t("faltas.titulo")}</h1>
-        {disciplinas.length > 0 && !importando && (
+        <SeletorSemestre />
+        {disciplinas.length > 0 && !importando && !historico && (
           <button type="button" className="botao empurrar-direita" onClick={() => setImportando(true)}>
             {t("faltas.atualizarSuap")}
           </button>
@@ -49,6 +51,8 @@ export function Faltas() {
               ))}
             </div>
           </section>
+          {/* Semestre anterior é só consulta: nada de anotar falta nele. */}
+          {!historico && (
           <details className="cartao recolhivel" open={manualAberto}>
             <summary>
               <strong>{t("faltas.anotarTitulo")}</strong>
@@ -58,6 +62,7 @@ export function Faltas() {
             <FormFalta />
             <Historico />
           </details>
+          )}
         </>
       )}
     </>
@@ -134,7 +139,7 @@ function ResumoDisciplina({ disciplina }: { disciplina: Disciplina }) {
   const { t } = useTranslation();
   const [relatorio, setRelatorio] = useState(false);
   const aulasSuap = disciplina.suap?.aulas ?? [];
-  const { semestre, horarios, faltas, eventos } = useSemestre();
+  const { semestre, horarios, faltas, eventos, historico } = useSemestre();
   // Encontros que ainda vão acontecer até o fim das aulas (pelo calendário).
   const plano = planejarEncontros(
     disciplina.totalAulas,
@@ -171,7 +176,7 @@ function ResumoDisciplina({ disciplina }: { disciplina: Disciplina }) {
         ) : (
           <strong>{disciplina.nome}</strong>
         )}
-        <span className={`etiqueta ${nivel}`}>{t(`faltas.nivel.${nivel}`)}</span>
+        {!historico && <span className={`etiqueta ${nivel}`}>{t(`faltas.nivel.${nivel}`)}</span>}
       </div>
       <div
         className={`barra ${nivel}`}
@@ -188,6 +193,13 @@ function ResumoDisciplina({ disciplina }: { disciplina: Disciplina }) {
       */}
       {resumo.reprovadoPorFalta ? (
         <strong className="destaque-faltas texto-perigo">{t("faltas.nivel.reprovado")}</strong>
+      ) : historico ? (
+        // Semestre encerrado: o que importa é como terminou, não quanto ainda dá para faltar.
+        <strong className="destaque-faltas">
+          {t("faltas.terminouCom", {
+            valor: formatarPercentual(disciplina.suap?.frequencia ?? resumo.frequencia, disciplina.suap?.frequencia != null ? 2 : undefined),
+          })}
+        </strong>
       ) : resumo.restantes === 0 ? (
         <strong className="destaque-faltas texto-perigo">{t("faltas.noLimite")}</strong>
       ) : aulasPorDia === 0 ? (
@@ -209,7 +221,7 @@ function ResumoDisciplina({ disciplina }: { disciplina: Disciplina }) {
           : t("faltas.resumoAulas", { faltas: resumo.faltas, limite: resumo.limite })}
         {aulasPorDia > 0 && ` · ${t("faltas.cadaDia", { count: aulasPorDia })}`}
       </span>
-      {aulasPorDia > 0 && (
+      {aulasPorDia > 0 && !historico && (
         <span className="pequeno suave">
           {t("faltas.limiteDias", { count: encontrosRestantes(resumo.limite, aulasPorDia), aulas: resumo.limite })}
         </span>
@@ -217,7 +229,7 @@ function ResumoDisciplina({ disciplina }: { disciplina: Disciplina }) {
       {resumo.reprovadoPorFalta && (
         <span className="pequeno">{t("faltas.reprovadoDetalhe", { limite: resumo.limite })}</span>
       )}
-      {dias.diasQueFaltam !== null ? (
+      {historico ? null : dias.diasQueFaltam !== null ? (
         <span className="pequeno suave">
           {t("faltas.encontrosRestantes", { count: dias.diasQueFaltam, total: (dias.diasDados ?? 0) + dias.diasQueFaltam })}
         </span>
@@ -228,7 +240,8 @@ function ResumoDisciplina({ disciplina }: { disciplina: Disciplina }) {
           </span>
         )
       )}
-      {disciplina.suap?.frequencia != null ? (
+      {/* No semestre anterior, a frequência final já está no destaque acima. */}
+      {historico ? null : disciplina.suap?.frequencia != null ? (
         <>
           {/* A mesma frequência do site do SUAP: sobre as aulas já dadas. */}
           <span className="pequeno">

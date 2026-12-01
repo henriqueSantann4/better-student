@@ -17,6 +17,7 @@ import { baixarMateriaisSuap, lerServidorSuap } from "../suap";
 import { formatarData } from "../formatos";
 import { lerCacheMoodle, salaDaDisciplina, type CacheMoodle } from "../moodle/cache";
 import { useSincronizacao, type EstadoFonte } from "../sincronizacao";
+import { SeletorSemestre } from "./SeletorSemestre";
 
 /** Data de modificação (milissegundos) no formato curto: "18/11/2026 14:30". */
 function quando(ms: number): string {
@@ -59,7 +60,7 @@ interface Contexto {
  */
 export function Materiais() {
   const { t } = useTranslation();
-  const { banco, disciplinas } = useSemestre();
+  const { banco, disciplinas, historico } = useSemestre();
   const [ctx, setCtx] = useState<Contexto | null>(null);
   const [pastas, setPastas] = useState<PastaMaterial[] | null>(null);
   const [selecionada, setSelecionada] = useState<string | null>(null);
@@ -83,6 +84,8 @@ export function Materiais() {
 
   /** Arquivos da sala do Moodle de uma pasta; `null` = sem sala (ou sem Moodle). */
   const doMoodle = (pasta: string): ArquivoMoodle[] | null => {
+    // O cache do Moodle é do semestre atual: num anterior, não há o que baixar dele.
+    if (historico) return null;
     const d = disciplinas.find((x) => pastaDaDisciplina(x.nome) === pasta);
     const sala = d ? salaDaDisciplina(cache, d, disciplinas) : null;
     return sala ? (cache?.arquivos[sala.id] ?? []) : null;
@@ -147,6 +150,7 @@ export function Materiais() {
     <>
       <header className="cabecalho">
         <h1>{t("materiais.titulo")}</h1>
+        <SeletorSemestre />
         {ctx && (
           <button
             type="button"

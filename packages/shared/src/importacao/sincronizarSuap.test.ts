@@ -9,7 +9,16 @@ import { tarefas } from "../banco/tarefas.ts";
 import type { Disciplina } from "../tipos.ts";
 import { lerBoletimSuap } from "./boletimSuap.ts";
 import { lerDetalheNotasSuap } from "./detalheNotasSuap.ts";
-import { notasNovas, precisaBuscaCompleta, sincronizarSuap, SEM_EXTRAS } from "./sincronizarSuap.ts";
+import {
+  codigoDoPeriodo,
+  notasNovas,
+  precisaBuscaCompleta,
+  semestreEncerrado,
+  sincronizarAnterior,
+  sincronizarSuap,
+  SEM_EXTRAS,
+} from "./sincronizarSuap.ts";
+import { lerTurmaSuap } from "./turmaSuap.ts";
 
 const fixture = (nome: string) => readFileSync(new URL(`./fixtures/${nome}`, import.meta.url), "utf8");
 const boletim = lerBoletimSuap(fixture("boletim-suap.html"));
@@ -83,5 +92,40 @@ describe("critérios de avaliação e busca completa", () => {
     assert.equal(precisaBuscaCompleta([com("")], true, false), true);
     // Os critérios vêm em toda busca: não forçam a busca completa.
     assert.equal(precisaBuscaCompleta([com(null), com("texto")], true, true), false);
+  });
+});
+
+describe("semestres anteriores do SUAP", () => {
+  const turma = lerTurmaSuap(fixture("turma-virtual-dados.html"));
+
+  it("cria o semestre sem trocar o atual, com as datas das turmas e sem provas na Agenda", async () => {
+    const banco = bancoEmMemoria();
+    const atual = await semestres.criar(banco, { nome: "2026.2", inicio: "2026-08-03", fim: "2026-12-18" });
+    const diario = boletim.disciplinas[0]!.diario!;
+    const anterior = { ...boletim, periodo: { ano: 2025, periodo: 1 } };
+    const criado = await sincronizarAnterior(banco, {
+      boletim: anterior,
+      extras: { ...SEM_EXTRAS, detalhes: [{ diario, detalhe }] },
+      turmas: [{ diario, turma }],
+    });
+    assert.equal(criado?.nome, "2025.1");
+    assert.equal(criado?.inicio, "2025-02-04");
+    assert.equal(criado?.fim, "2025-06-30");
+    assert.equal(criado?.datasEstimadas, false);
+    assert.equal((await semestres.atual(banco))?.id, atual.id);
+    assert.equal((await disciplinas.listar(banco, criado!.id)).length, boletim.disciplinas.length);
+    assert.deepEqual(await tarefas.listar(banco), []);
+
+    // Buscar de novo usa o mesmo semestre (não duplica).
+    const denovo = await sincronizarAnterior(banco, { boletim: anterior, extras: SEM_EXTRAS, turmas: [] });
+    assert.equal(denovo?.id, criado?.id);
+    assert.equal((await semestres.listar(banco)).length, 2);
+  });
+
+  it("encerrado só quando todas as disciplinas do SUAP têm situação final", () => {
+    assert.equal(semestreEncerrado([comSuap("a", { diario: "1", situacao: "Aprovado" })]), true);
+    assert.equal(semestreEncerrado([comSuap("a", { diario: "1", situacao: "Aprovado" }), comSuap("b", { diario: "2", situacao: "Cursando" })]), false);
+    assert.equal(semestreEncerrado([comSuap("a", null)]), false);
+    assert.equal(codigoDoPeriodo({ nome: "2026.1" }), "2026_1");
   });
 });

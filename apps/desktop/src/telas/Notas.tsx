@@ -15,6 +15,7 @@ import {
 import { useSemestre } from "../contexto";
 import { formatarData, formatarDataHora, formatarNota, formatarPrazo } from "../formatos";
 import { ImportarSuap } from "./ImportarSuap";
+import { SeletorSemestre } from "./SeletorSemestre";
 import { abrirNoNavegador } from "../moodle/api";
 import { lerCacheMoodle, type CacheMoodle } from "../moodle/cache";
 import { useSincronizacao } from "../sincronizacao";
@@ -67,7 +68,7 @@ const TIPOS_AVALIADOS = new Set(["prova", "trabalho", "apresentacao"]);
  */
 export function Notas({ aoIrAgenda }: { aoIrAgenda: () => void }) {
   const { t } = useTranslation();
-  const { banco, disciplinas, instituicao } = useSemestre();
+  const { banco, disciplinas, instituicao, historico } = useSemestre();
   const [importando, setImportando] = useState(false);
   const [tarefas, setTarefas] = useState<Tarefa[]>([]);
   const [detalhando, setDetalhando] = useState<string | null>(null);
@@ -114,7 +115,8 @@ export function Notas({ aoIrAgenda }: { aoIrAgenda: () => void }) {
     <>
       <header className="cabecalho">
         <h1>{t("notas.titulo")}</h1>
-        {disciplinas.length > 0 && !importando && (
+        <SeletorSemestre />
+        {disciplinas.length > 0 && !importando && !historico && (
           <button type="button" className="botao empurrar-direita" onClick={() => setImportando(true)}>
             {t("faltas.atualizarSuap")}
           </button>
@@ -127,8 +129,8 @@ export function Notas({ aoIrAgenda }: { aoIrAgenda: () => void }) {
         <>
           <p className="suave pequeno">
             {atualizado && t("notas.atualizado", { data: formatarDataHora(atualizado) })}{" "}
-            {moodle.estado === "carregando" && t("notas.moodle.carregando")}
-            {moodle.estado === "erro" && t("notas.moodle.erro")}
+            {!historico && moodle.estado === "carregando" && t("notas.moodle.carregando")}
+            {!historico && moodle.estado === "erro" && t("notas.moodle.erro")}
           </p>
           <div className="cartao boletim-cartao">
             <div className="tabela-rolagem">
@@ -144,7 +146,7 @@ export function Notas({ aoIrAgenda }: { aoIrAgenda: () => void }) {
                     {temRecuperacao && <th className="numero">{recuperacao.Recuperacao}</th>}
                     <th className="numero">{t("notas.boletim.final")}</th>
                     <th>{t("notas.boletim.situacao")}</th>
-                    <th>{t("notas.boletim.proxima")}</th>
+                    {!historico && <th>{t("notas.boletim.proxima")}</th>}
                     <th>
                       <span className="so-leitor">{t("notas.boletim.detalhes")}</span>
                     </th>
@@ -157,7 +159,7 @@ export function Notas({ aoIrAgenda }: { aoIrAgenda: () => void }) {
                       disciplina={d}
                       etapas={etapas}
                       temRecuperacao={temRecuperacao}
-                      proxima={pendentesDe(d.id)[0] ?? null}
+                      proxima={historico ? undefined : (pendentesDe(d.id)[0] ?? null)}
                       agora={agora}
                       aoDetalhar={() => setDetalhando(d.id)}
                     />
@@ -171,9 +173,9 @@ export function Notas({ aoIrAgenda }: { aoIrAgenda: () => void }) {
       {aberta && (
         <JanelaDetalhes
           disciplina={aberta}
-          pendentes={pendentesDe(aberta.id)}
+          pendentes={historico ? null : pendentesDe(aberta.id)}
           agora={agora}
-          notasMoodle={moodle.porDisciplina.get(aberta.id) ?? []}
+          notasMoodle={historico ? [] : (moodle.porDisciplina.get(aberta.id) ?? [])}
           aoIrAgenda={() => {
             setDetalhando(null);
             aoIrAgenda();
@@ -197,7 +199,8 @@ function LinhaBoletim({
   disciplina: Disciplina;
   etapas: number;
   temRecuperacao: boolean;
-  proxima: Tarefa | null;
+  /** `undefined` = sem a coluna (semestre anterior). */
+  proxima?: Tarefa | null;
   agora: Date;
   aoDetalhar: () => void;
 }) {
@@ -233,6 +236,7 @@ function LinhaBoletim({
       )}
       <td className="numero boletim-final">{final !== null ? formatarNota(final) : <span className="suave">-</span>}</td>
       <td className="pequeno">{suap?.situacao ?? <span className="suave">{t("notas.boletim.semSuap")}</span>}</td>
+      {proxima !== undefined && (
       <td className="pequeno">
         {proxima ? (
           <>
@@ -245,6 +249,7 @@ function LinhaBoletim({
           <span className="suave">{t("notas.boletim.nenhuma")}</span>
         )}
       </td>
+      )}
       <td className="boletim-acao">
         <button type="button" className="botao pequeno" onClick={aoDetalhar}>
           {t("notas.boletim.detalhes")}
@@ -268,7 +273,8 @@ function JanelaDetalhes({
   aoFechar,
 }: {
   disciplina: Disciplina;
-  pendentes: Tarefa[];
+  /** `null` = semestre anterior: sem a seção de próximas avaliações. */
+  pendentes: Tarefa[] | null;
   agora: Date;
   notasMoodle: NotaMoodle[];
   aoIrAgenda: () => void;
@@ -334,8 +340,8 @@ function JanelaDetalhes({
 
         {notasMoodle.length > 0 && <NotasDoMoodle notas={notasMoodle} />}
 
-        <h3 className="notas-subtitulo">{t("notas.proximas")}</h3>
-        {pendentes.length > 0 ? (
+        {pendentes && <h3 className="notas-subtitulo">{t("notas.proximas")}</h3>}
+        {!pendentes ? null : pendentes.length > 0 ? (
           <ul className="lista">
             {pendentes.map((x) => (
               <li key={x.id} className="item">
