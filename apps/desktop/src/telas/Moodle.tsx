@@ -1,9 +1,17 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { casarDisciplinaMoodle, ErroMoodle, type AtividadeMoodle } from "@better-student/shared";
-import { useApp } from "../contexto";
+import {
+  casarDisciplinaMoodle,
+  ErroMoodle,
+  proximosPrazos,
+  tarefas as repoTarefas,
+  type FilaPrazo,
+  type Tarefa,
+} from "@better-student/shared";
+import { useApp, useSemestre } from "../contexto";
 import { useSincronizacao } from "../sincronizacao";
-import { formatarDataEmail } from "../formatos";
+import { formatarPrazo } from "../formatos";
+import { useIrPara } from "../navegacao";
 import {
   abrirNoNavegador,
   carregarPainel,
@@ -15,13 +23,145 @@ import {
   type PainelMoodle,
 } from "../moodle/api";
 
+const FILAS: FilaPrazo[] = ["provas", "trabalhos", "tarefas"];
+
 /**
- * Atividades (a aba do Moodle): login pelo SUAP (como no app oficial), as
- * atividades do Moodle com prazo, cada uma com o botão para abrir a página
- * dela, e as salas. `disciplinaId` = a matéria escolhida ao chegar por um
- * "Abrir" da Agenda ou do Início (o filtro já vem nela).
+ * Atividades: tudo o que está pendente, nas mesmas filas dos "Próximos
+ * prazos" do Início (que são um resumo desta tela): provas, trabalhos e
+ * tarefas, vindos do SUAP, do Moodle ou anotados na Agenda, mais as
+ * atrasadas. As do Moodle têm o botão para abrir a página da atividade.
+ * Embaixo, a conexão com o Moodle e as salas.
+ *
+ * `disciplinaId` = a matéria escolhida ao chegar por um "Abrir" da Agenda ou
+ * do Início (o filtro já vem nela).
  */
 export function Moodle({ disciplinaId = null }: { disciplinaId?: string | null }) {
+  const { t } = useTranslation();
+  const { banco, disciplinas } = useSemestre();
+  const { versao } = useSincronizacao();
+  // "" = todas as matérias.
+  const [filtro, setFiltro] = useState(disciplinaId ?? "");
+  const [tarefas, setTarefas] = useState<Tarefa[] | null>(null);
+
+  useEffect(() => {
+    repoTarefas.listar(banco).then(setTarefas).catch(() => setTarefas([]));
+  }, [banco, versao]);
+
+  return (
+    <>
+      <header className="cabecalho">
+        <h1>{t("moodle.tituloAtividades")}</h1>
+        <label className="atividades-filtro empurrar-direita">
+          <span className="so-leitor">{t("moodle.filtro")}</span>
+          <select value={filtro} onChange={(e) => setFiltro(e.target.value)}>
+            <option value="">{t("moodle.todas")}</option>
+            {disciplinas.map((d) => (
+              <option key={d.id} value={d.id}>
+                {d.nome}
+              </option>
+            ))}
+          </select>
+        </label>
+      </header>
+      {tarefas && <ListaPendentes tarefas={tarefas} filtro={filtro} aoFiltrar={setFiltro} />}
+      <SecaoMoodle />
+    </>
+  );
+}
+
+/** As pendentes, em filas: atrasadas, provas, trabalhos e tarefas (todas, sem o limite do Início). */
+function ListaPendentes({ tarefas, filtro, aoFiltrar }: { tarefas: Tarefa[]; filtro: string; aoFiltrar: (id: string) => void }) {
+  const { t } = useTranslation();
+  const { disciplinas } = useSemestre();
+  const agora = new Date();
+  const daMateria = filtro ? tarefas.filter((x) => x.disciplinaId === filtro) : tarefas;
+  const prazos = proximosPrazos(daMateria, agora, Infinity);
+  const filas: { chave: string; titulo: string; lista: Tarefa[]; atrasada?: boolean }[] = [
+    { chave: "atrasadas", titulo: t("moodle.atrasadas"), lista: prazos.atrasadas, atrasada: true },
+    ...FILAS.map((f) => ({ chave: f, titulo: t(`inicio.fila.${f}`), lista: prazos[f] })),
+  ];
+  const vazio = filas.every((f) => f.lista.length === 0);
+  const escolhida = disciplinas.find((d) => d.id === filtro);
+  const porId = new Map(disciplinas.map((d) => [d.id, d]));
+
+  if (vazio) {
+    return (
+      <section className="cartao">
+        <p className="suave">
+          {escolhida ? t("moodle.nadaPendenteEm", { nome: escolhida.nome }) : t("moodle.nadaPendente")}{" "}
+          {escolhida && (
+            <button type="button" className="link" onClick={() => aoFiltrar("")}>
+              {t("moodle.verTodas")}
+            </button>
+          )}
+        </p>
+      </section>
+    );
+  }
+
+  return (
+    <section className="cartao">
+      {filas
+        .filter((f) => f.lista.length > 0)
+        .map((f) => (
+          <div key={f.chave} className="inicio-fila">
+            <h3 className={`pequeno ${f.atrasada ? "texto-perigo" : "suave"}`}>
+              {f.titulo} <span className="contagem">{f.lista.length}</span>
+            </h3>
+            <ul className="lista">
+              {f.lista.map((tarefa) => (
+                <ItemPendente key={tarefa.id} tarefa={tarefa} cor={tarefa.disciplinaId ? (porId.get(tarefa.disciplinaId)?.cor ?? null) : null}
+                  materia={tarefa.disciplinaId ? (porId.get(tarefa.disciplinaId)?.nome ?? null) : null} agora={agora} atrasada={!!f.atrasada} />
+              ))}
+            </ul>
+          </div>
+        ))}
+    </section>
+  );
+}
+
+function ItemPendente({
+  tarefa,
+  cor,
+  materia,
+  agora,
+  atrasada,
+}: {
+  tarefa: Tarefa;
+  cor: string | null;
+  materia: string | null;
+  agora: Date;
+  atrasada: boolean;
+}) {
+  const { t } = useTranslation();
+  const ir = useIrPara();
+  const origem = tarefa.origem === "moodle" ? "Moodle" : tarefa.origem === "suap" ? "SUAP" : null;
+  const proximo = !atrasada && new Date(tarefa.prazo!).getTime() - agora.getTime() < 2 * 86_400_000;
+  return (
+    <li className="item">
+      <span className="bolinha" style={{ background: cor ?? undefined }} />
+      <div className="item-texto">
+        <strong>{tarefa.titulo}</strong>
+        <span className="pequeno suave">{[...new Set([materia, t(`agenda.tipos.${tarefa.tipo}`), origem].filter(Boolean))].join(" · ")}</span>
+      </div>
+      <span className={`pequeno inicio-quando ${atrasada ? "texto-perigo" : proximo ? "texto-atencao" : "suave"}`}>
+        {formatarPrazo(tarefa.prazo!, agora)}
+      </span>
+      {tarefa.url ? (
+        <button type="button" className="botao primario" onClick={() => void abrirNoNavegador(tarefa.url!)}>
+          {t("moodle.abrir")}
+        </button>
+      ) : (
+        <button type="button" className="botao" onClick={() => ir("agenda")}>
+          {t("moodle.verNaAgenda")}
+        </button>
+      )}
+    </li>
+  );
+}
+
+/** A parte do Moodle: entrar (pelo SUAP, como no app oficial), as salas, atualizar e desconectar. */
+function SecaoMoodle() {
   const { t } = useTranslation();
   const { banco } = useApp();
   const { atualizarMoodle } = useSincronizacao();
@@ -44,8 +184,8 @@ export function Moodle({ disciplinaId = null }: { disciplinaId?: string | null }
 
   if (!moodleDisponivel()) {
     return (
-      <section className="cartao estreito">
-        <h1>{t("moodle.tituloAtividades")}</h1>
+      <section className="cartao">
+        <h2>{t("moodle.titulo")}</h2>
         <p className="suave">{t("moodle.soNoApp")}</p>
       </section>
     );
@@ -67,7 +207,6 @@ export function Moodle({ disciplinaId = null }: { disciplinaId?: string | null }
   return (
     <PainelConectado
       site={site}
-      disciplinaInicial={disciplinaId}
       aoDesconectar={() => {
         void desconectar(site).then(() => setConectado(false));
       }}
@@ -111,8 +250,8 @@ function ConectarMoodle({
   }
 
   return (
-    <section className="cartao estreito">
-      <h1>{t("moodle.tituloAtividades")}</h1>
+    <section className="cartao">
+      <h2>{t("moodle.titulo")}</h2>
       <p className="suave">{t("moodle.descricao")}</p>
       <ol className="passos pequeno">
         <li>{t("moodle.passo1")}</li>
@@ -152,18 +291,8 @@ function ConectarMoodle({
   );
 }
 
-function PainelConectado({
-  site,
-  disciplinaInicial,
-  aoDesconectar,
-}: {
-  site: string;
-  disciplinaInicial: string | null;
-  aoDesconectar: () => void;
-}) {
+function PainelConectado({ site, aoDesconectar }: { site: string; aoDesconectar: () => void }) {
   const { t } = useTranslation();
-  // "" = todas as matérias.
-  const [filtro, setFiltro] = useState(disciplinaInicial ?? "");
   const { atualizarMoodle } = useSincronizacao();
   const { dados } = useApp();
   const disciplinasApp = dados?.disciplinas ?? [];
@@ -179,7 +308,7 @@ function PainelConectado({
     setErro(null);
     try {
       setPainel(await carregarPainel(site));
-      // O botão Atualizar também refaz a lista de arquivos e as notas guardadas.
+      // O botão Atualizar também refaz as atividades, a lista de arquivos e as notas guardadas.
       void atualizarMoodle();
     } catch (falha) {
       // Chave revogada ou expirada: o jeito é entrar de novo.
@@ -194,7 +323,7 @@ function PainelConectado({
     }
   }, [site, t, atualizarMoodle]);
 
-  // Ao abrir a aba, só o painel (a lista completa já veio na atualização ao abrir o app).
+  // Ao abrir a aba, só o painel (as atividades já vieram na atualização ao abrir o app).
   useEffect(() => {
     if (buscando.current) return;
     buscando.current = true;
@@ -211,15 +340,18 @@ function PainelConectado({
   }, [site, t]);
 
   return (
-    <>
-      <header className="cabecalho">
-        <h1>{t("moodle.tituloAtividades")}</h1>
-        {painel && (
-          <span className="suave">
-            {painel.info.nomeSite} · {painel.info.nomeUsuario}
-          </span>
-        )}
-        <div className="acoes empurrar-direita">
+    <section className="cartao">
+      <div className="resumo-topo">
+        <h2>
+          {t("moodle.titulo")}
+          {painel && (
+            <span className="pequeno suave">
+              {" "}
+              · {painel.info.nomeSite} · {painel.info.nomeUsuario}
+            </span>
+          )}
+        </h2>
+        <div className="acoes">
           <button type="button" className="botao" onClick={atualizar} disabled={carregando}>
             {carregando ? t("moodle.carregando") : t("moodle.atualizar")}
           </button>
@@ -233,123 +365,37 @@ function PainelConectado({
             {t("moodle.desconectar")}
           </button>
         </div>
-      </header>
+      </div>
 
       {erro && <p className="aviso faixa">{erro}</p>}
 
       {painel && (
         <>
-          <ListaAtividades painel={painel} filtro={filtro} aoFiltrar={setFiltro} />
-          <section className="cartao">
-            <h2>{t("moodle.disciplinas", { count: painel.disciplinas.length })}</h2>
-            <ul className="lista">
-              {painel.disciplinas.map((d) => {
-                // Mostra o nome da disciplina do app (com a cor), quando a sala casa com uma.
-                const doApp = casarDisciplinaMoodle(d, disciplinasApp);
-                return (
-                  <li key={d.id} className={`item ${doApp ? "" : "passado"}`}>
-                    <span className="bolinha" style={{ background: doApp?.cor ?? undefined }} />
-                    <div className="item-texto">
-                      <strong>{doApp?.nome ?? d.nome}</strong>
-                      <span className="pequeno suave">
-                        {[
-                          doApp ? d.nome : t("moodle.semDisciplina"),
-                          d.progresso !== null ? t("moodle.progresso", { valor: d.progresso }) : null,
-                        ]
-                          .filter(Boolean)
-                          .join(" · ")}
-                      </span>
-                    </div>
-                  </li>
-                );
-              })}
-            </ul>
-          </section>
+          <h3 className="pequeno suave">{t("moodle.disciplinas", { count: painel.disciplinas.length })}</h3>
+          <ul className="lista">
+            {painel.disciplinas.map((d) => {
+              // Mostra o nome da disciplina do app (com a cor), quando a sala casa com uma.
+              const doApp = casarDisciplinaMoodle(d, disciplinasApp);
+              return (
+                <li key={d.id} className={`item ${doApp ? "" : "passado"}`}>
+                  <span className="bolinha" style={{ background: doApp?.cor ?? undefined }} />
+                  <div className="item-texto">
+                    <strong>{doApp?.nome ?? d.nome}</strong>
+                    <span className="pequeno suave">
+                      {[
+                        doApp ? d.nome : t("moodle.semDisciplina"),
+                        d.progresso !== null ? t("moodle.progresso", { valor: d.progresso }) : null,
+                      ]
+                        .filter(Boolean)
+                        .join(" · ")}
+                    </span>
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
         </>
       )}
-    </>
-  );
-}
-
-function ItemAtividade({ atividade, cor }: { atividade: AtividadeMoodle; cor: string | null }) {
-  const { t } = useTranslation();
-  const atrasada = atividade.prazo < new Date().toISOString();
-  return (
-    <li className="item">
-      <span className="bolinha" style={{ background: cor ?? undefined }} />
-      <span className={`etiqueta ${atrasada ? "reprovado" : "atencao"}`}>
-        {t(`moodle.tipos.${atividade.tipo}`, { defaultValue: t("moodle.tipos.outro") })}
-      </span>
-      <div className="item-texto">
-        <strong>{atividade.nome}</strong>
-        <span className="pequeno suave">
-          {[atividade.disciplina, formatarDataEmail(atividade.prazo, true), atividade.acao].filter(Boolean).join(" · ")}
-        </span>
-      </div>
-      {atividade.url && (
-        <button type="button" className="botao" onClick={() => abrirNoNavegador(atividade.url)}>
-          {t("moodle.abrir")}
-        </button>
-      )}
-    </li>
-  );
-}
-
-/**
- * As atividades do Moodle com prazo, de todas as matérias ou de uma só. A
- * atividade casa com a matéria do app pela sala do Moodle (código ou nome).
- */
-function ListaAtividades({
-  painel,
-  filtro,
-  aoFiltrar,
-}: {
-  painel: PainelMoodle;
-  filtro: string;
-  aoFiltrar: (disciplinaId: string) => void;
-}) {
-  const { t } = useTranslation();
-  const { dados } = useApp();
-  const disciplinasApp = dados?.disciplinas ?? [];
-  const daMateria = (a: AtividadeMoodle) => {
-    const sala = painel.disciplinas.find((d) => d.id === a.disciplinaId);
-    return sala ? casarDisciplinaMoodle(sala, disciplinasApp) : null;
-  };
-  const lista = filtro ? painel.atividades.filter((a) => daMateria(a)?.id === filtro) : painel.atividades;
-  const escolhida = disciplinasApp.find((d) => d.id === filtro);
-
-  return (
-    <section className="cartao">
-      <div className="resumo-topo">
-        <h2>{t("moodle.proximas")}</h2>
-        <label className="atividades-filtro">
-          <span className="so-leitor">{t("moodle.filtro")}</span>
-          <select value={filtro} onChange={(e) => aoFiltrar(e.target.value)}>
-            <option value="">{t("moodle.todas")}</option>
-            {disciplinasApp.map((d) => (
-              <option key={d.id} value={d.id}>
-                {d.nome}
-              </option>
-            ))}
-          </select>
-        </label>
-      </div>
-      {lista.length === 0 &&
-        (escolhida ? (
-          <p className="suave">
-            {t("moodle.semAtividadesDa", { nome: escolhida.nome })}{" "}
-            <button type="button" className="link" onClick={() => aoFiltrar("")}>
-              {t("moodle.verTodas")}
-            </button>
-          </p>
-        ) : (
-          <p className="suave">{t("moodle.semAtividades")}</p>
-        ))}
-      <ul className="lista">
-        {lista.map((a) => (
-          <ItemAtividade key={a.id} atividade={a} cor={daMateria(a)?.cor ?? null} />
-        ))}
-      </ul>
     </section>
   );
 }

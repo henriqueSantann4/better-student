@@ -167,8 +167,9 @@ function Prazos({
     <section className="cartao inicio-cartao">
       <div className="resumo-topo">
         <h2>{t("inicio.proximos")}</h2>
-        <button type="button" className="link pequeno" onClick={() => aoIr("agenda")}>
-          {t("inicio.verAgenda")}
+        {/* Os próximos prazos são um resumo da aba Atividades, que tem todos. */}
+        <button type="button" className="link pequeno" onClick={() => ir("moodle")}>
+          {t("inicio.verTodos")}
         </button>
       </div>
       {vazio && <p className="suave">{t("inicio.semPrazos")}</p>}

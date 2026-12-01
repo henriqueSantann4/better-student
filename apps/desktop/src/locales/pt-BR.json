@@ -330,6 +330,10 @@
     "confirmarDesconectar": "Desconectar o Moodle? A chave de acesso sai do cofre do Windows.",
     "chaveInvalida": "O Moodle não aceitou mais a chave de acesso (ela pode ter sido revogada). Use \"Desconectar\" e entre de novo.",
     "tituloAtividades": "Atividades",
+    "atrasadas": "Atrasadas",
+    "nadaPendente": "Nada pendente. As provas e trabalhos do SUAP e as atividades do Moodle aparecem aqui sozinhos; o resto você anota na Agenda.",
+    "nadaPendenteEm": "Nada pendente em {{nome}}.",
+    "verNaAgenda": "Ver na Agenda",
     "proximas": "Atividades do Moodle",
     "filtro": "Matéria",
     "todas": "Todas as matérias",
@@ -668,6 +672,7 @@
     "semAulas": "Nenhuma aula nas próximas semanas.",
     "proximos": "Próximos prazos",
     "verAgenda": "Ver agenda",
+    "verTodos": "Ver todos",
     "semPrazos": "Nada marcado por enquanto. Anote provas e trabalhos na Agenda.",
     "fila": {
       "provas": "Provas",
