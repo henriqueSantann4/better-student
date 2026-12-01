@@ -190,7 +190,7 @@ function Prazos({
                   <span className={`pequeno inicio-quando ${proximo ? "texto-atencao" : "suave"}`}>{quando}</span>
                   <button
                     type="button"
-                    className="botao pequeno inicio-abrir"
+                    className="botao primario inicio-abrir"
                     title={tarefa.url ? t("agenda.abrirMoodleDica") : t("agenda.abrirAtividadesDica")}
                     onClick={() => abrirTarefa(tarefa, ir)}
                   >

@@ -2599,9 +2599,25 @@ textarea {
   font-size: 1rem;
 }
 
-/* "Abrir" nos próximos prazos do Início: aparece ao passar o mouse (ou com o teclado). */
+/* Próximos prazos do Início: a linha sob o mouse fica destacada, e o "Abrir"
+   (azul, o destaque do app) aparece nela. Também com o teclado (foco). */
+.inicio-fila .item {
+  margin: 0 -10px;
+  padding-right: 10px;
+  padding-left: 10px;
+  border-radius: 8px;
+  transition: background-color 0.12s;
+}
+
+.inicio-fila .item:hover,
+.inicio-fila .item:focus-within {
+  background: color-mix(in srgb, var(--destaque) 12%, transparent);
+}
+
 .inicio-abrir {
   visibility: hidden;
+  padding: 8px 18px;
+  font-weight: 600;
 }
 
 .item:hover .inicio-abrir,
