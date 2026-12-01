@@ -257,6 +257,8 @@ struct PacoteSuap {
     atividades: Option<String>,
     /// Semestres anteriores que o app ainda não tinha por inteiro.
     anteriores: Vec<PeriodoSuap>,
+    /// I.R.A.: a tabela de períodos e o geral, da aba "Dados Acadêmicos".
+    rendimento: Option<String>,
 }
 
 /// Recebido da janela do SUAP: repassa o boletim (e horários/calendário, se vieram)
@@ -276,6 +278,7 @@ fn entregar_suap(
     materiais: Option<Vec<DetalheSuap>>,
     atividades: Option<String>,
     anteriores: Option<Vec<PeriodoSuap>>,
+    rendimento: Option<String>,
 ) -> Result<(), String> {
     if janela.label() != JANELA_SUAP {
         return Err("comando exclusivo da janela do SUAP".into());
@@ -297,6 +300,7 @@ fn entregar_suap(
         });
     if !anteriores_validos
         || grande(&boletim)
+        || rendimento.as_deref().is_some_and(grande)
         || horarios.as_deref().is_some_and(grande)
         || calendario.as_deref().is_some_and(grande)
         || atividades.as_deref().is_some_and(grande)
@@ -312,7 +316,7 @@ fn entregar_suap(
         return Err("página do SUAP grande demais".into());
     }
     let escondida = !janela.is_visible().unwrap_or(true);
-    app.emit_to("main", "suap:boletim", PacoteSuap { boletim, horarios, calendario, detalhes, turmas, aulas, materiais, atividades, anteriores })
+    app.emit_to("main", "suap:boletim", PacoteSuap { boletim, horarios, calendario, detalhes, turmas, aulas, materiais, atividades, anteriores, rendimento })
         .map_err(|e| e.to_string())?;
     if !escondida {
         if let Some(principal) = app.get_webview_window("main") {

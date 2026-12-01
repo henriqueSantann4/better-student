@@ -430,6 +430,12 @@
   },
   "notas": {
     "titulo": "Notas",
+    "ira": {
+      "semestre": "I.R.A. do semestre {{nome}}",
+      "geral": "I.R.A. geral do curso",
+      "semValor": "O SUAP ainda não mostra o deste semestre.",
+      "dica": "Índice de Rendimento Acadêmico: o número oficial do SUAP, calculado a partir das notas finais das disciplinas."
+    },
     "atualizado": "Notas do SUAP de {{data}}.",
     "etapa": "Etapa {{numero}}",
     "media": "Média",

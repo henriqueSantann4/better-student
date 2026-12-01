@@ -4,12 +4,15 @@ import {
   casarDisciplinaMoodle,
   disciplinas as repoDisciplinas,
   explicarEtapa,
+  iraDoPeriodo,
+  lerRendimentoGuardado,
   tarefas as repoTarefas,
   textosRecuperacao,
   type DetalheNotasSuap,
   type Disciplina,
   type EtapaDetalhe,
   type NotaMoodle,
+  type RendimentoSuap,
   type Tarefa,
 } from "@better-student/shared";
 import { useSemestre } from "../contexto";
@@ -68,13 +71,19 @@ const TIPOS_AVALIADOS = new Set(["prova", "trabalho", "apresentacao"]);
  */
 export function Notas({ aoIrAgenda }: { aoIrAgenda: () => void }) {
   const { t } = useTranslation();
-  const { banco, disciplinas, instituicao, historico } = useSemestre();
+  const { banco, semestre, disciplinas, instituicao, historico } = useSemestre();
   const [importando, setImportando] = useState(false);
+  const [rendimento, setRendimento] = useState<RendimentoSuap | null>(null);
   const [tarefas, setTarefas] = useState<Tarefa[]>([]);
   const [detalhando, setDetalhando] = useState<string | null>(null);
   const moodle = useNotasMoodle();
   const { versao } = useSincronizacao();
   const recuperacao = textosRecuperacao(instituicao.perfil);
+
+  // I.R.A.: o número oficial do SUAP, trazido em toda atualização.
+  useEffect(() => {
+    lerRendimentoGuardado(banco).then(setRendimento).catch(() => setRendimento(null));
+  }, [banco, versao]);
 
   // Provas e trabalhos (inclusive os que vêm do SUAP) mudam a cada atualização.
   useEffect(() => {
@@ -132,6 +141,7 @@ export function Notas({ aoIrAgenda }: { aoIrAgenda: () => void }) {
             {!historico && moodle.estado === "carregando" && t("notas.moodle.carregando")}
             {!historico && moodle.estado === "erro" && t("notas.moodle.erro")}
           </p>
+          {rendimento && <ResumoIra rendimento={rendimento} nomeSemestre={semestre.nome} />}
           <div className="cartao boletim-cartao">
             <div className="tabela-rolagem">
               <table className="tabela boletim">
@@ -565,6 +575,32 @@ function ComoCalcula({ disciplina }: { disciplina: Disciplina }) {
             </div>
           </>
         )}
+    </div>
+  );
+}
+
+/**
+ * I.R.A. (Índice de Rendimento Acadêmico) do semestre mostrado e o geral do
+ * curso, como o SUAP mostra. O app não refaz a conta: a fórmula é da
+ * instituição (pode pesar a carga horária, por exemplo).
+ */
+function ResumoIra({ rendimento, nomeSemestre }: { rendimento: RendimentoSuap; nomeSemestre: string }) {
+  const { t } = useTranslation();
+  const doSemestre = iraDoPeriodo(rendimento, nomeSemestre);
+  return (
+    <div className="ira-resumo">
+      <div className="cartao ira-item">
+        <span className="pequeno suave">{t("notas.ira.semestre", { nome: nomeSemestre })}</span>
+        <strong className="ira-valor">{doSemestre !== null ? formatarNota(doSemestre) : "–"}</strong>
+        {doSemestre === null && <span className="pequeno suave">{t("notas.ira.semValor")}</span>}
+      </div>
+      {rendimento.geral !== null && (
+        <div className="cartao ira-item">
+          <span className="pequeno suave">{t("notas.ira.geral")}</span>
+          <strong className="ira-valor">{formatarNota(rendimento.geral)}</strong>
+        </div>
+      )}
+      <p className="pequeno suave ira-dica">{t("notas.ira.dica")}</p>
     </div>
   );
 }

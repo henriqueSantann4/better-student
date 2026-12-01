@@ -7,6 +7,7 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), e
 ### Novo
 
 - **Semestres anteriores:** o app agora traz do SUAP os semestres que você já cursou (o filtro "Selecione o período" do boletim): notas, situação, faltas, o "Detalhar", os critérios de avaliação, os materiais de aula e a grade horária de cada disciplina, com as datas reais do período. Cada semestre é buscado até estar encerrado (todas as disciplinas com situação final); depois disso a atualização pula ele, para não pesar.
+- **I.R.A. na tela de Notas:** acima do boletim, o I.R.A. (Índice de Rendimento Acadêmico) do semestre mostrado e o geral do curso. É o número oficial do SUAP (aba "Dados Acadêmicos", com o I.R.A. de cada período), trazido em toda atualização; o app não refaz a conta.
 - **Caixa de semestre:** em **Notas**, **Faltas**, **Grade horária** e **Materiais**, uma caixa pequena ao lado do título escolhe qual semestre mostrar. O semestre anterior é só para consulta: o app esconde o que serve ao dia a dia (anotar falta, atualizar do SUAP, próximas provas, Moodle) e mostra como cada disciplina terminou. A escolha vale para essas telas até fechar o app; ao abrir, volta ao semestre atual.
 
 ## [1.2.1] (30/11/2026)

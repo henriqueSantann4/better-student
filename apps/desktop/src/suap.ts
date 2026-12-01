@@ -48,6 +48,8 @@ export interface PacoteSuap {
   atividades?: string | null;
   /** Semestres anteriores que o app ainda não tinha por inteiro (só na atualização automática). */
   anteriores?: PeriodoPacoteSuap[];
+  /** I.R.A. geral e de cada período (aba "Dados Acadêmicos"). */
+  rendimento?: string | null;
 }
 
 /** Um semestre anterior: o boletim do período e as páginas de cada disciplina. */

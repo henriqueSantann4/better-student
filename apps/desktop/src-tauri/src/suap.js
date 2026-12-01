@@ -101,6 +101,8 @@
       var detalhes = await buscarDetalhes(html).catch(function () {
         return [];
       });
+      aviso("buscando seu I.R.A.…");
+      var rendimento = await buscarRendimento(matricula).catch(nada);
       var anteriores = [];
       if (CONHECIDOS) {
         aviso("procurando semestres anteriores…");
@@ -116,6 +118,7 @@
       if (aulas.length) achados.push("faltas por dia");
       if (materiais.length) achados.push("materiais de aula");
       if (atividades) achados.push("atividades complementares");
+      if (rendimento) achados.push("I.R.A.");
       if (anteriores.length) achados.push(anteriores.length === 1 ? "1 semestre anterior" : anteriores.length + " semestres anteriores");
       aviso(achados.join(", ").replace(/, ([^,]*)$/, " e $1") + " encontrados! Voltando para o app…", "ok");
       await window.__TAURI_INTERNALS__.invoke("entregar_suap", {
@@ -128,6 +131,7 @@
         materiais: materiais,
         atividades: atividades,
         anteriores: anteriores,
+        rendimento: rendimento,
       });
     } catch (erro) {
       var mensagem = erro && erro.message ? erro.message : erro;
@@ -216,6 +220,35 @@
       })();
     }
     return turmasVirtuais[diario];
+  }
+
+  /**
+   * I.R.A.: aba "Dados Acadêmicos" com a opção "Exibir percentual de
+   * frequência e I.R.A. nos períodos" ligada. Vão só a tabela de períodos e
+   * o I.R.A. geral; o resto da aba tem dados pessoais.
+   */
+  async function buscarRendimento(matricula) {
+    var resposta = await fetch(
+      "/edu/aluno/" + encodeURIComponent(matricula) + "/dados-academicos/?exibir_frequencia=1",
+      { credentials: "same-origin", headers: { "HX-Request": "true" } },
+    );
+    if (!resposta.ok) return null;
+    var doc = new DOMParser().parseFromString(await resposta.text(), "text/html");
+    var partes = [];
+    var celulaIra = Array.prototype.find.call(doc.querySelectorAll("td"), function (celula) {
+      return /^\s*I\.?\s*R\.?\s*A\.?\s*$/i.test(celula.textContent || "") && celula.nextElementSibling;
+    });
+    if (celulaIra) {
+      // Só o número (ex.: "8,72"), nada de HTML da página.
+      var valor = (celulaIra.nextElementSibling.textContent || "").replace(/[^\d,.-]/g, "");
+      partes.push("<table><tr><td>I.R.A.</td><td>" + valor + "</td></tr></table>");
+    }
+    var periodos = Array.prototype.find.call(doc.querySelectorAll("table"), function (tabela) {
+      var cabecalho = tabela.querySelector("thead");
+      return cabecalho && /Ano\s*\/\s*Per[ií]odo\s+Letivo/i.test(cabecalho.textContent || "");
+    });
+    if (periodos) partes.push(periodos.outerHTML);
+    return partes.length ? partes.join("") : null;
   }
 
   /**

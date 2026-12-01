@@ -145,6 +145,34 @@ body {
   margin: 0;
 }
 
+/* I.R.A. no topo da tela de Notas. */
+.ira-resumo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.ira-item {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 200px;
+  margin: 0;
+  background: var(--cartao);
+}
+
+.ira-valor {
+  font-size: 1.8rem;
+  line-height: 1.2;
+}
+
+.ira-dica {
+  flex-basis: 100%;
+  margin: 0;
+}
+
 /* Caixa de semestre no topo de Notas, Faltas, Grade e Materiais. */
 .seletor-semestre {
   display: inline-flex;

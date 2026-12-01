@@ -26,6 +26,8 @@ import {
   tarefas as repoTarefas,
   disciplinas as repoDisciplinas,
   gravarAtividadesComplementares,
+  gravarRendimentoSuap,
+  lerRendimentoSuap,
   lerAtividadesComplementares,
   type Banco,
   type NovaNovidade,
@@ -105,6 +107,8 @@ export function ProvedorSincronizacao({ children }: { children: ReactNode }) {
           registrarBuscaSuap(banco, { etapa: "anterior", periodo: anterior.boletim.periodo, erro: mensagemDe(erro) }),
         );
       }
+      // I.R.A.: o número oficial do SUAP; o app não calcula.
+      if (pacote.rendimento) await gravarRendimentoSuap(banco, lerRendimentoSuap(pacote.rendimento)).catch(() => undefined);
       // Boletim de outro período (ex.: o semestre virou): não mistura sozinho.
       if (periodoConfere(boletim, semestre) === false) throw new Error("periodoDiferente");
       const r = await sincronizarSuap(banco, semestre, boletim, extras, { cores: CORES });
