@@ -808,7 +808,8 @@ button:focus-visible {
 
 .email {
   display: grid;
-  grid-template-columns: 220px 1fr;
+  /* Larga o bastante para o e-mail institucional caber numa linha só. */
+  grid-template-columns: 300px 1fr;
   gap: 16px;
   min-height: calc(100vh - 64px);
 }
@@ -819,10 +820,92 @@ button:focus-visible {
   gap: 16px;
 }
 
+/* A conta: um botão (avatar e endereço numa linha) que abre o menu de trocar e desconectar. */
 .email-conta {
+  position: relative;
+}
+
+.email-conta-botao {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
+  width: 100%;
+  padding: 6px 12px 6px 6px;
+  border: 1px solid var(--borda-forte);
+  border-radius: 999px;
+  background: var(--painel);
+  color: var(--texto);
+  font: inherit;
+  cursor: pointer;
+  text-align: left;
+}
+
+.email-conta-botao:hover,
+.email-conta-botao[aria-expanded="true"] {
+  border-color: var(--destaque);
+}
+
+.email-conta-botao .avatar {
+  width: 30px;
+  height: 30px;
+}
+
+.email-conta-endereco {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  font-size: 0.85rem;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+/* Setinha para baixo, feita com bordas. */
+.email-conta-seta {
+  flex: none;
+  width: 0;
+  height: 0;
+  border-top: 5px solid var(--suave);
+  border-right: 4px solid transparent;
+  border-left: 4px solid transparent;
+}
+
+.email-conta-botao[aria-expanded="true"] .email-conta-seta {
+  transform: rotate(180deg);
+}
+
+.email-conta-menu {
+  position: absolute;
+  z-index: 20;
+  top: calc(100% + 6px);
+  right: 0;
+  left: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 6px;
+  border: 1px solid var(--borda-forte);
+  border-radius: 10px;
+  background: var(--cartao);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
+}
+
+.email-conta-menu button {
+  padding: 8px 10px;
+  border: none;
+  border-radius: 6px;
+  background: none;
+  color: var(--texto);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.email-conta-menu button.texto-perigo {
+  color: var(--perigo);
+}
+
+.email-conta-menu button:hover,
+.email-conta-menu button:focus-visible {
+  background: color-mix(in srgb, var(--destaque) 14%, transparent);
 }
 
 .quebra {

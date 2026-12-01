@@ -13,6 +13,10 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), e
 - **Atualização automática:** com o app aberto, ele busca sozinho o Moodle e o e-mail a cada 15 minutos e o SUAP a cada 30, e, ao voltar para a janela (por exemplo, depois de deixá-la minimizada), busca o que já passou do tempo. Em **Configurações → Geral** dá para ligar ou desligar e mudar os minutos (de 5 a 1440). Com o SUAP pedindo login, ele espera você entrar pelo menu. Com o app fechado, nada roda.
 - **Caixa de semestre:** em **Notas**, **Faltas**, **Grade horária** e **Materiais**, uma caixa pequena ao lado do título escolhe qual semestre mostrar. O semestre anterior é só para consulta: o app esconde o que serve ao dia a dia (anotar falta, atualizar do SUAP, próximas provas, Moodle) e mostra como cada disciplina terminou. A escolha vale para essas telas até fechar o app; ao abrir, volta ao semestre atual.
 
+### Mudou
+
+- **Conta do e-mail:** o endereço fica numa linha só, dentro de um botão com as iniciais; ao clicar, abre um menu com **Trocar e-mail** e **Desconectar** (fecha ao clicar fora ou com Esc).
+
 ## [1.2.1] (30/11/2026)
 
 ### Mudou
