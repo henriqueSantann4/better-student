@@ -22,7 +22,11 @@ export type ChaveConfiguracao =
   /** Se o app já perguntou sobre abrir junto com o Windows (a escolha em si fica no Windows). */
   | "inicioComWindowsPerguntado"
   /** Última leitura da aba "Atividades Complementares" do SUAP (ver importacao/atividadesComplementaresSuap). */
-  | "atividadesComplementares";
+  | "atividadesComplementares"
+  /** I.R.A. geral e de cada período, do SUAP (ver importacao/rendimentoSuap). */
+  | "rendimentoSuap"
+  /** I.R.A. parcial: matérias escolhidas e notas corrigidas pelo aluno, por semestre (ver regras/ira). */
+  | "iraParcial";
 
 /** Configurações gerais, guardadas como JSON numa tabela chave/valor. */
 export const configuracao = {

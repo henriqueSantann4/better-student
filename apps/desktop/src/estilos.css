@@ -168,6 +168,19 @@ body {
   line-height: 1.2;
 }
 
+.ira-janela-valor {
+  margin: 0 0 12px;
+}
+
+.ira-tabela td {
+  vertical-align: middle;
+}
+
+.ira-campo-nota {
+  width: 5em;
+  text-align: right;
+}
+
 .ira-dica {
   flex-basis: 100%;
   margin: 0;

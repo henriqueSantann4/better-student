@@ -4,8 +4,13 @@ import {
   casarDisciplinaMoodle,
   disciplinas as repoDisciplinas,
   explicarEtapa,
+  gravarAjustesIra,
   iraDoPeriodo,
+  iraPonderado,
+  itensDoIra,
+  lerAjustesIra,
   lerRendimentoGuardado,
+  type AjustesIra,
   tarefas as repoTarefas,
   textosRecuperacao,
   type DetalheNotasSuap,
@@ -141,7 +146,7 @@ export function Notas({ aoIrAgenda }: { aoIrAgenda: () => void }) {
             {!historico && moodle.estado === "carregando" && t("notas.moodle.carregando")}
             {!historico && moodle.estado === "erro" && t("notas.moodle.erro")}
           </p>
-          {rendimento && <ResumoIra rendimento={rendimento} nomeSemestre={semestre.nome} />}
+          <ResumoIra rendimento={rendimento} />
           <div className="cartao boletim-cartao">
             <div className="tabela-rolagem">
               <table className="tabela boletim">
@@ -581,26 +586,212 @@ function ComoCalcula({ disciplina }: { disciplina: Disciplina }) {
 
 /**
  * I.R.A. (Índice de Rendimento Acadêmico) do semestre mostrado e o geral do
- * curso, como o SUAP mostra. O app não refaz a conta: a fórmula é da
- * instituição (pode pesar a carga horária, por exemplo).
+ * curso. Semestre fechado: o número oficial do SUAP. Semestre em andamento
+ * (o SUAP ainda não mostra): o I.R.A. parcial, com a mesma conta do SUAP
+ * (ver `regras/ira.ts`) sobre as matérias que o aluno escolher.
  */
-function ResumoIra({ rendimento, nomeSemestre }: { rendimento: RendimentoSuap; nomeSemestre: string }) {
+function ResumoIra({ rendimento }: { rendimento: RendimentoSuap | null }) {
   const { t } = useTranslation();
-  const doSemestre = iraDoPeriodo(rendimento, nomeSemestre);
+  const { banco, semestre, disciplinas } = useSemestre();
+  const [ajustes, setAjustes] = useState<AjustesIra>({});
+  const [escolhendo, setEscolhendo] = useState(false);
+
+  useEffect(() => {
+    lerAjustesIra(banco, semestre.id).then(setAjustes).catch(() => setAjustes({}));
+  }, [banco, semestre.id]);
+
+  const oficial = iraDoPeriodo(rendimento, semestre.nome);
+  const itens = itensDoIra(disciplinas, ajustes);
+  const parcial = iraPonderado(itens);
+  const incluidas = itens.filter((i) => i.incluida).length;
+
+  const mudar = (novos: AjustesIra) => {
+    setAjustes(novos);
+    void gravarAjustesIra(banco, semestre.id, novos).catch(() => undefined);
+  };
+
   return (
     <div className="ira-resumo">
-      <div className="cartao ira-item">
-        <span className="pequeno suave">{t("notas.ira.semestre", { nome: nomeSemestre })}</span>
-        <strong className="ira-valor">{doSemestre !== null ? formatarNota(doSemestre) : "–"}</strong>
-        {doSemestre === null && <span className="pequeno suave">{t("notas.ira.semValor")}</span>}
-      </div>
-      {rendimento.geral !== null && (
+      {oficial !== null ? (
+        <div className="cartao ira-item">
+          <span className="pequeno suave">{t("notas.ira.semestre", { nome: semestre.nome })}</span>
+          <strong className="ira-valor">{formatarNota(oficial)}</strong>
+        </div>
+      ) : (
+        <div className="cartao ira-item">
+          <span className="pequeno suave">{t("notas.ira.parcial", { nome: semestre.nome })}</span>
+          <strong className="ira-valor">{parcial !== null ? formatarNota(parcial) : "–"}</strong>
+          <span className="pequeno suave">
+            {t("notas.ira.materias", { entram: incluidas, total: itens.length })}{" "}
+            <button type="button" className="link" onClick={() => setEscolhendo(true)}>
+              {t("notas.ira.escolher")}
+            </button>
+          </span>
+        </div>
+      )}
+      {rendimento?.geral != null && (
         <div className="cartao ira-item">
           <span className="pequeno suave">{t("notas.ira.geral")}</span>
           <strong className="ira-valor">{formatarNota(rendimento.geral)}</strong>
         </div>
       )}
-      <p className="pequeno suave ira-dica">{t("notas.ira.dica")}</p>
+      <p className="pequeno suave ira-dica">{t(oficial !== null ? "notas.ira.dica" : "notas.ira.dicaParcial")}</p>
+      {escolhendo && <JanelaIra ajustes={ajustes} aoMudar={mudar} aoFechar={() => setEscolhendo(false)} />}
     </div>
+  );
+}
+
+/**
+ * Escolher as matérias do I.R.A. parcial e corrigir a nota de cada uma (ex.:
+ * pontos extras que o professor ainda não lançou no SUAP). Só muda a conta do
+ * I.R.A. parcial; as notas do SUAP no app continuam as mesmas.
+ */
+function JanelaIra({
+  ajustes,
+  aoMudar,
+  aoFechar,
+}: {
+  ajustes: AjustesIra;
+  aoMudar: (ajustes: AjustesIra) => void;
+  aoFechar: () => void;
+}) {
+  const { t } = useTranslation();
+  const { semestre, disciplinas } = useSemestre();
+  const itens = itensDoIra(disciplinas, ajustes);
+  const parcial = iraPonderado(itens);
+
+  useEffect(() => {
+    const tecla = (e: KeyboardEvent) => {
+      if (e.key === "Escape") aoFechar();
+    };
+    window.addEventListener("keydown", tecla);
+    return () => window.removeEventListener("keydown", tecla);
+  }, [aoFechar]);
+
+  /** Muda um campo do ajuste; `undefined` = volta a valer o do SUAP. */
+  const ajustar = (id: string, campo: "incluida" | "nota", valor: boolean | number | null | undefined) => {
+    const atual: Record<string, unknown> = { ...ajustes[id] };
+    if (valor === undefined) delete atual[campo];
+    else atual[campo] = valor;
+    const novos = { ...ajustes };
+    if (Object.keys(atual).length === 0) delete novos[id];
+    else novos[id] = atual;
+    aoMudar(novos);
+  };
+
+  return (
+    <div className="sobreposto" role="presentation" onClick={(e) => e.target === e.currentTarget && aoFechar()}>
+      <section className="cartao janela-notas" role="dialog" aria-modal="true" aria-labelledby="titulo-ira">
+        <header className="janela-notas-topo">
+          <div>
+            <h2 id="titulo-ira">{t("notas.ira.janelaTitulo", { nome: semestre.nome })}</h2>
+            <div className="pequeno suave">{t("notas.ira.janelaDica")}</div>
+          </div>
+          <button type="button" className="botao pequeno" onClick={aoFechar} autoFocus>
+            {t("notas.boletim.fechar")}
+          </button>
+        </header>
+        <p className="ira-janela-valor">
+          <span className="suave">{t("notas.ira.parcialCurto")}</span>{" "}
+          <strong className="ira-valor">{parcial !== null ? formatarNota(parcial) : "–"}</strong>
+        </p>
+        <table className="tabela ira-tabela">
+          <thead>
+            <tr>
+              <th>{t("notas.ira.entra")}</th>
+              <th>{t("notas.boletim.disciplina")}</th>
+              <th className="numero">{t("notas.ira.aulas")}</th>
+              <th className="numero">{t("notas.ira.nota")}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {itens.map((item) => (
+              <tr key={item.disciplinaId}>
+                <td>
+                  <input
+                    type="checkbox"
+                    aria-label={t("notas.ira.entraEm", { nome: item.nome })}
+                    checked={item.incluida}
+                    disabled={item.nota === null}
+                    onChange={(e) =>
+                      // Igual ao padrão (entra quem tem nota no SUAP): deixa de ser ajuste.
+                      ajustar(item.disciplinaId, "incluida", e.target.checked === (item.notaSuap !== null) ? undefined : e.target.checked)
+                    }
+                  />
+                </td>
+                <td>
+                  {item.nome}
+                  {item.nota === null && <div className="pequeno suave">{t("notas.ira.semNota")}</div>}
+                </td>
+                <td className="numero">{item.peso}</td>
+                <td className="numero">
+                  <CampoNota
+                    rotulo={t("notas.ira.notaDe", { nome: item.nome })}
+                    valor={item.nota}
+                    doSuap={item.notaSuap}
+                    aoMudar={(nota) => {
+                      // Igual à do SUAP (ou apagada): volta a valer a do SUAP.
+                      const igual = nota === item.notaSuap || (nota === null && item.notaSuap !== null);
+                      ajustar(item.disciplinaId, "nota", igual ? undefined : nota);
+                    }}
+                  />
+                  <div className="pequeno suave">
+                    {item.notaSuap !== null ? t("notas.ira.doSuap", { nota: formatarNota(item.notaSuap) }) : t("notas.ira.suapSemNota")}
+                  </div>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        {Object.keys(ajustes).length > 0 && (
+          <p>
+            <button type="button" className="link pequeno" onClick={() => aoMudar({})}>
+              {t("notas.ira.voltarSuap")}
+            </button>
+          </p>
+        )}
+      </section>
+    </div>
+  );
+}
+
+/** Nota de 0 a 10, com vírgula ou ponto. Grava ao sair do campo (ou com Enter). */
+function CampoNota({
+  rotulo,
+  valor,
+  doSuap,
+  aoMudar,
+}: {
+  rotulo: string;
+  valor: number | null;
+  doSuap: number | null;
+  aoMudar: (nota: number | null) => void;
+}) {
+  const formatado = valor !== null ? formatarNota(valor) : "";
+  const [texto, setTexto] = useState(formatado);
+  useEffect(() => setTexto(formatado), [formatado]);
+
+  const confirmar = () => {
+    const limpo = texto.trim().replace(",", ".");
+    if (limpo === "") return aoMudar(null);
+    const nota = Number(limpo);
+    if (Number.isFinite(nota) && nota >= 0 && nota <= 10) aoMudar(nota);
+    else setTexto(formatado);
+  };
+
+  return (
+    <input
+      className="ira-campo-nota"
+      type="text"
+      inputMode="decimal"
+      aria-label={rotulo}
+      placeholder={doSuap !== null ? formatarNota(doSuap) : "–"}
+      value={texto}
+      onChange={(e) => setTexto(e.target.value)}
+      onBlur={confirmar}
+      onKeyDown={(e) => {
+        if (e.key === "Enter") (e.target as HTMLInputElement).blur();
+      }}
+    />
   );
 }
