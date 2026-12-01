@@ -2598,3 +2598,19 @@ textarea {
   margin: 12px 0 0;
   font-size: 1rem;
 }
+
+/* "Abrir" nos próximos prazos do Início: aparece ao passar o mouse (ou com o teclado). */
+.inicio-abrir {
+  visibility: hidden;
+}
+
+.item:hover .inicio-abrir,
+.item:focus-within .inicio-abrir {
+  visibility: visible;
+}
+
+/* Filtro por matéria na aba Atividades. */
+.atividades-filtro select {
+  padding: 4px 8px;
+  font-size: 0.9rem;
+}

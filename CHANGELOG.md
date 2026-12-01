@@ -15,6 +15,8 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), e
 
 ### Mudou
 
+- **Abrir nas tarefas:** toda tarefa da Agenda tem o botão **Abrir**, e nos próximos prazos do Início ele aparece ao passar o mouse. A tarefa que veio do Moodle abre a página da atividade no navegador; as outras (do SUAP ou anotadas) abrem a aba **Atividades** já na matéria da tarefa.
+- **Moodle virou Atividades:** a aba do Moodle agora se chama **Atividades** e mostra as atividades do Moodle com prazo, cada uma com **Abrir no Moodle**, e uma caixa para ver só as de uma matéria.
 - **Conta do e-mail:** o endereço fica numa linha só, dentro de um botão com as iniciais; ao clicar, abre um menu com **Trocar e-mail** e **Desconectar** (fecha ao clicar fora ou com Esc).
 
 ## [1.2.1] (30/11/2026)

@@ -16,6 +16,7 @@ import {
   type Tarefa,
 } from "@better-student/shared";
 import { useSemestre } from "../contexto";
+import { abrirTarefa, useIrPara } from "../navegacao";
 import { destinoDaNovidade, destinoDoAviso, nomeDaDisciplina, textoDaNovidade, textoDoAviso, type Destino } from "../avisos";
 import { useSincronizacao } from "../sincronizacao";
 import { useAvisos } from "./Novidades";
@@ -157,6 +158,7 @@ function Prazos({
   aoIr: (destino: Destino) => void;
 }) {
   const { t } = useTranslation();
+  const ir = useIrPara();
   if (tarefas === null) return <section className="cartao inicio-cartao" />;
   const prazos = proximosPrazos(tarefas, agora);
   const vazio = FILAS.every((f) => prazos[f].length === 0);
@@ -186,6 +188,14 @@ function Prazos({
                     {d && <span className="pequeno suave">{d.nome}</span>}
                   </div>
                   <span className={`pequeno inicio-quando ${proximo ? "texto-atencao" : "suave"}`}>{quando}</span>
+                  <button
+                    type="button"
+                    className="botao pequeno inicio-abrir"
+                    title={tarefa.url ? t("agenda.abrirMoodleDica") : t("agenda.abrirAtividadesDica")}
+                    onClick={() => abrirTarefa(tarefa, ir)}
+                  >
+                    {t("agenda.abrir")}
+                  </button>
                 </li>
               );
             })}

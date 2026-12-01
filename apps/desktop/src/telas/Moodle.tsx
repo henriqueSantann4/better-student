@@ -16,11 +16,12 @@ import {
 } from "../moodle/api";
 
 /**
- * Moodle: login pelo SUAP (como no app oficial) e, por enquanto, a visão
- * das disciplinas e das próximas atividades com prazo. O próximo passo é
- * transformar essas atividades em tarefas da Agenda.
+ * Atividades (a aba do Moodle): login pelo SUAP (como no app oficial), as
+ * atividades do Moodle com prazo, cada uma com o botão para abrir a página
+ * dela, e as salas. `disciplinaId` = a matéria escolhida ao chegar por um
+ * "Abrir" da Agenda ou do Início (o filtro já vem nela).
  */
-export function Moodle() {
+export function Moodle({ disciplinaId = null }: { disciplinaId?: string | null }) {
   const { t } = useTranslation();
   const { banco } = useApp();
   const { atualizarMoodle } = useSincronizacao();
@@ -44,7 +45,7 @@ export function Moodle() {
   if (!moodleDisponivel()) {
     return (
       <section className="cartao estreito">
-        <h1>{t("moodle.titulo")}</h1>
+        <h1>{t("moodle.tituloAtividades")}</h1>
         <p className="suave">{t("moodle.soNoApp")}</p>
       </section>
     );
@@ -66,6 +67,7 @@ export function Moodle() {
   return (
     <PainelConectado
       site={site}
+      disciplinaInicial={disciplinaId}
       aoDesconectar={() => {
         void desconectar(site).then(() => setConectado(false));
       }}
@@ -110,7 +112,7 @@ function ConectarMoodle({
 
   return (
     <section className="cartao estreito">
-      <h1>{t("moodle.titulo")}</h1>
+      <h1>{t("moodle.tituloAtividades")}</h1>
       <p className="suave">{t("moodle.descricao")}</p>
       <ol className="passos pequeno">
         <li>{t("moodle.passo1")}</li>
@@ -150,8 +152,18 @@ function ConectarMoodle({
   );
 }
 
-function PainelConectado({ site, aoDesconectar }: { site: string; aoDesconectar: () => void }) {
+function PainelConectado({
+  site,
+  disciplinaInicial,
+  aoDesconectar,
+}: {
+  site: string;
+  disciplinaInicial: string | null;
+  aoDesconectar: () => void;
+}) {
   const { t } = useTranslation();
+  // "" = todas as matérias.
+  const [filtro, setFiltro] = useState(disciplinaInicial ?? "");
   const { atualizarMoodle } = useSincronizacao();
   const { dados } = useApp();
   const disciplinasApp = dados?.disciplinas ?? [];
@@ -201,7 +213,7 @@ function PainelConectado({ site, aoDesconectar }: { site: string; aoDesconectar:
   return (
     <>
       <header className="cabecalho">
-        <h1>{t("moodle.titulo")}</h1>
+        <h1>{t("moodle.tituloAtividades")}</h1>
         {painel && (
           <span className="suave">
             {painel.info.nomeSite} · {painel.info.nomeUsuario}
@@ -227,15 +239,7 @@ function PainelConectado({ site, aoDesconectar }: { site: string; aoDesconectar:
 
       {painel && (
         <>
-          <section className="cartao">
-            <h2>{t("moodle.proximas")}</h2>
-            {painel.atividades.length === 0 && <p className="suave">{t("moodle.semAtividades")}</p>}
-            <ul className="lista">
-              {painel.atividades.map((a) => (
-                <ItemAtividade key={a.id} atividade={a} />
-              ))}
-            </ul>
-          </section>
+          <ListaAtividades painel={painel} filtro={filtro} aoFiltrar={setFiltro} />
           <section className="cartao">
             <h2>{t("moodle.disciplinas", { count: painel.disciplinas.length })}</h2>
             <ul className="lista">
@@ -267,11 +271,12 @@ function PainelConectado({ site, aoDesconectar }: { site: string; aoDesconectar:
   );
 }
 
-function ItemAtividade({ atividade }: { atividade: AtividadeMoodle }) {
+function ItemAtividade({ atividade, cor }: { atividade: AtividadeMoodle; cor: string | null }) {
   const { t } = useTranslation();
   const atrasada = atividade.prazo < new Date().toISOString();
   return (
     <li className="item">
+      <span className="bolinha" style={{ background: cor ?? undefined }} />
       <span className={`etiqueta ${atrasada ? "reprovado" : "atencao"}`}>
         {t(`moodle.tipos.${atividade.tipo}`, { defaultValue: t("moodle.tipos.outro") })}
       </span>
@@ -287,5 +292,64 @@ function ItemAtividade({ atividade }: { atividade: AtividadeMoodle }) {
         </button>
       )}
     </li>
+  );
+}
+
+/**
+ * As atividades do Moodle com prazo, de todas as matérias ou de uma só. A
+ * atividade casa com a matéria do app pela sala do Moodle (código ou nome).
+ */
+function ListaAtividades({
+  painel,
+  filtro,
+  aoFiltrar,
+}: {
+  painel: PainelMoodle;
+  filtro: string;
+  aoFiltrar: (disciplinaId: string) => void;
+}) {
+  const { t } = useTranslation();
+  const { dados } = useApp();
+  const disciplinasApp = dados?.disciplinas ?? [];
+  const daMateria = (a: AtividadeMoodle) => {
+    const sala = painel.disciplinas.find((d) => d.id === a.disciplinaId);
+    return sala ? casarDisciplinaMoodle(sala, disciplinasApp) : null;
+  };
+  const lista = filtro ? painel.atividades.filter((a) => daMateria(a)?.id === filtro) : painel.atividades;
+  const escolhida = disciplinasApp.find((d) => d.id === filtro);
+
+  return (
+    <section className="cartao">
+      <div className="resumo-topo">
+        <h2>{t("moodle.proximas")}</h2>
+        <label className="atividades-filtro">
+          <span className="so-leitor">{t("moodle.filtro")}</span>
+          <select value={filtro} onChange={(e) => aoFiltrar(e.target.value)}>
+            <option value="">{t("moodle.todas")}</option>
+            {disciplinasApp.map((d) => (
+              <option key={d.id} value={d.id}>
+                {d.nome}
+              </option>
+            ))}
+          </select>
+        </label>
+      </div>
+      {lista.length === 0 &&
+        (escolhida ? (
+          <p className="suave">
+            {t("moodle.semAtividadesDa", { nome: escolhida.nome })}{" "}
+            <button type="button" className="link" onClick={() => aoFiltrar("")}>
+              {t("moodle.verTodas")}
+            </button>
+          </p>
+        ) : (
+          <p className="suave">{t("moodle.semAtividades")}</p>
+        ))}
+      <ul className="lista">
+        {lista.map((a) => (
+          <ItemAtividade key={a.id} atividade={a} cor={daMateria(a)?.cor ?? null} />
+        ))}
+      </ul>
+    </section>
   );
 }

@@ -4,6 +4,7 @@ import { invoke, isTauri } from "@tauri-apps/api/core";
 import type { Banco } from "@better-student/shared";
 import { abrirBanco } from "./banco";
 import { NoSemestreVisto, ProvedorApp, useApp } from "./contexto";
+import { ContextoIrPara } from "./navegacao";
 import { ehDuplicado } from "./formatos";
 import { Agenda } from "./telas/Agenda";
 import { Configuracoes } from "./telas/Configuracoes";
@@ -61,8 +62,11 @@ function Layout() {
   const [versaoNucleo, setVersaoNucleo] = useState<string | null>(null);
   // E-mail a abrir quando o Início leva para a tela de E-mail.
   const [emailAlvo, setEmailAlvo] = useState<string | null>(null);
+  // Matéria a mostrar em Atividades quando um "Abrir" (Agenda, Início) leva para lá.
+  const [atividadesAlvo, setAtividadesAlvo] = useState<string | null>(null);
   const irPara = (destino: Secao, alvo?: string) => {
     setEmailAlvo(destino === "email" ? (alvo ?? null) : null);
+    setAtividadesAlvo(destino === "moodle" ? (alvo ?? null) : null);
     setSecao(destino);
   };
   // A caixa "Enquanto você estava fora" abre uma vez, junto com o app.
@@ -124,6 +128,7 @@ function Layout() {
         </span>
       </nav>
       <main className="conteudo">
+        <ContextoIrPara.Provider value={irPara}>
         <AvisoErro />
         {dados === undefined || instituicao === undefined ? (
           <p className="suave">{t("app.carregando")}</p>
@@ -159,8 +164,9 @@ function Layout() {
         ) : secaoAtiva === "email" ? (
           <Email abrirId={emailAlvo} key={emailAlvo ?? "email"} />
         ) : (
-          <Moodle />
+          <Moodle disciplinaId={atividadesAlvo} key={atividadesAlvo ?? "moodle"} />
         )}
+        </ContextoIrPara.Provider>
       </main>
       {pronto && pergunta === "perguntar" && <PerguntaInicioWindows aoResponder={() => setPergunta("feita")} />}
       {pronto && caixa === "aberta" && <CaixaNovidades aoFechar={() => setCaixa("vista")} aoIr={setSecao} />}

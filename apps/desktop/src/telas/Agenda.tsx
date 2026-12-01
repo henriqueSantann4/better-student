@@ -20,6 +20,7 @@ import {
   type TipoTarefa,
 } from "@better-student/shared";
 import { useSemestre } from "../contexto";
+import { abrirTarefa, useIrPara } from "../navegacao";
 import { formatarDataEmail } from "../formatos";
 import { abrirNoNavegador } from "../moodle/api";
 import { useSincronizacao } from "../sincronizacao";
@@ -277,6 +278,7 @@ function ItemTarefa({
 }) {
   const { t } = useTranslation();
   const { banco } = useSemestre();
+  const ir = useIrPara();
   const [aberta, setAberta] = useState(false);
   const [editando, setEditando] = useState(false);
   const [novaSub, setNovaSub] = useState("");
@@ -364,11 +366,14 @@ function ItemTarefa({
             </button>
           </form>
           <div className="acoes">
-            {tarefa.url && (
-              <button type="button" className="botao" onClick={() => abrirNoNavegador(tarefa.url!)}>
-                {t("agenda.abrirMoodle")}
-              </button>
-            )}
+            <button
+              type="button"
+              className="botao"
+              title={tarefa.url ? t("agenda.abrirMoodleDica") : t("agenda.abrirAtividadesDica")}
+              onClick={() => abrirTarefa(tarefa, ir)}
+            >
+              {t("agenda.abrir")}
+            </button>
             <button type="button" className="botao" onClick={() => setEditando(true)}>
               {t("comum.editar")}
             </button>
