@@ -3,6 +3,11 @@ import { useTranslation } from "react-i18next";
 import {
   configuracao,
   gravarEscolhaInstituicao,
+  gravarPreferenciasAtualizacao,
+  lerPreferenciasAtualizacao,
+  MINUTOS_MAXIMO,
+  MINUTOS_MINIMO,
+  type PreferenciasAtualizacao,
   gravarLembretesPadrao,
   gravarPreferenciasNotificacao,
   lerPreferenciasNotificacao,
@@ -114,6 +119,7 @@ export function Configuracoes() {
         {aba === "materiais" && <Materiais />}
         {aba === "geral" && (
           <>
+            <AtualizacaoAutomatica />
             <InicioComWindows />
             <Aparencia />
           </>
@@ -359,6 +365,114 @@ function Contas() {
 const MINUTOS_DIA = 24 * 60;
 
 /** Abrir junto com o Windows: o estado vem do próprio Windows (ver inicioWindows.ts). */
+/**
+ * Atualização automática com o app aberto: ligar ou desligar, de quanto em
+ * quanto tempo (em minutos) e se busca ao voltar para a janela. Grava na
+ * hora; a sincronização lê as preferências a cada conferência.
+ */
+function AtualizacaoAutomatica() {
+  const { t } = useTranslation();
+  const { banco, acao } = useApp();
+  const [prefs, setPrefs] = useState<PreferenciasAtualizacao | null>(null);
+
+  useEffect(() => {
+    void lerPreferenciasAtualizacao(banco).then(setPrefs);
+  }, [banco]);
+  if (!prefs) return null;
+
+  function mudar(novas: PreferenciasAtualizacao) {
+    setPrefs(novas);
+    void acao(() => gravarPreferenciasAtualizacao(banco, novas));
+  }
+
+  return (
+    <Secao titulo={t("config.atualizacao.titulo")} dica={t("config.atualizacao.dica")}>
+      <label className="linha-marcar">
+        <input type="checkbox" checked={prefs.ativa} onChange={(e) => mudar({ ...prefs, ativa: e.target.checked })} />
+        <strong>{t("config.atualizacao.ligar")}</strong>
+      </label>
+      <ul className="lista-marcar">
+        <li>
+          <CampoMinutos
+            rotulo={t("config.atualizacao.moodleEmail")}
+            valor={prefs.minutosMoodleEmail}
+            desligado={!prefs.ativa}
+            aoMudar={(minutos) => mudar({ ...prefs, minutosMoodleEmail: minutos })}
+          />
+        </li>
+        <li>
+          <CampoMinutos
+            rotulo={t("config.atualizacao.suap")}
+            valor={prefs.minutosSuap}
+            desligado={!prefs.ativa}
+            aoMudar={(minutos) => mudar({ ...prefs, minutosSuap: minutos })}
+          />
+        </li>
+        <li>
+          <label className="linha-marcar">
+            <input
+              type="checkbox"
+              disabled={!prefs.ativa}
+              checked={prefs.aoVoltar}
+              onChange={(e) => mudar({ ...prefs, aoVoltar: e.target.checked })}
+            />
+            <span>
+              {t("config.atualizacao.aoVoltar")}
+              <span className="pequeno suave"> · {t("config.atualizacao.aoVoltarDica")}</span>
+            </span>
+          </label>
+        </li>
+      </ul>
+      <p className="pequeno suave">{t("config.atualizacao.limites", { minimo: MINUTOS_MINIMO, maximo: MINUTOS_MAXIMO })}</p>
+    </Secao>
+  );
+}
+
+/** Minutos entre as buscas. Grava ao sair do campo; fora dos limites, ajusta ao limite. */
+function CampoMinutos({
+  rotulo,
+  valor,
+  desligado,
+  aoMudar,
+}: {
+  rotulo: string;
+  valor: number;
+  desligado: boolean;
+  aoMudar: (minutos: number) => void;
+}) {
+  const { t } = useTranslation();
+  const [texto, setTexto] = useState(String(valor));
+  useEffect(() => setTexto(String(valor)), [valor]);
+
+  const confirmar = () => {
+    const n = lerNumero(texto);
+    if (n === null) return setTexto(String(valor));
+    const minutos = Math.min(MINUTOS_MAXIMO, Math.max(MINUTOS_MINIMO, Math.round(n)));
+    setTexto(String(minutos));
+    if (minutos !== valor) aoMudar(minutos);
+  };
+
+  return (
+    <label className="linha-minutos">
+      <span>{rotulo}</span>
+      <input
+        type="number"
+        min={MINUTOS_MINIMO}
+        max={MINUTOS_MAXIMO}
+        step={1}
+        disabled={desligado}
+        value={texto}
+        onChange={(e) => setTexto(e.target.value)}
+        onBlur={confirmar}
+        onKeyDown={(e) => {
+          if (e.key === "Enter") (e.target as HTMLInputElement).blur();
+        }}
+      />
+      <span className="suave">{t("config.atualizacao.minutos")}</span>
+    </label>
+  );
+}
+
 function InicioComWindows() {
   const { t } = useTranslation();
   const [ligado, setLigado] = useState<boolean | null>(null);

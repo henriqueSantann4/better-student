@@ -28,7 +28,9 @@ export type ChaveConfiguracao =
   /** I.R.A. parcial: matérias escolhidas e notas corrigidas pelo aluno, por semestre (ver regras/ira). */
   | "iraParcial"
   /** Notas do Moodle que o aluno ligou (ou recusou) a avaliações do SUAP, por disciplina (ver moodle/avaliacoes). */
-  | "escolhasNotasMoodle";
+  | "escolhasNotasMoodle"
+  /** Atualização automática com o app aberto: ligada, intervalos e ao voltar para a janela (ver regras/atualizacao). */
+  | "atualizacaoAutomatica";
 
 /** Configurações gerais, guardadas como JSON numa tabela chave/valor. */
 export const configuracao = {

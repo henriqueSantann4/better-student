@@ -620,6 +620,17 @@
       "testeFalhou": "Não consegui mostrar: {{erro}}",
       "soNoApp": "As notificações do Windows só funcionam no app instalado."
     },
+    "atualizacao": {
+      "titulo": "Atualização automática",
+      "dica": "Com o app aberto, ele busca sozinho o que há de novo no SUAP, no Moodle e no e-mail. Com o app fechado, nada roda. A busca ao abrir o app e o botão Atualizar continuam valendo.",
+      "ligar": "Atualizar sozinho enquanto o app está aberto",
+      "moodleEmail": "Moodle e e-mail a cada",
+      "suap": "SUAP a cada",
+      "minutos": "minutos",
+      "aoVoltar": "Atualizar ao voltar para a janela",
+      "aoVoltarDica": "busca o que já passou do tempo quando você volta para o app (por exemplo, depois de deixá-lo minimizado)",
+      "limites": "De {{minimo}} a {{maximo}} minutos. O SUAP é a busca mais pesada (abre a janela escondida e várias páginas), por isso tem um tempo próprio."
+    },
     "inicio": {
       "titulo": "Iniciar com o Windows",
       "dica": "O app abre sozinho quando o computador liga. Também dá para desligar pelo Gerenciador de Tarefas, na aba Aplicativos de inicialização.",

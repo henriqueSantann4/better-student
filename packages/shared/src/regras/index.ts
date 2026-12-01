@@ -11,3 +11,4 @@ export * from "./inicio.ts";
 export * from "./avisos.ts";
 export * from "./notificacoes.ts";
 export * from "./ira.ts";
+export * from "./atualizacao.ts";

@@ -1,6 +1,7 @@
 /**
- * Atualização de tudo (SUAP, Moodle e e-mail) ao abrir o app e no botão
- * Atualizar. Cada fonte roda por conta própria: uma que falhar não segura as
+ * Atualização de tudo (SUAP, Moodle e e-mail) ao abrir o app, no botão
+ * Atualizar e, com o app aberto, de tempos em tempos e ao voltar para a
+ * janela (intervalos em Configurações, ver `regras/atualizacao.ts`). Cada fonte roda por conta própria: uma que falhar não segura as
  * outras. O que vier de novo vira "novidade" no banco, para a caixa
  * "Enquanto você estava fora".
  *
@@ -14,6 +15,8 @@ import {
   casarDisciplinaMoodle,
   casarNotasMoodle,
   configuracao,
+  fontesVencidas,
+  lerPreferenciasAtualizacao,
   lerEscolhasMoodle,
   horarios as repoHorarios,
   precisaBuscaCompleta,
@@ -83,6 +86,27 @@ export function ProvedorSincronizacao({ children }: { children: ReactNode }) {
   const pararEspera = useRef<(() => void) | null>(null);
 
   const marcar = useCallback((fonte: Fonte, estado: EstadoFonte) => setFontes((f) => ({ ...f, [fonte]: estado })), []);
+  const fontesRef = useRef(fontes);
+  fontesRef.current = fontes;
+
+  /**
+   * Quando cada fonte foi buscada pela última vez (para a atualização
+   * automática) e quais estão buscando agora (para não começar uma busca da
+   * mesma fonte por cima da outra). Ficam em `useRef`: mudam sem redesenhar a tela.
+   */
+  const ultimas = useRef<Record<Fonte, number | null>>({ suap: null, moodle: null, email: null });
+  const emAndamento = useRef(new Set<Fonte>());
+  const rodar = useCallback(async (fonte: Fonte, buscar: () => Promise<void>) => {
+    if (emAndamento.current.has(fonte)) return;
+    emAndamento.current.add(fonte);
+    // Conta a partir do começo: uma busca que falha não é repetida a cada minuto.
+    ultimas.current[fonte] = Date.now();
+    try {
+      await buscar();
+    } finally {
+      emAndamento.current.delete(fonte);
+    }
+  }, []);
 
   /** Depois de gravar: as telas leem o banco de novo. */
   const avisarTelas = useCallback(async () => {
@@ -246,20 +270,48 @@ export function ProvedorSincronizacao({ children }: { children: ReactNode }) {
     if (rodando.current) return;
     rodando.current = true;
     try {
-      await Promise.all([atualizarSuap(false), atualizarMoodle(), atualizarEmail()]);
+      await Promise.all([
+        rodar("suap", () => atualizarSuap(false)),
+        rodar("moodle", atualizarMoodle),
+        rodar("email", atualizarEmail),
+      ]);
     } finally {
       // Provas do SUAP e atividades do Moodle podem ter mudado: os lembretes do Windows acompanham.
       void reprogramarLembretes(banco).catch(() => undefined);
       rodando.current = false;
       setPrimeiraFeita(true);
     }
-  }, [banco, atualizarSuap, atualizarMoodle, atualizarEmail]);
+  }, [banco, rodar, atualizarSuap, atualizarMoodle, atualizarEmail]);
+
+  /**
+   * Atualização automática: busca só as fontes que já passaram do intervalo.
+   * As preferências são lidas a cada vez, então o que o aluno muda em
+   * Configurações vale na hora.
+   */
+  const atualizarVencidas = useCallback(async () => {
+    if (rodando.current) return;
+    const prefs = await lerPreferenciasAtualizacao(banco).catch(() => null);
+    if (!prefs) return;
+    const vencidas = fontesVencidas(ultimas.current, prefs, Date.now()).filter(
+      // SUAP pedindo login: só o aluno resolve, pelo "Entrar no SUAP" do menu.
+      (f) => !(f === "suap" && fontesRef.current.suap.estado === "entrar"),
+    );
+    if (vencidas.length === 0) return;
+    const buscar: Record<Fonte, () => Promise<void>> = {
+      suap: () => atualizarSuap(false),
+      moodle: atualizarMoodle,
+      email: atualizarEmail,
+    };
+    await Promise.all(vencidas.map((f) => rodar(f, buscar[f])));
+    void reprogramarLembretes(banco).catch(() => undefined);
+  }, [banco, rodar, atualizarSuap, atualizarMoodle, atualizarEmail]);
 
   const entrarNoSuap = useCallback(async () => {
     const servidor = await lerServidorSuap(banco);
     if (!servidor) return;
     pararEspera.current?.();
     marcar("suap", { estado: "buscando" });
+    ultimas.current.suap = Date.now();
     await registrarBuscaSuap(banco, { etapa: "iniciado", escondida: false });
     try {
       pararEspera.current = await buscarBoletimNoSuap(
@@ -290,11 +342,11 @@ export function ProvedorSincronizacao({ children }: { children: ReactNode }) {
     if (rodando.current) return;
     rodando.current = true;
     try {
-      await atualizarSuap(true);
+      await rodar("suap", () => atualizarSuap(true));
     } finally {
       rodando.current = false;
     }
-  }, [atualizarSuap]);
+  }, [rodar, atualizarSuap]);
 
   // Uma vez ao abrir o app, quando já existe semestre e faculdade escolhida.
   const comecou = useRef(false);
@@ -304,6 +356,27 @@ export function ProvedorSincronizacao({ children }: { children: ReactNode }) {
     comecou.current = true;
     void atualizar();
   }, [pronto, atualizar]);
+
+  // Depois da primeira busca: confere a cada minuto o que já venceu e, ao
+  // voltar para a janela (se o aluno quiser), busca o que passou do intervalo.
+  // O Windows pode pausar o relógio de uma janela minimizada; a volta cobre isso.
+  useEffect(() => {
+    if (!primeiraFeita) return;
+    const relogio = window.setInterval(() => void atualizarVencidas(), 60_000);
+    const aoVoltar = () => {
+      if (document.visibilityState !== "visible") return;
+      void lerPreferenciasAtualizacao(banco)
+        .then((prefs) => (prefs.aoVoltar ? atualizarVencidas() : undefined))
+        .catch(() => undefined);
+    };
+    window.addEventListener("focus", aoVoltar);
+    document.addEventListener("visibilitychange", aoVoltar);
+    return () => {
+      window.clearInterval(relogio);
+      window.removeEventListener("focus", aoVoltar);
+      document.removeEventListener("visibilitychange", aoVoltar);
+    };
+  }, [primeiraFeita, banco, atualizarVencidas]);
 
   useEffect(() => () => pararEspera.current?.(), []);
 

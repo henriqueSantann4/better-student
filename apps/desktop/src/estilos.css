@@ -2133,6 +2133,17 @@ textarea {
   cursor: pointer;
 }
 
+/* Minutos da atualização automática, em Configurações. */
+.linha-minutos {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.linha-minutos input {
+  width: 5.5em;
+}
+
 .lista-marcar {
   display: flex;
   flex-direction: column;
