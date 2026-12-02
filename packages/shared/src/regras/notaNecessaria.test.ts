@@ -95,9 +95,9 @@ describe("simulador da média", () => {
   });
 
   it("fórmula desconhecida não é chutada; a que não bate com o SUAP avisa", () => {
-    const d = detalhe("Fórmula", ["P1", "Prova", "Prova", 7], ["T1", "Trabalho", "Trab", 9.5]);
+    const d = detalhe("Fórmula", ["P1", "Prova", "Prova", 6], ["T1", "Trabalho", "Trab", 9]);
     assert.equal(sim(d, "texto sem fórmula").formula, null);
-    assert.equal(sim(d, null, { formula: "P1*0,6+T1*0,4" }, 7.8).naoBate, true);
-    assert.equal(sim(d, null, { formula: "P1*0,7+T1*0,3" }, 7.8).naoBate, false);
+    assert.equal(sim(d, null, { formula: "P1*0,6+T1*0,4" }, 6.9).naoBate, true);
+    assert.equal(sim(d, null, { formula: "P1*0,7+T1*0,3" }, 6.9).naoBate, false);
   });
 });

@@ -13,8 +13,8 @@ const detalhe: DetalheNotasSuap = {
       forma: "Fórmula",
       legenda: [],
       avaliacoes: [
-        { sigla: "P1", tipo: "Prova", descricao: "Avaliação Bimestral", data: "2026-09-23", peso: null, nota: 5 },
-        { sigla: "T1", tipo: "Trabalho", descricao: "Nota de Trabalho", data: "2026-09-23", peso: null, nota: 2.9 },
+        { sigla: "P1", tipo: "Prova", descricao: "Avaliação Bimestral", data: "2026-09-23", peso: null, nota: 6 },
+        { sigla: "T1", tipo: "Trabalho", descricao: "Nota de Trabalho", data: "2026-09-23", peso: null, nota: 2.5 },
         { sigla: "P2", tipo: "Prova", descricao: "Segunda avaliação", data: "2026-11-18", peso: null, nota: null },
         { sigla: "T2", tipo: "Trabalho", descricao: "Segunda nota de trabalho", data: "2026-11-18", peso: null, nota: null },
       ],
@@ -30,9 +30,9 @@ const nota = (nome: string, valor: number | null, maxima: number | null, corrigi
 const notas = [
   nota("SÁBADO LETIVO - 29/08/26", 9, 10, "2026-09-02T14:00:00Z"),
   nota("EXERCÍCIOS DE FIXAÇÃO", 10, 10, "2026-09-28T17:00:00Z"),
-  nota("ATIVIDADE AVALIATIVA 1 - 2026", 4.95, 7, "2026-09-28T12:00:00Z"),
+  nota("ATIVIDADE AVALIATIVA 1 - 2026", 5.95, 7, "2026-09-28T12:00:00Z"),
   nota("LISTA DE EXERCÍCIOS", null, 100, null),
-  nota("SEGUNDA ATIVIDADE AVALIATIVA", 5.74, 7, "2026-11-25T11:00:00Z"),
+  nota("SEGUNDA ATIVIDADE AVALIATIVA", 6.2, 7, "2026-11-25T11:00:00Z"),
 ];
 
 describe("pistas", () => {
@@ -52,11 +52,11 @@ describe("pistas", () => {
 });
 
 describe("notas do Moodle nas avaliações do SUAP", () => {
-  it("acha a P2 com certeza, aprendendo com a P1 que já bateu (5 no SUAP, 4,95 no Moodle)", () => {
+  it("acha a P2 com certeza, aprendendo com a P1 que já bateu (6 no SUAP, 5,95 no Moodle)", () => {
     const casadas = casarNotasMoodle(detalhe, notas);
     assert.equal(casadas.length, 1);
     assert.equal(casadas[0]!.sigla, "P2");
-    assert.equal(casadas[0]!.nota, 5.74);
+    assert.equal(casadas[0]!.nota, 6.2);
     assert.equal(casadas[0]!.confianca, "alta");
   });
 
@@ -69,7 +69,7 @@ describe("notas do Moodle nas avaliações do SUAP", () => {
 
   it("quando o SUAP lança a nota, o casamento some (vale a do SUAP)", () => {
     const lancada = structuredClone(detalhe);
-    lancada.etapas[0]!.avaliacoes[2]!.nota = 5.7;
+    lancada.etapas[0]!.avaliacoes[2]!.nota = 6.2;
     assert.deepEqual(casarNotasMoodle(lancada, notas), []);
   });
 

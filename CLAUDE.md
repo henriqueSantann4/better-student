@@ -33,7 +33,8 @@ Este arquivo passa o contexto de uma conversa de planejamento (feita no Claude) 
 - **1.2.0** (30/11/2026, tag `v1.2.0`): primeira da série 1.2 (o Antonio decidiu sair da 1.1.x). Horas complementares numa aba só (progresso, quadro por tipo, enviadas e envio), abrir junto com o Windows, lembretes próprios de cada tarefa e aviso quando um download de Materiais falha. Resumo em [`CHANGELOG.md`](CHANGELOG.md).
 - **1.2.1** (30/11/2026, tag `v1.2.1`): Configurações em abas no topo; Notas como boletim em tabela, com "Detalhes" numa janela (como a nota é calculada, Moodle, próximas avaliações); critérios de avaliação buscados no Plano de Aulas em toda atualização. Resumo em [`CHANGELOG.md`](CHANGELOG.md).
 - **1.3.0** (01/12/2026, tag `v1.3.0`): primeira da série 1.3 (o Antonio decidiu sair da 1.2.x). Semestres anteriores do SUAP com a caixa de semestre (Notas, Faltas, Grade, Materiais), I.R.A. do SUAP e I.R.A. parcial, notas do Moodle casadas com as avaliações do SUAP, atualização automática com o app aberto, aba Atividades (pendentes do SUAP, Moodle e Agenda) com Abrir, pulsação ao chegar por um clique, conta do e-mail num menu e menu reordenado. Resumo em [`CHANGELOG.md`](CHANGELOG.md).
-- **Próxima:** 1.3.1, e assim por diante. O Antonio decide quando sair da série 1.3.x.
+- **1.3.1** (02/12/2026, tag `v1.3.1`): simulador "Quanto preciso tirar", aba Mensagens (caixa do SUAP, lida no app) e aba Chat (conversas do Moodle, com emoji, botão e imagem). Migration 0014: a 1.3.0 não abre o banco depois dela. Resumo em [`CHANGELOG.md`](CHANGELOG.md).
+- **Próxima:** 1.3.2, e assim por diante. O Antonio decide quando sair da série 1.3.x.
 - A versão fica em quatro lugares, que devem andar juntos: `apps/desktop/package.json`, `packages/shared/package.json`, `apps/desktop/src-tauri/tauri.conf.json` e `apps/desktop/src-tauri/Cargo.toml`.
 
 ## Estado atual
