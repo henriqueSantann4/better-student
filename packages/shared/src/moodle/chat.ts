@@ -192,10 +192,11 @@ export const TAMANHO_MAXIMO_CHAT = 4096;
 /** Cores dos botões, todas com letra branca legível. */
 export const CORES_BOTAO = ["#3b5bdb", "#2b8a3e", "#c92a2a", "#a61e4d", "#5f3dc4", "#495057"] as const;
 
-/** Algo além do texto: um botão com link, ou uma imagem (ou GIF) da internet. */
+/** Algo além do texto. Tudo já está na internet: o chat do Moodle não recebe arquivos. */
 export type AnexoChat =
   | { tipo: "botao"; rotulo: string; endereco: string; cor: string }
-  | { tipo: "imagem"; endereco: string };
+  | { tipo: "arquivo"; rotulo: string; endereco: string }
+  | { tipo: "imagem" | "video" | "audio"; endereco: string };
 
 /** Endereço `https` completo; `null` = não serve. Sem "https://", o app põe. */
 export function enderecoSeguro(digitado: string): string | null {
@@ -212,14 +213,78 @@ export function enderecoSeguro(digitado: string): string | null {
 
 const paraAtributo = (texto: string) => textoParaEnviar(texto).replace(/"/g, "&quot;");
 
-/** O que vai para o Moodle: só texto, ou o texto com o botão ou a imagem. "" = nada a enviar. */
+/** Nome do arquivo no fim do endereço; "" = o endereço não tem um. */
+export function nomeDoArquivo(endereco: string): string {
+  try {
+    const ultimo = decodeURIComponent(new URL(endereco).pathname.split("/").at(-1) ?? "");
+    return /\.[a-z0-9]{2,5}$/i.test(ultimo) ? ultimo.slice(0, 60) : "";
+  } catch {
+    return "";
+  }
+}
+
+/**
+ * Marcas de formatação: `**negrito**`, linha com "# " (título) e linhas com
+ * "- " (lista). O negrito precisa estar solto, para um `a**b**c` de código não
+ * virar negrito. `rico: false` = não tem marca, vai como texto comum.
+ */
+export function formatarTexto(texto: string): { html: string; rico: boolean } {
+  let rico = false;
+  const linha = (l: string) =>
+    textoParaEnviar(l).replace(/(^|[^\w*])\*\*(\S(?:[^*\n]*\S)?)\*\*(?![\w*])/g, (_, antes: string, dentro: string) => {
+      rico = true;
+      return `${antes}<strong>${dentro}</strong>`;
+    });
+  const partes: string[] = [];
+  let paragrafo: string[] = [];
+  let itens: string[] = [];
+  const fechar = () => {
+    if (paragrafo.length) partes.push(`<p>${paragrafo.join("<br>")}</p>`);
+    if (itens.length) partes.push(`<ul>${itens.map((x) => `<li>${x}</li>`).join("")}</ul>`);
+    paragrafo = [];
+    itens = [];
+  };
+  for (const l of texto.trim().split(/\r?\n/)) {
+    const titulo = /^# +(\S.*)$/.exec(l);
+    const item = /^- +(\S.*)$/.exec(l);
+    if (titulo) {
+      fechar();
+      rico = true;
+      partes.push(`<h3>${linha(titulo[1]!)}</h3>`);
+    } else if (item) {
+      if (paragrafo.length) fechar();
+      rico = true;
+      itens.push(linha(item[1]!));
+    } else {
+      if (itens.length) fechar();
+      paragrafo.push(linha(l));
+    }
+  }
+  fechar();
+  return rico ? { html: partes.join(""), rico } : { html: textoParaEnviar(texto), rico };
+}
+
+/** O que vai para o Moodle: o texto e, se houver, o anexo. "" = nada a enviar. */
 export function montarMensagem(texto: string, anexo: AnexoChat | null): string {
-  const escrito = textoParaEnviar(texto);
-  if (!anexo) return escrito;
-  const antes = escrito ? `<p>${escrito.replace(/\r?\n/g, "<br>")}</p>` : "";
-  if (anexo.tipo === "imagem") return `${antes}<img src="${paraAtributo(anexo.endereco)}" alt="Imagem" style="max-width:100%;">`;
-  const cor = (CORES_BOTAO as readonly string[]).includes(anexo.cor) ? anexo.cor : CORES_BOTAO[0];
-  return `${antes}<a href="${paraAtributo(anexo.endereco)}" style="display:inline-block;background:${cor};color:#fff;padding:10px 20px;border-radius:6px;text-decoration:none;font-weight:bold;">${textoParaEnviar(anexo.rotulo)}</a>`;
+  const { html, rico } = formatarTexto(texto);
+  if (!anexo) return html;
+  const antes = !html ? "" : rico ? html : `<p>${html.replace(/\r?\n/g, "<br>")}</p>`;
+  const url = paraAtributo(anexo.endereco);
+  switch (anexo.tipo) {
+    case "imagem":
+      return `${antes}<img src="${url}" alt="Imagem" style="max-width:100%;">`;
+    case "video":
+      // O link de dentro aparece onde o vídeo não puder tocar (e na prévia da conversa).
+      return `${antes}<video src="${url}" controls="controls" preload="metadata" width="320"><a href="${url}">Vídeo</a></video>`;
+    case "audio":
+      return `${antes}<audio src="${url}" controls="controls" preload="metadata"><a href="${url}">Áudio</a></audio>`;
+    case "arquivo":
+      return `${antes}<a href="${url}" style="display:inline-block;border:1px solid #868e96;padding:8px 14px;border-radius:6px;text-decoration:none;">Arquivo: ${textoParaEnviar(anexo.rotulo)}</a>`;
+    case "botao": {
+      const cor = (CORES_BOTAO as readonly string[]).includes(anexo.cor) ? anexo.cor : CORES_BOTAO[0];
+      return `${antes}<a href="${url}" style="display:inline-block;background:${cor};color:#fff;padding:10px 20px;border-radius:6px;text-decoration:none;font-weight:bold;">${textoParaEnviar(anexo.rotulo)}</a>`;
+    }
+  }
 }
 
 /** Alguém de uma sala do Moodle. */

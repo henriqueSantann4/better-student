@@ -275,7 +275,7 @@
       "mais_other": "Mostrar mais ({{count}})",
       "fora": "Outras pessoas do Moodle"
     },
-    "ferramentas": { "emoji": "Emoji", "botao": "Botão com link", "imagem": "Imagem ou GIF" },
+    "ferramentas": { "emoji": "Emoji", "formato": "Formatar texto", "botao": "Botão com link", "imagem": "Imagem ou GIF", "midia": "Vídeo ou áudio", "arquivo": "Arquivo por link" },
     "emojis": { "rostos": "Rostos", "gestos": "Gestos", "coracoes": "Corações e festa", "escola": "Estudos", "animais": "Animais", "comida": "Comida" },
     "botao": {
       "texto": "Texto do botão",
@@ -290,6 +290,28 @@
       "dica": "O chat do Moodle não recebe arquivos do computador. Na internet, clique na imagem com o botão direito, copie o endereço dela e cole aqui.",
       "falhou": "Esse endereço não é de uma imagem que dê para mostrar.",
       "usar": "Colocar na mensagem"
+    },
+    "formato": {
+      "negrito": "Negrito",
+      "titulo": "Título",
+      "lista": "Lista",
+      "exemplo": "texto",
+      "dica": "Selecione o texto e escolha. Também dá para digitar: **negrito**, # título e - item da lista.",
+      "previa": "Como vai ficar:"
+    },
+    "midia": {
+      "endereco": "Endereço do vídeo ou do áudio",
+      "dica": "Precisa ser o endereço do próprio arquivo (como .mp4 ou .mp3). Para YouTube, use o botão com link.",
+      "video": "Vídeo",
+      "audio": "Áudio",
+      "achou": "{{tipo}} encontrado.",
+      "falhou": "Esse endereço não é de um vídeo ou áudio que dê para tocar."
+    },
+    "arquivo": {
+      "endereco": "Link do arquivo",
+      "nome": "Nome que aparece",
+      "exemplo": "Ex.: Lista 1.pdf",
+      "dica": "O arquivo precisa já estar na internet, como no Google Drive. Confira lá quem pode abrir."
     },
     "imagem": "Imagem",
     "enderecoRuim": "Use um endereço que comece com https://",

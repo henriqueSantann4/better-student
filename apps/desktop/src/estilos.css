@@ -3162,3 +3162,25 @@ textarea {
   width: 100%;
   margin-bottom: 8px;
 }
+
+.chat-previa-formato {
+  max-height: 140px;
+  overflow-y: auto;
+  margin-bottom: 8px;
+  padding: 8px 12px;
+  border: 1px dashed var(--borda-forte);
+  border-radius: 8px;
+}
+
+.chat-painel .acoes {
+  flex-wrap: wrap;
+}
+
+/* Com mais ferramentas, elas ficam numa linha acima do campo. */
+.chat-escrever {
+  flex-wrap: wrap;
+}
+
+.chat-ferramentas {
+  flex-basis: 100%;
+}

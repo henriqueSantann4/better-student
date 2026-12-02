@@ -1,6 +1,6 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { enderecoSeguro, filtrarPessoas, formatacaoDoChat, juntarPessoas, lerParticipantes, juntarMensagens, lerConversas, lerEnvio, lerMensagensChat, lerPessoasAchadas, montarMensagem, textoDoChat, textoParaEnviar } from "./chat.ts";
+import { enderecoSeguro, filtrarPessoas, formatacaoDoChat, formatarTexto, juntarPessoas, lerParticipantes, juntarMensagens, lerConversas, lerEnvio, lerMensagensChat, lerPessoasAchadas, montarMensagem, nomeDoArquivo, textoDoChat, textoParaEnviar } from "./chat.ts";
 import { ErroMoodle } from "./moodle.ts";
 
 const pessoa = (id: number, fullname: string) => ({ id, fullname, isonline: id === 2 });
@@ -82,6 +82,25 @@ describe("chat do Moodle", () => {
       }).map((p) => [p.nome, p.conversaId]),
       [["Colega Um", 10], ["Colega Dois", null]],
     );
+  });
+
+  it("formata título, negrito e lista, sem deixar passar HTML", () => {
+    assert.equal(formatarTexto("# Aviso <b>\nOi **turma**!\n- um\n- **dois**\nfim").html,
+      "<h3>Aviso &lt;b&gt;</h3><p>Oi <strong>turma</strong>!</p><ul><li>um</li><li><strong>dois</strong></li></ul><p>fim</p>");
+    for (const codigo of ["a**b**c", "2 ** 3 ** 4", "#include <x>", "-1 + 2", "x - y"]) {
+      assert.deepEqual(formatarTexto(codigo).rico, false, codigo);
+      assert.equal(textoDoChat(montarMensagem(codigo, null)), codigo);
+    }
+  });
+
+  it("vídeo, áudio e arquivo pelo endereço", () => {
+    const video = montarMensagem("veja", { tipo: "video", endereco: "https://x.com/a.mp4" });
+    assert.ok(video.startsWith('<p>veja</p><video src="https://x.com/a.mp4" controls'));
+    assert.equal(textoDoChat(video), "veja\nVídeo");
+    assert.equal(textoDoChat(montarMensagem("", { tipo: "audio", endereco: "https://x.com/a.mp3" })), "Áudio");
+    assert.equal(textoDoChat(montarMensagem("", { tipo: "arquivo", rotulo: "Lista <1>", endereco: "https://x.com/l.pdf" })), "Arquivo: Lista <1>");
+    assert.equal(nomeDoArquivo("https://x.com/pasta/Lista%201.pdf?dl=1"), "Lista 1.pdf");
+    assert.equal(nomeDoArquivo("https://drive.google.com/file/d/abc/view"), "");
   });
 
   it("pessoas das salas: uma vez cada, sem o próprio aluno, professores primeiro", () => {

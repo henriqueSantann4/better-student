@@ -7,6 +7,7 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), e
 ### Novo
 
 - **Pessoas no Chat:** a aba Pessoas já mostra os professores e colegas das suas matérias. Filtre por matéria ou digite parte do nome.
+- **Mais no Chat:** texto com negrito, título e lista (com prévia), vídeo, áudio e arquivo pelo link.
 
 ## [1.3.1] (02/12/2026)
 

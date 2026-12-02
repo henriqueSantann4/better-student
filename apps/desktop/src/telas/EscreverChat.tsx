@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { CORES_BOTAO, enderecoSeguro, montarMensagem, TAMANHO_MAXIMO_CHAT, type AnexoChat } from "@better-student/shared";
+import { CORES_BOTAO, enderecoSeguro, formatarTexto, montarMensagem, nomeDoArquivo, TAMANHO_MAXIMO_CHAT, type AnexoChat } from "@better-student/shared";
+import { TextoFormatado } from "./TextoFormatado";
 
 /**
  * Emojis do seletor, por código (o Windows desenha cada um). Faixas do
@@ -16,11 +17,11 @@ const EMOJIS: { grupo: string; codigos: number[] }[] = [
   { grupo: "comida", codigos: [...faixa(0x1f345, 0x1f370), ...faixa(0x1f354, 0x1f35f), 0x2615, 0x1f37a, 0x1f382] },
 ];
 
-type Painel = "emoji" | "botao" | "imagem" | null;
+type Painel = "emoji" | "formato" | "botao" | "imagem" | "midia" | "arquivo" | null;
 
 /**
- * O campo de escrever do chat, com emoji, botão e imagem ou GIF. O chat do
- * Moodle não guarda arquivos: imagem e GIF vão pelo endereço na internet.
+ * O campo de escrever do chat: emoji, formatação, botão, imagem, vídeo, áudio
+ * e arquivo. O chat do Moodle não guarda arquivos: vão pelo endereço.
  */
 export function EscreverChat({ aoEnviar }: { aoEnviar: (html: string) => Promise<boolean> }) {
   const { t } = useTranslation();
@@ -31,6 +32,7 @@ export function EscreverChat({ aoEnviar }: { aoEnviar: (html: string) => Promise
   const campo = useRef<HTMLTextAreaElement>(null);
 
   const html = montarMensagem(texto, anexo);
+  const formatado = formatarTexto(texto);
   const longa = html.length > TAMANHO_MAXIMO_CHAT;
 
   async function enviar(e?: FormEvent) {
@@ -54,6 +56,32 @@ export function EscreverChat({ aoEnviar }: { aoEnviar: (html: string) => Promise
     requestAnimationFrame(() => {
       el?.focus();
       el?.setSelectionRange(inicio + emoji.length, inicio + emoji.length);
+    });
+  }
+
+  /** Negrito no trecho marcado; título e lista, nas linhas marcadas. */
+  function formatar(marca: "negrito" | "titulo" | "lista") {
+    const el = campo.current;
+    const [inicio, fim] = [el?.selectionStart ?? texto.length, el?.selectionEnd ?? texto.length];
+    let novo: string;
+    let marcado: [number, number];
+    if (marca === "negrito") {
+      const dentro = texto.slice(inicio, fim).trim() || t("chat.formato.exemplo");
+      novo = `${texto.slice(0, inicio)}**${dentro}**${texto.slice(fim)}`;
+      marcado = [inicio + 2, inicio + 2 + dentro.length];
+    } else {
+      const sinal = marca === "titulo" ? "# " : "- ";
+      const comeco = texto.lastIndexOf("\n", inicio - 1) + 1;
+      const ate = texto.indexOf("\n", fim);
+      const ultimo = ate < 0 ? texto.length : ate;
+      const linhas = (texto.slice(comeco, ultimo) || t("chat.formato.exemplo")).split("\n").map((l) => (l.startsWith(sinal) ? l : sinal + l)).join("\n");
+      novo = texto.slice(0, comeco) + linhas + texto.slice(ultimo);
+      marcado = [comeco + sinal.length, comeco + linhas.length];
+    }
+    setTexto(novo);
+    requestAnimationFrame(() => {
+      el?.focus();
+      el?.setSelectionRange(...marcado);
     });
   }
 
@@ -82,6 +110,28 @@ export function EscreverChat({ aoEnviar }: { aoEnviar: (html: string) => Promise
       )}
       {painel === "botao" && <NovoBotao aoPronto={anexar} />}
       {painel === "imagem" && <NovaImagem aoPronto={anexar} />}
+      {painel === "midia" && <NovaMidia aoPronto={anexar} />}
+      {painel === "arquivo" && <NovoArquivo aoPronto={anexar} />}
+      {painel === "formato" && (
+        <div className="chat-painel">
+          <div className="acoes">
+            {(["negrito", "titulo", "lista"] as const).map((m) => (
+              <button key={m} type="button" className="botao" onClick={() => formatar(m)}>
+                {t(`chat.formato.${m}`)}
+              </button>
+            ))}
+          </div>
+          <p className="pequeno suave">{t("chat.formato.dica")}</p>
+        </div>
+      )}
+
+      {/* Prévia: as marcas podem mudar o que foi digitado, então a pessoa vê antes. */}
+      {formatado.rico && (
+        <div className="chat-previa-formato">
+          <span className="pequeno suave">{t("chat.formato.previa")}</span>
+          <TextoFormatado key={formatado.html} html={formatado.html} titulo={t("chat.formato.previa")} />
+        </div>
+      )}
 
       {anexo && (
         <div className="chat-anexo">
@@ -89,8 +139,10 @@ export function EscreverChat({ aoEnviar }: { aoEnviar: (html: string) => Promise
             <span className="chat-botao-previa" style={{ background: anexo.cor }}>
               {anexo.rotulo}
             </span>
-          ) : (
+          ) : anexo.tipo === "imagem" ? (
             <img src={anexo.endereco} alt={t("chat.imagem")} referrerPolicy="no-referrer" />
+          ) : (
+            <strong>{anexo.tipo === "arquivo" ? anexo.rotulo : t(`chat.midia.${anexo.tipo}`)}</strong>
           )}
           <span className="pequeno suave chat-anexo-endereco">{anexo.endereco}</span>
           <button type="button" className="botao-icone" aria-label={t("chat.tirarAnexo")} title={t("chat.tirarAnexo")} onClick={() => setAnexo(null)}>
@@ -105,6 +157,9 @@ export function EscreverChat({ aoEnviar }: { aoEnviar: (html: string) => Promise
             <circle cx="12" cy="12" r="9" />
             <path d="M8 14c1 2 2.4 3 4 3s3-1 4-3M9 9v.5M15 9v.5" />
           </Ferramenta>
+          <Ferramenta nome={t("chat.ferramentas.formato")} ativa={painel === "formato"} aoClicar={() => alternar("formato")}>
+            <path d="M5 6h14M12 6v13" />
+          </Ferramenta>
           <Ferramenta nome={t("chat.ferramentas.botao")} ativa={painel === "botao"} aoClicar={() => alternar("botao")}>
             <rect x="3" y="7" width="18" height="10" rx="3" />
             <path d="M8 12h8" />
@@ -112,6 +167,13 @@ export function EscreverChat({ aoEnviar }: { aoEnviar: (html: string) => Promise
           <Ferramenta nome={t("chat.ferramentas.imagem")} ativa={painel === "imagem"} aoClicar={() => alternar("imagem")}>
             <rect x="3" y="5" width="18" height="14" rx="2" />
             <path d="M3 16l5-5 5 5 3-3 5 4M15.5 9v.5" />
+          </Ferramenta>
+          <Ferramenta nome={t("chat.ferramentas.midia")} ativa={painel === "midia"} aoClicar={() => alternar("midia")}>
+            <circle cx="12" cy="12" r="9" />
+            <path d="M10 8.5v7l6-3.5z" />
+          </Ferramenta>
+          <Ferramenta nome={t("chat.ferramentas.arquivo")} ativa={painel === "arquivo"} aoClicar={() => alternar("arquivo")}>
+            <path d="M6 3h8l5 5v13H6zM14 3v5h5" />
           </Ferramenta>
         </div>
         <textarea
@@ -229,6 +291,84 @@ function NovaImagem({ aoPronto }: { aoPronto: (a: AnexoChat) => void }) {
       {estado === "falhou" && <p className="pequeno texto-perigo">{t("chat.imagemNova.falhou")}</p>}
       {estado === "ok" && url && <img className="chat-imagem-previa" src={url} alt="" referrerPolicy="no-referrer" />}
       <button type="button" className="botao primario" disabled={estado !== "ok"} onClick={pronto}>
+        {t("chat.imagemNova.usar")}
+      </button>
+    </div>
+  );
+}
+
+/** Vídeo ou áudio pelo endereço: o app confere se toca e descobre qual dos dois é. */
+function NovaMidia({ aoPronto }: { aoPronto: (a: AnexoChat) => void }) {
+  const { t } = useTranslation();
+  const [endereco, setEndereco] = useState("");
+  const [estado, setEstado] = useState<"vazia" | "carregando" | "video" | "audio" | "falhou">("vazia");
+  const url = enderecoSeguro(endereco);
+
+  useEffect(() => {
+    setEstado("vazia");
+    if (!url) return;
+    let vivo = true;
+    const midia = document.createElement("video");
+    const espera = window.setTimeout(() => {
+      setEstado("carregando");
+      midia.preload = "metadata";
+      midia.onloadedmetadata = () => vivo && setEstado(midia.videoWidth > 0 ? "video" : "audio");
+      midia.onerror = () => vivo && setEstado("falhou");
+      midia.src = url;
+    }, 400);
+    return () => {
+      vivo = false;
+      window.clearTimeout(espera);
+      midia.removeAttribute("src");
+      midia.load();
+    };
+  }, [url]);
+
+  const pronto = () => {
+    if (url && (estado === "video" || estado === "audio")) aoPronto({ tipo: estado, endereco: url });
+  };
+  return (
+    <div className="chat-painel" onKeyDown={(e) => e.key === "Enter" && pronto()}>
+      <label>
+        {t("chat.midia.endereco")}
+        <input autoFocus value={endereco} placeholder="https://" onChange={(e) => setEndereco(e.target.value)} />
+      </label>
+      <p className="pequeno suave">{t("chat.midia.dica")}</p>
+      {endereco.trim() !== "" && !url && <p className="pequeno texto-perigo">{t("chat.enderecoRuim")}</p>}
+      {estado === "carregando" && <p className="pequeno suave">{t("app.carregando")}</p>}
+      {estado === "falhou" && <p className="pequeno texto-perigo">{t("chat.midia.falhou")}</p>}
+      {(estado === "video" || estado === "audio") && <p className="pequeno">{t("chat.midia.achou", { tipo: t(`chat.midia.${estado}`) })}</p>}
+      <button type="button" className="botao primario" disabled={estado !== "video" && estado !== "audio"} onClick={pronto}>
+        {t("chat.imagemNova.usar")}
+      </button>
+    </div>
+  );
+}
+
+/** Link de um arquivo que já está na internet (PDF, Drive...). */
+function NovoArquivo({ aoPronto }: { aoPronto: (a: AnexoChat) => void }) {
+  const { t } = useTranslation();
+  const [endereco, setEndereco] = useState("");
+  const [nome, setNome] = useState<string | null>(null);
+  const url = enderecoSeguro(endereco);
+  // Sugere o nome que está no endereço, até a pessoa escrever outro.
+  const rotulo = nome ?? (url ? nomeDoArquivo(url) : "");
+  const pronto = () => {
+    if (url && rotulo.trim()) aoPronto({ tipo: "arquivo", rotulo: rotulo.trim(), endereco: url });
+  };
+  return (
+    <div className="chat-painel" onKeyDown={(e) => e.key === "Enter" && pronto()}>
+      <label>
+        {t("chat.arquivo.endereco")}
+        <input autoFocus value={endereco} placeholder="https://" onChange={(e) => setEndereco(e.target.value)} />
+      </label>
+      <label>
+        {t("chat.arquivo.nome")}
+        <input maxLength={60} value={rotulo} placeholder={t("chat.arquivo.exemplo")} onChange={(e) => setNome(e.target.value)} />
+      </label>
+      <p className="pequeno suave">{t("chat.arquivo.dica")}</p>
+      {endereco.trim() !== "" && !url && <p className="pequeno texto-perigo">{t("chat.enderecoRuim")}</p>}
+      <button type="button" className="botao primario" disabled={!url || !rotulo.trim()} onClick={pronto}>
         {t("chat.imagemNova.usar")}
       </button>
     </div>
