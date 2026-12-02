@@ -2702,3 +2702,27 @@ textarea {
 .recolhivel-botao[aria-expanded="true"] .recolhivel-seta {
   transform: rotate(-135deg) translateY(-2px);
 }
+
+/* "Quanto preciso tirar", no Detalhes das notas. */
+.precisa-resultado {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 8px 0;
+  padding: 12px 14px;
+  border-left: 4px solid var(--destaque);
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--destaque) 10%, transparent);
+}
+
+.precisa-resultado ul {
+  margin: 0;
+  padding-left: 18px;
+}
+
+.precisa-formula {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 8px 0;
+}

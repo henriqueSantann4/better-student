@@ -30,7 +30,9 @@ export type ChaveConfiguracao =
   /** Notas do Moodle que o aluno ligou (ou recusou) a avaliações do SUAP, por disciplina (ver moodle/avaliacoes). */
   | "escolhasNotasMoodle"
   /** Atualização automática com o app aberto: ligada, intervalos e ao voltar para a janela (ver regras/atualizacao). */
-  | "atualizacaoAutomatica";
+  | "atualizacaoAutomatica"
+  /** "Quanto preciso tirar": o que o aluno escreveu à mão, por disciplina (ver regras/notaNecessaria). */
+  | "notaNecessaria";
 
 /** Configurações gerais, guardadas como JSON numa tabela chave/valor. */
 export const configuracao = {

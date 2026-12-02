@@ -29,6 +29,8 @@ import {
 import { useSemestre } from "../contexto";
 import { formatarData, formatarDataHora, formatarNota, formatarPrazo } from "../formatos";
 import { ImportarSuap } from "./ImportarSuap";
+import { CampoNota } from "./CampoNota";
+import { NotaNecessaria } from "./NotaNecessaria";
 import { SeletorSemestre } from "./SeletorSemestre";
 import { abrirNoNavegador } from "../moodle/api";
 import { lerCacheMoodle, type CacheMoodle } from "../moodle/cache";
@@ -389,6 +391,9 @@ function JanelaDetalhes({
         ) : (
           <p className="pequeno suave">{suap ? t("notas.semNotaSuap") : t("notas.semSuap")}</p>
         )}
+
+        {/* Semestre anterior ou matéria com média final: não há o que precisar tirar. */}
+        {pendentes && suap?.mfd == null && <NotaNecessaria disciplina={disciplina} casadas={casadas} notasMoodle={notasMoodle} />}
 
         {/* Fechado por padrão: o texto do professor é longo. Um clique abre, outro fecha. */}
         <button
@@ -867,46 +872,6 @@ function JanelaIra({
   );
 }
 
-/** Nota de 0 a 10, com vírgula ou ponto. Grava ao sair do campo (ou com Enter). */
-function CampoNota({
-  rotulo,
-  valor,
-  doSuap,
-  aoMudar,
-}: {
-  rotulo: string;
-  valor: number | null;
-  doSuap: number | null;
-  aoMudar: (nota: number | null) => void;
-}) {
-  const formatado = valor !== null ? formatarNota(valor) : "";
-  const [texto, setTexto] = useState(formatado);
-  useEffect(() => setTexto(formatado), [formatado]);
-
-  const confirmar = () => {
-    const limpo = texto.trim().replace(",", ".");
-    if (limpo === "") return aoMudar(null);
-    const nota = Number(limpo);
-    if (Number.isFinite(nota) && nota >= 0 && nota <= 10) aoMudar(nota);
-    else setTexto(formatado);
-  };
-
-  return (
-    <input
-      className="ira-campo-nota"
-      type="text"
-      inputMode="decimal"
-      aria-label={rotulo}
-      placeholder={doSuap !== null ? formatarNota(doSuap) : "–"}
-      value={texto}
-      onChange={(e) => setTexto(e.target.value)}
-      onBlur={confirmar}
-      onKeyDown={(e) => {
-        if (e.key === "Enter") (e.target as HTMLInputElement).blur();
-      }}
-    />
-  );
-}
 
 /**
  * Nota do Moodle no lugar de uma avaliação que ainda não tem nota no SUAP.

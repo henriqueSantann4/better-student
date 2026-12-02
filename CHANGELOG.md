@@ -2,6 +2,12 @@
 
 O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), e as versões seguem o [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
+## [1.3.1] (em elaboração)
+
+### Novo
+
+- **Quanto preciso tirar:** no Detalhes das notas, o app diz quanto falta em cada avaliação para chegar à média. Ele procura sozinho a conta (SUAP ou texto do professor), as notas (SUAP e Moodle) e quanto vale cada avaliação. O que não achar, você pode escrever à mão. Também avisa quando a nota máxima não basta e quando um 0 do SUAP pode ser nota ainda não lançada.
+
 ## [1.3.0] (01/12/2026)
 
 ### Novo

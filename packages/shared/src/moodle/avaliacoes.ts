@@ -152,6 +152,23 @@ function paresConfirmados(avaliacoes: readonly AvaliacaoSuap[], notas: readonly 
   return pares;
 }
 
+/**
+ * Quanto vale cada avaliação, pelos pares confirmados: a própria nota máxima
+ * do par ou, para as outras do mesmo tipo, a dele (se todos forem iguais).
+ */
+export function maximasDoMoodle(detalhe: DetalheNotasSuap | null | undefined, notas: readonly NotaMoodle[]): Map<string, number> {
+  const avaliacoes = avaliacoesDoDetalhe(detalhe).filter((a) => a.etapa !== null);
+  const pares = paresConfirmados(avaliacoes, notas.filter((n) => n.nota !== null)).filter((p) => p.moodle.maxima !== null);
+  const valores = new Map<string, number>();
+  for (const a of avaliacoes) {
+    const proprio = pares.find((p) => p.avaliacao.chave === a.chave);
+    const doTipo = new Set(pares.filter((p) => tipoSuap(p.avaliacao) !== null && tipoSuap(p.avaliacao) === tipoSuap(a)).map((p) => p.moodle.maxima!));
+    if (proprio) valores.set(a.sigla, proprio.moodle.maxima!);
+    else if (doTipo.size === 1) valores.set(a.sigla, [...doTipo][0]!);
+  }
+  return valores;
+}
+
 /** Pontos de uma nota do Moodle para uma avaliação sem nota no SUAP; `null` = não pode ser. */
 export function pontos(a: AvaliacaoSuap, n: NotaMoodle, confirmados: readonly Par[] = []): number | null {
   let total = 0;
