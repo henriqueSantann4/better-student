@@ -77,7 +77,8 @@ export async function conectar(
   return parar;
 }
 
-async function chamar(site: string, funcao: string, parametros: Record<string, unknown> = {}): Promise<unknown> {
+/** Chama uma função da API do Moodle com a chave do cofre. */
+export async function chamar(site: string, funcao: string, parametros: Record<string, unknown> = {}): Promise<unknown> {
   const chave = await invoke<string>("moodle_chave", { site });
   const corpo = new URLSearchParams([
     ["wstoken", chave],

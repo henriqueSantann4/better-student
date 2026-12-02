@@ -2792,3 +2792,179 @@ textarea {
 .mensagens-mais {
   margin: 12px 16px;
 }
+
+/* Chat do Moodle: conversas à esquerda, mensagens à direita. */
+.chat {
+  display: grid;
+  grid-template-columns: minmax(200px, 300px) minmax(0, 1fr);
+  height: calc(100vh - 150px);
+  min-height: 360px;
+  overflow: hidden;
+  border: 1px solid var(--borda);
+  border-radius: 12px;
+  background: var(--painel);
+}
+
+.chat-lista {
+  overflow-y: auto;
+  padding: 12px;
+  border-right: 1px solid var(--borda);
+}
+
+.chat-lista .email-busca {
+  width: 100%;
+  margin-bottom: 8px;
+}
+
+.chat-lista ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.chat-conversa {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 8px;
+  border: none;
+  border-radius: 8px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.chat-conversa:hover,
+.chat-conversa:focus-visible {
+  background: color-mix(in srgb, var(--destaque) 10%, transparent);
+}
+
+.chat-conversa.ativa {
+  background: color-mix(in srgb, var(--destaque) 20%, transparent);
+}
+
+.chat-conversa .item-texto {
+  flex: 1;
+  min-width: 0;
+}
+
+.chat-previa {
+  display: block;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.chat-lado {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+}
+
+.chat-avatar {
+  position: relative;
+}
+
+.chat-online {
+  position: absolute;
+  right: -1px;
+  bottom: -1px;
+  width: 11px;
+  height: 11px;
+  border: 2px solid var(--painel);
+  border-radius: 50%;
+  background: var(--ok);
+}
+
+.chat-conversa-aberta {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+
+.chat-vazio {
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  text-align: center;
+}
+
+.chat-topo {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--borda);
+}
+
+.chat-mensagens {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 6px;
+  overflow-y: auto;
+  min-height: 0;
+  padding: 14px;
+}
+
+.chat-bloco {
+  display: flex;
+  flex-direction: column;
+}
+
+.chat-dia {
+  align-self: center;
+  margin: 8px 0;
+}
+
+.chat-balao {
+  align-self: flex-start;
+  max-width: 75%;
+  padding: 8px 12px;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--texto) 9%, transparent);
+  overflow-wrap: anywhere;
+}
+
+.chat-balao.minha {
+  align-self: flex-end;
+  background: color-mix(in srgb, var(--destaque) 32%, transparent);
+}
+
+.chat-texto {
+  white-space: pre-wrap;
+}
+
+.chat-texto .link {
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+
+.chat-autor {
+  font-weight: 600;
+}
+
+.chat-hora {
+  margin-left: 8px;
+  opacity: 0.65;
+}
+
+.chat-escrever {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+  padding: 10px 14px;
+  border-top: 1px solid var(--borda);
+}
+
+.chat-escrever textarea {
+  flex: 1;
+  min-width: 0;
+  resize: none;
+}

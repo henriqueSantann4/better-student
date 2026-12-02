@@ -1,0 +1,60 @@
+import { describe, it } from "node:test";
+import assert from "node:assert/strict";
+import { juntarMensagens, lerConversas, lerEnvio, lerMensagensChat, lerPessoasAchadas, textoDoChat, textoParaEnviar } from "./chat.ts";
+import { ErroMoodle } from "./moodle.ts";
+
+const pessoa = (id: number, fullname: string) => ({ id, fullname, isonline: id === 2 });
+const msg = (id: number, useridfrom: number, text: string, timecreated: number) => ({ id, useridfrom, text, timecreated });
+
+describe("chat do Moodle", () => {
+  it("HTML vira texto puro, com as quebras de linha", () => {
+    assert.equal(textoDoChat("<p>Oi &amp; tchau<br />linha 2</p><p>fim</p>"), "Oi & tchau\nlinha 2\nfim");
+    assert.equal(textoDoChat("<b>a</b> &lt;script&gt;"), "a <script>");
+  });
+
+  it("o que a pessoa digita chega igual do outro lado", () => {
+    const digitado = "if (a < b && c > d) return;";
+    assert.equal(textoDoChat(textoParaEnviar(digitado)), digitado);
+  });
+
+  it("conversas: nome da outra pessoa, não lidas e a mais recente primeiro", () => {
+    const lista = lerConversas(
+      {
+        conversations: [
+          { id: 10, name: "", type: 1, unreadcount: 2, members: [pessoa(2, "Colega Um")], messages: [msg(5, 2, "<p>oi</p>", 1000)] },
+          { id: 11, name: "Grupo A", type: 2, unreadcount: null, members: [pessoa(3, "Colega Dois")], messages: [msg(6, 3, "olá", 2000)] },
+          { id: 12, name: "", type: 3, members: [pessoa(1, "Eu Mesmo")], messages: [] },
+        ],
+      },
+      1,
+    );
+    assert.deepEqual(lista.map((c) => [c.id, c.tipo, c.nome, c.naoLidas, c.ultima?.texto ?? null]), [
+      [11, "grupo", "Grupo A", 0, "olá"],
+      [10, "pessoa", "Colega Um", 2, "oi"],
+      [12, "eu", "Eu Mesmo", 0, null],
+    ]);
+  });
+
+  it("mensagens na ordem em que foram escritas, sem repetir ao juntar", () => {
+    const { mensagens } = lerMensagensChat({ messages: [msg(2, 1, "dois", 200), msg(1, 2, "um", 100)], members: [pessoa(2, "Colega")] });
+    assert.deepEqual(mensagens.map((m) => m.texto), ["um", "dois"]);
+    const tres = lerMensagensChat({ messages: [msg(3, 1, "três", 200), msg(2, 1, "dois", 200)] }).mensagens;
+    assert.deepEqual(juntarMensagens(mensagens, tres).map((m) => m.id), [1, 2, 3]);
+  });
+
+  it("busca de pessoas: contatos primeiro, com a conversa que já existe", () => {
+    assert.deepEqual(
+      lerPessoasAchadas({
+        contacts: [{ ...pessoa(2, "Colega Um"), conversations: [{ id: 9, type: 2 }, { id: 10, type: 1 }] }],
+        noncontacts: [pessoa(3, "Colega Dois")],
+      }).map((p) => [p.nome, p.conversaId]),
+      [["Colega Um", 10], ["Colega Dois", null]],
+    );
+  });
+
+  it("envio: conversa nova, recusa com o motivo, e erro do Moodle", () => {
+    assert.deepEqual(lerEnvio([{ msgid: 7, conversationid: 20 }]), { conversaId: 20 });
+    assert.deepEqual(lerEnvio([{ msgid: -1, errormessage: "Não é contato" }]), { erro: "Não é contato" });
+    assert.throws(() => lerEnvio({ exception: "x", errorcode: "accessexception", message: "não" }), ErroMoodle);
+  });
+});

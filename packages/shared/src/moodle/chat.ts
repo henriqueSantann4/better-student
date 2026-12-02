@@ -1,0 +1,147 @@
+/**
+ * Chat do Moodle: leitores das respostas de `core_message_*`.
+ *
+ * As conversas não são guardadas no banco: são de duas pessoas, e o Moodle já
+ * as guarda. O app só mostra o que acabou de buscar.
+ */
+import { decodificarEntidades } from "../importacao/html.ts";
+import { conferirResposta } from "./moodle.ts";
+
+export interface PessoaChat {
+  id: number;
+  nome: string;
+  /** Ligada ao Moodle agora; `null` = a pessoa não mostra. */
+  online: boolean | null;
+}
+
+export interface MensagemChat {
+  id: number;
+  de: number;
+  texto: string;
+  /** ISO 8601. */
+  data: string;
+}
+
+export interface ConversaChat {
+  id: number;
+  /** Conversa comum, de grupo, ou as anotações da pessoa para si mesma. */
+  tipo: "pessoa" | "grupo" | "eu";
+  nome: string;
+  pessoas: PessoaChat[];
+  naoLidas: number;
+  ultima: MensagemChat | null;
+}
+
+interface PessoaBruta {
+  id?: number;
+  fullname?: string;
+  isonline?: boolean | null;
+}
+interface MensagemBruta {
+  id?: number;
+  useridfrom?: number;
+  text?: string;
+  timecreated?: number;
+}
+
+/** O Moodle manda HTML; no app a conversa é texto puro (nada é interpretado). */
+export function textoDoChat(html: string): string {
+  const semTags = html
+    .replace(/\r?\n/g, " ")
+    .replace(/<br\s*\/?>[ \t]*/gi, "\n")
+    .replace(/<\/(p|div|li|h\d|blockquote)>\s*/gi, "\n")
+    .replace(/<img\b[^>]*\balt="([^"]*)"[^>]*>/gi, "$1")
+    .replace(/<[^>]+>/g, "");
+  return decodificarEntidades(semTags)
+    .replace(/[ \t ]+/g, " ")
+    .replace(/ *\n */g, "\n")
+    .replace(/\n{3,}/g, "\n\n")
+    .trim();
+}
+
+/** O contrário: o que a pessoa digitou, para o Moodle não ler "<" como tag. */
+export function textoParaEnviar(texto: string): string {
+  return texto.trim().replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+}
+
+function lerPessoa(p: PessoaBruta): PessoaChat {
+  return { id: p.id ?? 0, nome: textoDoChat(p.fullname ?? ""), online: p.isonline ?? null };
+}
+
+function lerMensagem(m: MensagemBruta): MensagemChat {
+  return {
+    id: m.id ?? 0,
+    de: m.useridfrom ?? 0,
+    texto: textoDoChat(m.text ?? ""),
+    data: new Date((m.timecreated ?? 0) * 1000).toISOString(),
+  };
+}
+
+/** `core_message_get_conversations`, das mais recentes para as mais antigas. */
+export function lerConversas(resposta: unknown, euId: number): ConversaChat[] {
+  const r = conferirResposta<{
+    conversations?: {
+      id?: number;
+      name?: string;
+      type?: number;
+      unreadcount?: number | null;
+      members?: PessoaBruta[];
+      messages?: MensagemBruta[];
+    }[];
+  }>(resposta);
+  return (r?.conversations ?? [])
+    .map((c): ConversaChat => {
+      const pessoas = (c.members ?? []).map(lerPessoa);
+      const tipo = c.type === 2 ? "grupo" : c.type === 3 ? "eu" : "pessoa";
+      const outra = pessoas.find((p) => p.id !== euId) ?? pessoas[0];
+      const mensagens = (c.messages ?? []).map(lerMensagem).sort((a, b) => b.data.localeCompare(a.data) || b.id - a.id);
+      return {
+        id: c.id ?? 0,
+        tipo,
+        nome: tipo === "grupo" ? textoDoChat(c.name ?? "") : (outra?.nome ?? ""),
+        pessoas,
+        naoLidas: c.unreadcount ?? 0,
+        ultima: mensagens[0] ?? null,
+      };
+    })
+    .filter((c) => c.id > 0)
+    .sort((a, b) => (b.ultima?.data ?? "").localeCompare(a.ultima?.data ?? ""));
+}
+
+/** `core_message_get_conversation_messages`, na ordem em que foram escritas. */
+export function lerMensagensChat(resposta: unknown): { mensagens: MensagemChat[]; pessoas: PessoaChat[] } {
+  const r = conferirResposta<{ messages?: MensagemBruta[]; members?: PessoaBruta[] }>(resposta);
+  return {
+    mensagens: (r?.messages ?? []).map(lerMensagem).sort((a, b) => a.data.localeCompare(b.data) || a.id - b.id),
+    pessoas: (r?.members ?? []).map(lerPessoa),
+  };
+}
+
+/** Junta mensagens já na tela com as que chegaram, sem repetir. */
+export function juntarMensagens(atuais: readonly MensagemChat[], novas: readonly MensagemChat[]): MensagemChat[] {
+  const porId = new Map([...atuais, ...novas].map((m) => [m.id, m]));
+  return [...porId.values()].sort((a, b) => a.data.localeCompare(b.data) || a.id - b.id);
+}
+
+/** Pessoa achada na busca, com a conversa que já existe com ela (se existir). */
+export interface PessoaAchada extends PessoaChat {
+  conversaId: number | null;
+}
+
+/** `core_message_message_search_users`: contatos primeiro. */
+export function lerPessoasAchadas(resposta: unknown): PessoaAchada[] {
+  type Bruta = PessoaBruta & { conversations?: { id?: number; type?: number }[] };
+  const r = conferirResposta<{ contacts?: Bruta[]; noncontacts?: Bruta[] }>(resposta);
+  return [...(r?.contacts ?? []), ...(r?.noncontacts ?? [])].map((p) => ({
+    ...lerPessoa(p),
+    conversaId: p.conversations?.find((c) => c.type === 1)?.id ?? null,
+  }));
+}
+
+/** `core_message_send_instant_messages`: a conversa nova, ou o motivo da recusa. */
+export function lerEnvio(resposta: unknown): { conversaId: number } | { erro: string } {
+  const r = conferirResposta<{ msgid?: number; conversationid?: number; errormessage?: string }[]>(resposta);
+  const [envio] = Array.isArray(r) ? r : [];
+  if (!envio || (envio.msgid ?? -1) < 0 || !envio.conversationid) return { erro: textoDoChat(envio?.errormessage ?? "") };
+  return { conversaId: envio.conversationid };
+}
