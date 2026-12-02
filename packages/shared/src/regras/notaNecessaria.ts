@@ -1,13 +1,14 @@
 /**
- * "Quanto preciso tirar": a nota que falta para chegar à média.
+ * "Quanto preciso tirar": o simulador da média.
  *
  * O app procura tudo sozinho e não pergunta nada (decisão do Antonio):
  *  - a conta: a forma do SUAP (soma, média) ou a fórmula do texto do professor;
  *  - as notas: SUAP e, se ele ainda não tem, o Moodle casado;
  *  - quanto vale cada avaliação: o Moodle, o texto do professor, ou o que
  *    sobra para 10 quando só falta o valor de uma.
- * O que não achar fica em branco, e o aluno pode escrever à mão. Nada é
- * chutado: sem o valor máximo, o app não diz que é possível nem impossível.
+ * Nota fechada no SUAP não muda; a conta pode ser trocada. As outras o aluno
+ * muda à vontade, nos dois sentidos: a nota muda a média (`mediaSimulada`) e
+ * a média desejada diz as notas (`notasParaMedia`).
  */
 import type { Banco } from "../banco/banco.ts";
 import { configuracao } from "../banco/configuracao.ts";
@@ -15,7 +16,6 @@ import { normalizar } from "../importacao/boletimSuap.ts";
 import type { AvaliacaoDetalhe, DetalheNotasSuap } from "../importacao/detalheNotasSuap.ts";
 import { maximasDoMoodle, tipoDe, type NotaCasada } from "../moodle/avaliacoes.ts";
 import type { NotaMoodle } from "../moodle/moodle.ts";
-import type { RegrasAcademicas } from "../tipos.ts";
 
 // ---------- Fórmulas ----------
 
@@ -136,163 +136,182 @@ export interface ItemEscrito {
   maxima: number | null;
 }
 
-/** O que o aluno escreveu numa matéria. */
+/** O que o aluno mudou no simulador de uma matéria. */
 export interface AjustesNecessaria {
   formula?: string;
   itens?: Record<string, { nota?: number; maxima?: number }>;
   escritos?: ItemEscrito[];
 }
 
-export interface ItemNecessaria {
+export interface ItemSimulacao {
   sigla: string;
   nome: string;
-  /** Nota que já existe (SUAP, Moodle), ou a que o aluno espera. */
+  /** Nota que já existe no SUAP ou no Moodle; `null` = ainda não saiu. */
   nota: number | null;
+  /** De onde veio a nota. "aluno" = linha escrita à mão. */
   origem: "suap" | "moodle" | "aluno" | null;
   maxima: number | null;
-  /** 0 no SUAP: pode ser nota zero ou nota ainda não lançada. */
+  /** Fechada no SUAP: o aluno não muda. */
+  fechada: boolean;
+  /** 0 no SUAP: pode ser nota zero ou nota ainda não lançada (por isso dá para mudar). */
   zero: boolean;
-  /** Ainda sem nota oficial: o aluno pode escrever quanto espera. */
-  pendente: boolean;
+  /** Ponto extra: entra na conta, mas a nota desejada não conta com ele. */
+  extra: boolean;
 }
 
-export interface Necessaria {
-  estado: "sem_avaliacoes" | "sem_formula" | "calculado";
-  itens: ItemNecessaria[];
+export interface Simulacao {
+  itens: ItemSimulacao[];
+  /** A conta em uso; `null` = não achada (o aluno pode escrever). */
   formula: string | null;
   fonte: "suap" | "texto" | "aluno" | null;
-  /** Média com o que já tem nota (o resto contando 0). */
-  ate: number | null;
-  /** Melhor média possível; `null` = falta saber quanto vale alguma. */
-  melhor: number | null;
-  /** Quanto precisa em cada avaliação sem nota, as outras contando 0 (ou o que o aluno espera). */
-  precisa: { sigla: string; nome: string; nota: number; maxima: number | null }[];
-  /** Se o 0 do SUAP for "ainda não lançada", quanto precisaria nela. */
-  seZero: { sigla: string; nome: string; nota: number; maxima: number | null }[];
-  situacao: "aprovado" | "depende" | "ifa" | "reprovado" | null;
-  /** A conta refeita não bate com a média do SUAP: desconfiar. */
+  /** A conta que o app achou, para voltar a ela. */
+  formulaDoApp: string | null;
+  /** Matéria sem avaliações no SUAP: as linhas são as que o aluno escreve. */
+  aMao: boolean;
+  /** Com as notas do SUAP, a conta não dá a média do SUAP: desconfiar. */
   naoBate: boolean;
 }
 
-/** Para cima, em décimos: 0,6000001 continua 0,6; 0,61 vira 0,7. */
-const paraCima = (n: number) => Math.ceil(n * 10 - 1e-6) / 10;
 const EXTRA = /PONTO EXTRA/;
 
-export function notaNecessaria(dados: {
+export function prepararSimulacao(dados: {
   detalhe: DetalheNotasSuap | null;
   criterios: string | null;
   mediaSuap: number | null;
   casadas: readonly NotaCasada[];
   notasMoodle: readonly NotaMoodle[];
-  regras: Pick<RegrasAcademicas, "mediaAprovacao" | "mediaMinimaIfa">;
   ajustes?: AjustesNecessaria;
-}): Necessaria {
+}): Simulacao {
   const ajustes = dados.ajustes ?? {};
-  const vazio: Necessaria = {
-    estado: "sem_avaliacoes", itens: [], formula: null, fonte: null, ate: null, melhor: null,
-    precisa: [], seZero: [], situacao: null, naoBate: false,
-  };
   const numeradas = (dados.detalhe?.etapas ?? []).filter((e) => e.numero !== null);
   // Várias etapas: cada uma tem a sua nota, e o SUAP não diz como elas se juntam.
   const etapa = numeradas.length === 1 ? numeradas[0]! : null;
   const avaliacoes = etapa?.avaliacoes ?? [];
   // O SUAP cria uma "A1" sem nome antes de o professor cadastrar as avaliações.
-  const soPadrao = avaliacoes.length === 0 || (avaliacoes.length === 1 && !avaliacoes[0]!.descricao && avaliacoes[0]!.nota === null);
-  const escritos = ajustes.escritos ?? [];
-  if (soPadrao && escritos.length === 0) return vazio;
+  const aMao = avaliacoes.length === 0 || (avaliacoes.length === 1 && !avaliacoes[0]!.descricao && avaliacoes[0]!.nota === null);
 
-  const extras = new Set<string>();
-  let itens: ItemNecessaria[];
-  if (soPadrao) {
-    itens = escritos.map((e, i) => ({
-      sigla: `N${i + 1}`, nome: e.nome, nota: e.nota, origem: e.nota !== null ? "aluno" : null,
-      maxima: e.maxima, zero: false, pendente: e.nota === null,
+  let itens: ItemSimulacao[];
+  if (aMao) {
+    itens = (ajustes.escritos ?? []).map((e, i) => ({
+      sigla: `N${i + 1}`, nome: e.nome, nota: e.nota, origem: "aluno", maxima: e.maxima, fechada: false, zero: false, extra: false,
     }));
   } else {
     const doMoodle = maximasDoMoodle(dados.detalhe, dados.notasMoodle);
-    itens = avaliacoes.map((a): ItemNecessaria => {
-      const extra = EXTRA.test(normalizar(`${a.tipo ?? ""}`));
-      if (extra) extras.add(a.sigla);
-      const ajuste = ajustes.itens?.[a.sigla];
+    itens = avaliacoes.map((a): ItemSimulacao => {
       const casada = dados.casadas.find((c) => c.chave === `${etapa!.numero}:${a.sigla}` && c.confianca !== "media");
-      const zero = a.nota === 0 && !extra;
-      const oficial = a.nota ?? casada?.nota ?? null;
-      const pendente = !extra && (oficial === null || zero);
-      const nota = pendente && ajuste?.nota !== undefined ? ajuste.nota : oficial;
+      const zero = a.nota === 0;
       return {
         sigla: a.sigla,
         nome: a.descricao ?? a.tipo ?? a.sigla,
-        nota,
-        origem: pendente && ajuste?.nota !== undefined ? "aluno" : a.nota !== null ? "suap" : casada ? "moodle" : null,
-        maxima: ajuste?.maxima ?? casada?.maxima ?? doMoodle.get(a.sigla) ?? maximaDoTexto(dados.criterios, a, avaliacoes),
+        nota: a.nota ?? casada?.nota ?? null,
+        origem: a.nota !== null ? "suap" : casada ? "moodle" : null,
+        maxima: ajustes.itens?.[a.sigla]?.maxima ?? casada?.maxima ?? doMoodle.get(a.sigla) ?? maximaDoTexto(dados.criterios, a, avaliacoes),
+        fechada: a.nota !== null && !zero,
         zero,
-        pendente,
+        extra: EXTRA.test(normalizar(a.tipo ?? "")),
       };
     });
   }
 
-  const contam = itens.filter((i) => !extras.has(i.sigla));
+  const contam = itens.filter((i) => !i.extra);
   const siglas = itens.map((i) => i.sigla);
   // Sigla repetida no SUAP não dá para ligar a uma fórmula.
   const repetida = new Set(siglas).size !== siglas.length;
-  const forma = soPadrao ? "SOMA" : normalizar(etapa!.forma);
-  let formula: string | null = null;
-  let fonte: Necessaria["fonte"] = null;
-  if (!repetida) {
-    if (ajustes.formula && formulaValida(ajustes.formula, siglas)) [formula, fonte] = [ajustes.formula, "aluno"];
-    else if (soPadrao) [formula, fonte] = [siglas.join("+"), "aluno"];
-    else if (forma.includes("SOMA")) [formula, fonte] = [siglas.join("+"), "suap"];
+  const forma = aMao ? "SOMA" : normalizar(etapa!.forma);
+  let formulaDoApp: string | null = null;
+  let fonte: Simulacao["fonte"] = null;
+  if (!repetida && itens.length > 0) {
+    if (forma.includes("SOMA")) [formulaDoApp, fonte] = [siglas.join(" + "), aMao ? "aluno" : "suap"];
     else if (forma.includes("MEDIA ARITMETICA") && contam.length > 0)
-      [formula, fonte] = [`(${contam.map((i) => i.sigla).join("+")})/${contam.length}`, "suap"];
+      [formulaDoApp, fonte] = [`(${contam.map((i) => i.sigla).join(" + ")}) / ${contam.length}`, "suap"];
     else {
-      formula = formulaDoTexto(dados.criterios, siglas, contam.map((i) => i.sigla));
-      fonte = formula ? "texto" : null;
+      formulaDoApp = formulaDoTexto(dados.criterios, siglas, contam.map((i) => i.sigla));
+      fonte = formulaDoApp ? "texto" : null;
     }
   }
-  if (!formula) return { ...vazio, estado: "sem_formula", itens };
+  let formula = formulaDoApp;
+  if (ajustes.formula && !repetida && formulaValida(ajustes.formula, siglas)) [formula, fonte] = [ajustes.formula, "aluno"];
 
-  const no = analisar(tokens(formula), new Set(siglas))!;
   // Numa soma, as avaliações fecham 10: se só falta o valor de uma, é o que sobra.
-  if (forma.includes("SOMA")) {
-    const sem = contam.filter((i) => i.maxima === null);
-    const resto = 10 - contam.reduce((s, i) => s + (i.maxima ?? 0), 0);
-    if (sem.length === 1 && contam.length > 1 && resto > 0) sem[0]!.maxima = Math.round(resto * 100) / 100;
-  } else if (forma.includes("MEDIA ARITMETICA")) {
-    for (const i of contam) i.maxima ??= 10;
+  if (!aMao && formula === formulaDoApp) {
+    if (forma.includes("SOMA")) {
+      const sem = contam.filter((i) => i.maxima === null);
+      const resto = 10 - contam.reduce((s, i) => s + (i.maxima ?? 0), 0);
+      if (sem.length === 1 && contam.length > 1 && resto > 0) sem[0]!.maxima = Math.round(resto * 100) / 100;
+    } else if (forma.includes("MEDIA ARITMETICA")) {
+      for (const i of contam) i.maxima ??= 10;
+    }
   }
 
-  const notas = new Map(itens.map((i) => [i.sigla, i.nota ?? 0]));
-  const media = (mudar: [string, number][] = []) => calcular(no, new Map([...notas, ...mudar]));
-  const meta = dados.regras.mediaAprovacao;
-  const semNota = contam.filter((i) => i.nota === null);
-  const zeros = contam.filter((i) => i.zero && i.origem === "suap");
-  const ate = media();
-
-  /** Quanto é preciso numa avaliação (a conta é uma reta em cada nota). */
-  const precisaEm = (i: ItemNecessaria) => {
-    const base = media([[i.sigla, 0]]);
-    const inclinacao = media([[i.sigla, 1]]) - base;
-    if (!Number.isFinite(inclinacao) || inclinacao <= 0) return null;
-    return { sigla: i.sigla, nome: i.nome, nota: Math.max(0, paraCima((meta - base) / inclinacao)), maxima: i.maxima };
-  };
-  const existe = <T>(x: T | null): x is T => x !== null;
-  const melhor = semNota.every((i) => i.maxima !== null) ? media(semNota.map((i) => [i.sigla, i.maxima!])) : null;
-  // Com 0 que pode não ser definitivo, ainda não dá para dizer que fechou mal.
-  const passou = ate >= meta - 1e-6;
-  const situacao: Necessaria["situacao"] =
-    passou ? "aprovado"
-    : melhor === null || melhor >= meta - 1e-6 ? "depende"
-    : melhor >= dados.regras.mediaMinimaIfa - 1e-6 ? "ifa"
-    : "reprovado";
-
-  const semPalpite = itens.every((i) => i.origem === "suap" || extras.has(i.sigla));
+  const soSuap = itens.length > 0 && itens.every((i) => i.origem === "suap");
+  const media = formula ? mediaSimulada(formula, itens, {}) : null;
   return {
-    estado: "calculado", itens, formula, fonte, ate, melhor,
-    precisa: passou ? [] : semNota.map(precisaEm).filter(existe),
-    seZero: passou ? [] : zeros.map(precisaEm).filter(existe),
-    situacao,
-    naoBate: semPalpite && dados.mediaSuap !== null && Math.abs(dados.mediaSuap - ate) > 0.15,
+    itens, formula, fonte, formulaDoApp, aMao,
+    naoBate: soSuap && media !== null && dados.mediaSuap !== null && Math.abs(dados.mediaSuap - media) > 0.15,
   };
+}
+
+/** Notas do simulador, por sigla. Ausente = a do item; `null` = em branco (conta 0). */
+export type NotasSimuladas = Record<string, number | null>;
+
+export function notaDoItem(i: ItemSimulacao, notas: NotasSimuladas): number | null {
+  if (i.fechada) return i.nota;
+  return notas[i.sigla] !== undefined ? notas[i.sigla]! : i.nota;
+}
+
+/** A média com estas notas; `null` = a fórmula não vale. */
+export function mediaSimulada(formula: string, itens: readonly ItemSimulacao[], notas: NotasSimuladas): number | null {
+  const no = analisar(tokens(formula), new Set(itens.map((i) => i.sigla)));
+  if (!no) return null;
+  const media = calcular(no, new Map(itens.map((i) => [i.sigla, notaDoItem(i, notas) ?? 0])));
+  return Number.isFinite(media) ? media : null;
+}
+
+/**
+ * O caminho de volta: as notas que dão a média desejada. Mexe só nas livres
+ * (nem fechadas, nem mantidas pelo aluno, nem ponto extra), todas na mesma
+ * proporção do que valem. `alcanca: false` = nem com o máximo nelas; as notas
+ * vêm no máximo, para mostrar até onde dá.
+ *
+ * Busca binária em vez de resolver a equação: funciona com qualquer fórmula
+ * em que nota maior não abaixa a média.
+ */
+export function notasParaMedia(
+  formula: string,
+  itens: readonly ItemSimulacao[],
+  notas: NotasSimuladas,
+  mantidas: ReadonlySet<string>,
+  desejada: number,
+): { notas: NotasSimuladas; alcanca: boolean } | null {
+  const livres = itens.filter((i) => !i.fechada && !i.extra && !mantidas.has(i.sigla));
+  if (livres.length === 0) return null;
+  const conhecidas = livres.flatMap((i) => (i.maxima !== null ? [i.maxima] : []));
+  // Sem saber quanto vale, entra com o valor médio das outras, até 10.
+  const padrao = conhecidas.length > 0 ? conhecidas.reduce((a, b) => a + b, 0) / conhecidas.length : 10;
+  const peso = (i: ItemSimulacao) => (i.maxima && i.maxima > 0 ? i.maxima : padrao || 10);
+  const teto = (i: ItemSimulacao) => i.maxima ?? 10;
+  const com = (t: number, ajuste: (n: number) => number = (n) => n): NotasSimuladas => ({
+    ...notas,
+    ...Object.fromEntries(livres.map((i) => [i.sigla, ajuste(Math.min(t * peso(i), teto(i)))])),
+  });
+  const media = (n: NotasSimuladas) => mediaSimulada(formula, itens, n);
+
+  let [baixo, alto] = [0, Math.max(...livres.map((i) => teto(i) / peso(i)))];
+  const maxima = media(com(alto));
+  if (maxima === null) return null;
+  if (maxima < desejada - 1e-9) return { notas: com(alto), alcanca: false };
+  for (let k = 0; k < 60; k++) {
+    const meio = (baixo + alto) / 2;
+    if (media(com(meio))! >= desejada - 1e-12) alto = meio;
+    else baixo = meio;
+  }
+  // Duas casas para baixo, e sobe de centésimo em centésimo até chegar: nunca fica devendo.
+  const prontas = com(alto, (n) => Math.floor(n * 100 + 1e-6) / 100);
+  for (let k = 0; media(prontas)! < desejada - 1e-9 && k < 2000; k++) {
+    const i = livres[k % livres.length]!;
+    prontas[i.sigla] = Math.min(teto(i), Math.round((prontas[i.sigla]! + 0.01) * 100) / 100);
+  }
+  return { notas: prontas, alcanca: true };
 }
 
 type Guardados = Record<string, AjustesNecessaria>;

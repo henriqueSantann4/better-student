@@ -30,8 +30,8 @@ import { useSemestre } from "../contexto";
 import { formatarData, formatarDataHora, formatarNota, formatarPrazo } from "../formatos";
 import { ImportarSuap } from "./ImportarSuap";
 import { CampoNota } from "./CampoNota";
-import { NotaNecessaria } from "./NotaNecessaria";
 import { SeletorSemestre } from "./SeletorSemestre";
+import { SimuladorNotas } from "./SimuladorNotas";
 import { abrirNoNavegador } from "../moodle/api";
 import { lerCacheMoodle, type CacheMoodle } from "../moodle/cache";
 import { useSincronizacao } from "../sincronizacao";
@@ -90,6 +90,8 @@ export function Notas({ aoIrAgenda }: { aoIrAgenda: () => void }) {
   const [escolhas, setEscolhas] = useState<Record<string, EscolhasMoodle>>({});
   const [tarefas, setTarefas] = useState<Tarefa[]>([]);
   const [detalhando, setDetalhando] = useState<string | null>(null);
+  // O simulador da matéria aberta no Detalhes; Voltar devolve ao Detalhes.
+  const [simulando, setSimulando] = useState(false);
   const moodle = useNotasMoodle();
   const { versao } = useSincronizacao();
   const recuperacao = textosRecuperacao(instituicao.perfil);
@@ -148,6 +150,18 @@ export function Notas({ aoIrAgenda }: { aoIrAgenda: () => void }) {
   const etapas = Math.max(1, ...disciplinas.map((d) => d.suap?.etapas.length ?? 0));
   const temRecuperacao = disciplinas.some((d) => d.suap?.naf != null);
   const aberta = disciplinas.find((d) => d.id === detalhando) ?? null;
+
+  if (aberta && simulando && !historico) {
+    return (
+      <SimuladorNotas
+        key={aberta.id}
+        disciplina={aberta}
+        casadas={casadasDe(aberta)}
+        notasMoodle={moodle.porDisciplina.get(aberta.id) ?? []}
+        aoVoltar={() => setSimulando(false)}
+      />
+    );
+  }
 
   return (
     <>
@@ -219,6 +233,7 @@ export function Notas({ aoIrAgenda }: { aoIrAgenda: () => void }) {
           casadas={casadasDe(aberta)}
           escolhas={escolhas[aberta.id] ?? {}}
           aoEscolher={(moodleId, chave) => escolher(aberta.id, moodleId, chave)}
+          aoSimular={historico ? undefined : () => setSimulando(true)}
           aoIrAgenda={() => {
             setDetalhando(null);
             aoIrAgenda();
@@ -328,6 +343,7 @@ function JanelaDetalhes({
   casadas,
   escolhas,
   aoEscolher,
+  aoSimular,
   aoIrAgenda,
   aoFechar,
 }: {
@@ -339,6 +355,8 @@ function JanelaDetalhes({
   casadas: NotaCasada[];
   escolhas: EscolhasMoodle;
   aoEscolher: (moodleId: number, chave: string | null | undefined) => void;
+  /** Abre o simulador em tela inteira; ausente no semestre anterior. */
+  aoSimular?: () => void;
   aoIrAgenda: () => void;
   aoFechar: () => void;
 }) {
@@ -393,7 +411,12 @@ function JanelaDetalhes({
         )}
 
         {/* Semestre anterior ou matéria com média final: não há o que precisar tirar. */}
-        {pendentes && suap?.mfd == null && <NotaNecessaria disciplina={disciplina} casadas={casadas} notasMoodle={notasMoodle} />}
+        {aoSimular && suap?.mfd == null && (
+          <button type="button" className="recolhivel-botao" onClick={aoSimular}>
+            <span>{t("notas.precisa.titulo")}</span>
+            <span className="recolhivel-seta recolhivel-seta-ir" aria-hidden="true" />
+          </button>
+        )}
 
         {/* Fechado por padrão: o texto do professor é longo. Um clique abre, outro fecha. */}
         <button

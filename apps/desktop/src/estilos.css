@@ -2703,26 +2703,83 @@ textarea {
   transform: rotate(-135deg) translateY(-2px);
 }
 
-/* "Quanto preciso tirar", no Detalhes das notas. */
-.precisa-resultado {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  margin: 8px 0;
-  padding: 12px 14px;
-  border-left: 4px solid var(--destaque);
-  border-radius: 8px;
-  background: color-mix(in srgb, var(--destaque) 10%, transparent);
+/* Botão que leva a outra tela: a seta aponta para a direita. */
+.recolhivel-seta-ir {
+  transform: rotate(-45deg);
 }
 
-.precisa-resultado ul {
+/* Simulador "Quanto preciso tirar": média à esquerda, notas e conta à direita. */
+.simulador {
+  display: grid;
+  grid-template-columns: minmax(220px, 320px) minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+
+.simulador > .cartao {
   margin: 0;
-  padding-left: 18px;
 }
 
-.precisa-formula {
+.simulador-media {
+  position: sticky;
+  top: 16px;
+  grid-row: span 2;
+  border-top: 4px solid var(--borda-forte);
+}
+
+.simulador-media.aprovado {
+  border-top-color: var(--ok);
+}
+
+.simulador-media.recuperacao {
+  border-top-color: var(--atencao);
+}
+
+.simulador-media.reprovado {
+  border-top-color: var(--perigo);
+}
+
+.simulador-media-campo {
   display: flex;
   flex-direction: column;
   gap: 4px;
-  margin: 8px 0;
+}
+
+.simulador-media-valor {
+  width: 100%;
+  font-size: 2.6rem;
+  font-weight: 700;
+  text-align: center;
+}
+
+.simulador-situacao {
+  display: block;
+  margin: 10px 0 0;
+  font-size: 1.2rem;
+  text-align: center;
+}
+
+.simulador-tabela td {
+  padding: 10px 8px;
+  vertical-align: middle;
+}
+
+.simulador-fechada {
+  opacity: 0.65;
+}
+
+.simulador-conta input {
+  width: 100%;
+  font-family: Consolas, monospace;
+}
+
+@media (max-width: 1000px) {
+  .simulador {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .simulador-media {
+    position: static;
+    grid-row: auto;
+  }
 }
