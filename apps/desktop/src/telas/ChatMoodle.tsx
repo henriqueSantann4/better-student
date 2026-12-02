@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
-import { iniciais, juntarMensagens, type ConversaChat, type MensagemChat, type PessoaAchada } from "@better-student/shared";
+import { iniciais, juntarMensagens, type ConversaChat, type MensagemChat, type PessoaAchada, type PessoaChat } from "@better-student/shared";
 import { useSemestre } from "../contexto";
 import { formatarDataEmail } from "../formatos";
 import { abrirNoNavegador, estaConectado, lerSiteMoodle } from "../moodle/api";
@@ -12,7 +12,7 @@ const CONVERSA_MS = 8_000;
 const LISTA_MS = 30_000;
 
 /** A conversa aberta: uma que já existe, ou a primeira com uma pessoa. */
-type Aberta = { id: number; nome: string; nova?: false } | { pessoaId: number; nome: string; nova: true };
+type Aberta = { nome: string; foto: string | null } & ({ id: number; nova?: false } | { pessoaId: number; nova: true });
 
 /**
  * O chat do Moodle: conversas, mensagens e envio. Busca mensagem nova só
@@ -122,11 +122,12 @@ export function ChatMoodle() {
                       type="button"
                       className="chat-conversa"
                       onClick={() => {
-                        setAberta(p.conversaId ? { id: p.conversaId, nome: p.nome } : { pessoaId: p.id, nome: p.nome, nova: true });
+                        const quem = { nome: p.nome, foto: p.foto };
+                        setAberta(p.conversaId ? { ...quem, id: p.conversaId } : { ...quem, pessoaId: p.id, nova: true });
                         setBusca("");
                       }}
                     >
-                      <Avatar nome={p.nome} online={p.online} />
+                      <Avatar chat={chat} nome={p.nome} foto={p.foto} online={p.online} />
                       <span className="item-texto">
                         <strong>{p.nome}</strong>
                       </span>
@@ -144,6 +145,8 @@ export function ChatMoodle() {
               {conversas.map((c) => {
                 const ativa = !!aberta && !aberta.nova && aberta.id === c.id;
                 const nome = c.tipo === "eu" ? t("chat.voceMesmo") : c.nome;
+                const outra = c.tipo === "grupo" ? undefined : (c.pessoas.find((x) => x.id !== chat.euId) ?? c.pessoas[0]);
+                const foto = outra?.foto ?? null;
                 return (
                   <li key={c.id}>
                     <button
@@ -151,11 +154,11 @@ export function ChatMoodle() {
                       className={`chat-conversa ${ativa ? "ativa" : ""}`}
                       aria-current={ativa}
                       onClick={() => {
-                        setAberta({ id: c.id, nome });
+                        setAberta({ id: c.id, nome, foto });
                         setConversas((atual) => atual?.map((x) => (x.id === c.id ? { ...x, naoLidas: 0 } : x)) ?? null);
                       }}
                     >
-                      <Avatar nome={nome} online={c.tipo === "pessoa" ? (c.pessoas[0]?.online ?? null) : null} />
+                      <Avatar chat={chat} nome={nome} foto={foto} online={c.tipo === "pessoa" ? (outra?.online ?? null) : null} />
                       <span className="item-texto">
                         <strong>{nome}</strong>
                         {c.ultima && (
@@ -182,7 +185,7 @@ export function ChatMoodle() {
             chat={chat}
             aberta={aberta}
             aoMudar={() => void lerLista()}
-            aoCriar={(id) => setAberta({ id, nome: aberta.nome })}
+            aoCriar={(id) => setAberta({ id, nome: aberta.nome, foto: aberta.foto })}
           />
         ) : (
           <section className="chat-conversa-aberta chat-vazio suave">{t("chat.escolha")}</section>
@@ -207,7 +210,7 @@ function Conversa({
   const { t } = useTranslation();
   const id = aberta.nova ? null : aberta.id;
   const [mensagens, setMensagens] = useState<MensagemChat[] | null>(id === null ? [] : null);
-  const [nomes, setNomes] = useState<Map<number, string>>(new Map());
+  const [pessoas, setPessoas] = useState<Map<number, PessoaChat>>(new Map());
   const [temMais, setTemMais] = useState(false);
   const [texto, setTexto] = useState("");
   const [enviando, setEnviando] = useState(false);
@@ -226,7 +229,7 @@ function Conversa({
       if (primeira.current) setTemMais(r.mensagens.length >= MENSAGENS_POR_VEZ);
       primeira.current = false;
       setMensagens((atual) => juntarMensagens(atual ?? [], r.mensagens));
-      setNomes((atual) => new Map([...atual, ...r.pessoas.map((p): [number, string] => [p.id, p.nome])]));
+      setPessoas((atual) => new Map([...atual, ...r.pessoas.map((p): [number, PessoaChat] => [p.id, p])]));
       setErro(null);
       // Marca como lida no Moodle só quando chegou algo de outra pessoa.
       const deOutra = r.mensagens.filter((m) => m.de !== chat.euId).at(-1)?.id ?? 0;
@@ -287,7 +290,7 @@ function Conversa({
   return (
     <section className="chat-conversa-aberta">
       <header className="chat-topo">
-        <Avatar nome={aberta.nome} online={null} />
+        <Avatar chat={chat} nome={aberta.nome} foto={aberta.foto} online={null} />
         <strong>{aberta.nome}</strong>
       </header>
       <div
@@ -317,11 +320,13 @@ function Conversa({
             return (
               <div key={m.id} className="chat-bloco">
                 {novoDia && <div className="chat-dia pequeno suave">{dia}</div>}
-                <div className={`chat-balao ${minha ? "minha" : ""}`}>
-                  {/* Em grupo, diz quem escreveu. */}
-                  {!minha && nomes.size > 2 && <div className="pequeno chat-autor">{nomes.get(m.de)}</div>}
-                  <TextoComLinks texto={m.texto} />
-                  <span className="pequeno chat-hora">{quando.toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" })}</span>
+                <div className={`chat-linha ${minha ? "minha" : ""}`}>
+                  {!minha && <Avatar chat={chat} nome={pessoas.get(m.de)?.nome ?? aberta.nome} foto={pessoas.get(m.de)?.foto ?? null} online={null} />}
+                  <div className={`chat-balao ${minha ? "minha" : ""} ${m.html ? "formatado" : ""}`}>
+                    {!minha && <div className="pequeno chat-autor">{pessoas.get(m.de)?.nome ?? aberta.nome}</div>}
+                    {m.html ? <TextoFormatado html={m.html} titulo={m.texto} /> : <TextoComLinks texto={m.texto} />}
+                    <span className="pequeno chat-hora">{quando.toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" })}</span>
+                  </div>
                 </div>
               </div>
             );
@@ -370,11 +375,86 @@ function TextoComLinks({ texto }: { texto: string }) {
   );
 }
 
-function Avatar({ nome, online }: { nome: string; online: boolean | null }) {
+/**
+ * Mensagem com formatação (título, botão, imagem), num quadro isolado como o
+ * do e-mail: nenhum script roda, e nada sai do quadro. Um botão pode dizer uma
+ * coisa e levar a outra, então o app mostra o endereço antes de abrir.
+ */
+function TextoFormatado({ html, titulo }: { html: string; titulo: string }) {
   const { t } = useTranslation();
+  const quadro = useRef<HTMLIFrameElement>(null);
+  const [altura, setAltura] = useState(60);
+  const [destino, setDestino] = useState<string | null>(null);
+
+  const documento = `<!doctype html><html><head><meta charset="utf-8"><style>
+    html, body { overflow-x: auto; overflow-y: hidden; }
+    body { margin: 0; padding: 12px; background: #fff; color: #1c1f24; font: 15px/1.5 system-ui, "Segoe UI", sans-serif; overflow-wrap: anywhere; }
+    body > :first-child { margin-top: 0; }
+    a { display: inline-block; }
+    img { max-width: 100%; height: auto; }
+  </style></head><body>${html}</body></html>`;
+
+  function aoCarregar() {
+    const doc = quadro.current?.contentDocument;
+    if (!doc) return;
+    const medir = () => setAltura(Math.min(800, Math.max(30, doc.body.scrollHeight + 2)));
+    medir();
+    new ResizeObserver(medir).observe(doc.body);
+    const aoClicar = (e: Event) => {
+      const link = (e.target as Element | null)?.closest?.("a, area");
+      if (!link) return;
+      e.preventDefault();
+      const endereco = link.getAttribute("href") ?? "";
+      if (/^(https?:|mailto:)/i.test(endereco)) setDestino(endereco);
+    };
+    doc.addEventListener("click", aoClicar);
+    // Botão do meio também abriria o link.
+    doc.addEventListener("auxclick", aoClicar);
+  }
+
+  return (
+    <>
+      <iframe ref={quadro} className="chat-formatado" title={titulo} sandbox="allow-same-origin" srcDoc={documento} onLoad={aoCarregar} style={{ height: altura }} />
+      {destino && (
+        <div className="chat-destino" role="alertdialog" aria-label={t("chat.destino")}>
+          <span>{t("chat.destino")}</span>
+          <strong>{destino}</strong>
+          <div className="acoes">
+            <button
+              type="button"
+              className="botao"
+              onClick={() => {
+                void abrirNoNavegador(destino);
+                setDestino(null);
+              }}
+            >
+              {t("chat.abrirDestino")}
+            </button>
+            <button type="button" className="botao" autoFocus onClick={() => setDestino(null)}>
+              {t("comum.cancelar")}
+            </button>
+          </div>
+        </div>
+      )}
+    </>
+  );
+}
+
+function Avatar({ chat, nome, foto, online }: { chat: Chat; nome: string; foto: string | null; online: boolean | null }) {
+  const { t } = useTranslation();
+  const [imagem, setImagem] = useState<string | null>(null);
+  useEffect(() => {
+    setImagem(null);
+    if (!foto) return;
+    let vivo = true;
+    void chat.foto(foto).then((x) => vivo && setImagem(x));
+    return () => {
+      vivo = false;
+    };
+  }, [chat, foto]);
   return (
     <span className="avatar chat-avatar">
-      {iniciais(nome)}
+      {imagem ? <img src={imagem} alt="" /> : iniciais(nome)}
       {online && <span className="chat-online" title={t("chat.online")} />}
     </span>
   );

@@ -276,6 +276,8 @@
     "escreva": "Escreva uma mensagem",
     "enviar": "Enviar",
     "enviando": "Enviando…",
+    "destino": "Este link leva para:",
+    "abrirDestino": "Abrir no navegador",
     "erro": "O Moodle não respondeu como esperado: {{mensagem}}"
   },
   "mensagens": {

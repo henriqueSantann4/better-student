@@ -12,12 +12,16 @@ export interface PessoaChat {
   nome: string;
   /** Ligada ao Moodle agora; `null` = a pessoa não mostra. */
   online: boolean | null;
+  /** Endereço da foto no Moodle; `null` = sem foto (a figura padrão). */
+  foto: string | null;
 }
 
 export interface MensagemChat {
   id: number;
   de: number;
   texto: string;
+  /** O HTML, só quando tem formatação (títulos, botões, imagens...); senão, `texto` basta. */
+  html: string | null;
   /** ISO 8601. */
   data: string;
 }
@@ -36,6 +40,7 @@ interface PessoaBruta {
   id?: number;
   fullname?: string;
   isonline?: boolean | null;
+  profileimageurl?: string;
 }
 interface MensagemBruta {
   id?: number;
@@ -59,13 +64,47 @@ export function textoDoChat(html: string): string {
     .trim();
 }
 
+/**
+ * O HTML a mostrar, ou `null` quando é só texto corrido. Scripts e o que muda
+ * a página saem aqui; o resto é mostrado num quadro isolado, sem scripts.
+ */
+export function formatacaoDoChat(html: string): string | null {
+  const limpo = html
+    .replace(/<(script|style|iframe|object|noscript|template)\b[\s\S]*?<\/\1\s*>/gi, "")
+    .replace(/<\/?(script|meta|base|link|iframe|object|embed)\b[^>]*>/gi, "")
+    .trim();
+  // Carinhas do Moodle são imagens pequenas; o texto alternativo já as mostra.
+  const semCarinhas = limpo.replace(/<img\b[^>]*\bemoticon\b[^>]*>/gi, "");
+  const simples = /^(p|br|div|span)$/i;
+  const rico = [...semCarinhas.matchAll(/<([a-z][a-z0-9]*)\b([^>]*)>/gi)].some(([, tag, atributos]) => {
+    if (tag!.toLowerCase() === "a") {
+      // Link que mostra o próprio endereço é texto; com outro texto, é um botão.
+      return true;
+    }
+    return !simples.test(tag!) || /\bstyle\s*=/i.test(atributos!);
+  });
+  if (!rico) return null;
+  // Endereço escrito na mensagem: o Moodle o transforma em link sozinho.
+  const soEnderecos = semCarinhas.replace(/<a\b[^>]*\bhref="([^"]*)"[^>]*>([^<]*)<\/a>/gi, (tudo, href: string, texto: string) =>
+    decodificarEntidades(href) === decodificarEntidades(texto).trim() ? texto : tudo,
+  );
+  return soEnderecos !== semCarinhas && formatacaoDoChat(soEnderecos) === null ? null : limpo;
+}
+
 /** O contrário: o que a pessoa digitou, para o Moodle não ler "<" como tag. */
 export function textoParaEnviar(texto: string): string {
   return texto.trim().replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 }
 
 function lerPessoa(p: PessoaBruta): PessoaChat {
-  return { id: p.id ?? 0, nome: textoDoChat(p.fullname ?? ""), online: p.isonline ?? null };
+  const foto = p.profileimageurl ?? "";
+  return {
+    id: p.id ?? 0,
+    nome: textoDoChat(p.fullname ?? ""),
+    online: p.isonline ?? null,
+    // As figuras padrão vêm do tema; só fotos enviadas têm endereço de arquivo.
+    foto: /\/pluginfile\.php\//.test(foto) ? foto : null,
+  };
 }
 
 function lerMensagem(m: MensagemBruta): MensagemChat {
@@ -73,6 +112,7 @@ function lerMensagem(m: MensagemBruta): MensagemChat {
     id: m.id ?? 0,
     de: m.useridfrom ?? 0,
     texto: textoDoChat(m.text ?? ""),
+    html: formatacaoDoChat(m.text ?? ""),
     data: new Date((m.timecreated ?? 0) * 1000).toISOString(),
   };
 }

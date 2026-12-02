@@ -16,7 +16,7 @@ import {
   type PessoaAchada,
   type PessoaChat,
 } from "@better-student/shared";
-import { chamar, moodleDisponivel } from "./api";
+import { buscarFoto, chamar, moodleDisponivel } from "./api";
 
 export const chatDeExemplo = import.meta.env.DEV && !moodleDisponivel();
 
@@ -36,6 +36,8 @@ export interface Chat {
   /** Primeira mensagem para alguém: devolve a conversa criada. */
   comecar(pessoaId: number, texto: string): Promise<number>;
   procurar(nome: string): Promise<PessoaAchada[]>;
+  /** A foto pronta para mostrar; `null` = sem foto. */
+  foto(endereco: string): Promise<string | null>;
 }
 
 export async function abrirChat(site: string): Promise<Chat> {
@@ -76,6 +78,7 @@ export async function abrirChat(site: string): Promise<Chat> {
     async procurar(nome) {
       return lerPessoasAchadas(await chamar(site, "core_message_message_search_users", { userid: euId, search: nome, limitfrom: 0, limitnum: 20 }));
     },
+    foto: (endereco) => buscarFoto(site, endereco),
   };
 }
 
@@ -83,19 +86,19 @@ function chatInventado(): Chat {
   const agora = Date.now();
   let proximo = 100;
   const pessoas: PessoaChat[] = [
-    { id: 2, nome: "Colega Exemplo", online: true },
-    { id: 3, nome: "Prof. Marcos Exemplo", online: false },
-    { id: 4, nome: "Outra Pessoa Exemplo", online: null },
+    { id: 2, nome: "Colega Exemplo", online: true, foto: "exemplo" },
+    { id: 3, nome: "Prof. Marcos Exemplo", online: false, foto: null },
+    { id: 4, nome: "Outra Pessoa Exemplo", online: null, foto: null },
   ];
   const textos = ["Oi, você fez a lista?", "Fiz quase toda.", "A questão 3 é aquela do https://exemplo.edu.br/lista"];
   const trocas = new Map<number, MensagemChat[]>([
-    [10, Array.from({ length: 45 }, (_, i) => ({ id: i + 1, de: i % 2 ? 1 : 2, texto: textos[i % 3]!, data: new Date(agora - (46 - i) * 3_600_000).toISOString() }))],
-    [11, [{ id: 60, de: 3, texto: "A entrega é até sexta.", data: new Date(agora - 40 * 3_600_000).toISOString() }]],
+    [10, Array.from({ length: 45 }, (_, i) => ({ id: i + 1, de: i % 2 ? 1 : 2, texto: textos[i % 3]!, html: null, data: new Date(agora - (46 - i) * 3_600_000).toISOString() }))],
+    [11, [{ id: 60, de: 3, texto: "Aviso\nVer detalhes", html: '<h1>Aviso</h1><a href="https://exemplo.edu.br/detalhes" style="background:#ff6b6b;color:#fff;padding:10px 20px;text-decoration:none;font-weight:bold">Ver detalhes</a>', data: new Date(agora - 40 * 3_600_000).toISOString() }]],
   ]);
   const com = new Map([[10, pessoas[0]!], [11, pessoas[1]!]]);
   const naoLidas = new Map([[11, 1]]);
   const por = (id: number, de: number, texto: string) =>
-    trocas.set(id, [...(trocas.get(id) ?? []), { id: proximo++, de, texto, data: new Date().toISOString() }]);
+    trocas.set(id, [...(trocas.get(id) ?? []), { id: proximo++, de, texto, html: null, data: new Date().toISOString() }]);
   return {
     euId: 1,
     conversas: async () =>
@@ -115,6 +118,8 @@ function chatInventado(): Chat {
       por(id, 1, texto.trim());
       return id;
     },
+    foto: async () =>
+      "data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='36' height='36'%3E%3Crect width='36' height='36' fill='%232b8a3e'/%3E%3C/svg%3E",
     procurar: async (nome) =>
       pessoas
         .filter((p) => p.nome.toLowerCase().includes(nome.toLowerCase()))

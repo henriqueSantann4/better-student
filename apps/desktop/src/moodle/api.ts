@@ -95,6 +95,39 @@ export async function chamar(site: string, funcao: string, parametros: Record<st
   return conferirResposta(await resposta.json());
 }
 
+const fotos = new Map<string, Promise<string | null>>();
+
+/**
+ * Foto de perfil como `data:`. A chave vai no corpo do pedido, nunca no
+ * endereço, e só para o próprio Moodle. `null` = não deu (mostra as iniciais).
+ */
+export function buscarFoto(site: string, endereco: string): Promise<string | null> {
+  const ja = fotos.get(endereco);
+  if (ja) return ja;
+  const busca = (async () => {
+    const url = new URL(endereco);
+    const base = new URL(site);
+    const caminho = /\/(?:webservice\/)?pluginfile\.php(\/.*)$/.exec(url.pathname)?.[1];
+    if (url.origin !== base.origin || !caminho) return null;
+    const chave = await invoke<string>("moodle_chave", { site });
+    const resposta = await fetch(`${site.replace(/\/+$/, "")}/webservice/pluginfile.php${caminho}`, {
+      method: "POST",
+      headers: { "Content-Type": "application/x-www-form-urlencoded" },
+      body: new URLSearchParams([["token", chave]]),
+    });
+    const imagem = await resposta.blob();
+    if (!resposta.ok || !/^image\/(png|jpe?g|gif|webp)$/.test(imagem.type) || imagem.size > 1_000_000) return null;
+    return new Promise<string | null>((pronto) => {
+      const leitor = new FileReader();
+      leitor.onload = () => pronto(String(leitor.result));
+      leitor.onerror = () => pronto(null);
+      leitor.readAsDataURL(imagem);
+    });
+  })().catch(() => null);
+  fotos.set(endereco, busca);
+  return busca;
+}
+
 export interface PainelMoodle {
   info: InfoSite;
   disciplinas: DisciplinaMoodle[];

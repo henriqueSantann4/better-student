@@ -1,6 +1,6 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { juntarMensagens, lerConversas, lerEnvio, lerMensagensChat, lerPessoasAchadas, textoDoChat, textoParaEnviar } from "./chat.ts";
+import { formatacaoDoChat, juntarMensagens, lerConversas, lerEnvio, lerMensagensChat, lerPessoasAchadas, textoDoChat, textoParaEnviar } from "./chat.ts";
 import { ErroMoodle } from "./moodle.ts";
 
 const pessoa = (id: number, fullname: string) => ({ id, fullname, isonline: id === 2 });
@@ -10,6 +10,21 @@ describe("chat do Moodle", () => {
   it("HTML vira texto puro, com as quebras de linha", () => {
     assert.equal(textoDoChat("<p>Oi &amp; tchau<br />linha 2</p><p>fim</p>"), "Oi & tchau\nlinha 2\nfim");
     assert.equal(textoDoChat("<b>a</b> &lt;script&gt;"), "a <script>");
+  });
+
+  it("formatação: só o que tem botão, título ou imagem; nunca script", () => {
+    assert.equal(formatacaoDoChat("<p>Olá<br>turma</p>"), null);
+    assert.equal(formatacaoDoChat('<p>veja <a href="https://x.edu.br/a?b=1&amp;c=2" target="_blank">https://x.edu.br/a?b=1&amp;c=2</a></p>'), null);
+    assert.equal(formatacaoDoChat('<p>oi <img class="emoticon" alt=":)" src="x"></p>'), null);
+    const botao = '<h1>Título</h1><a href="https://x.com/" style="background:#f00">Agendar</a>';
+    assert.equal(formatacaoDoChat(botao), botao);
+    assert.equal(formatacaoDoChat(`<script>x()</script><meta http-equiv="refresh" content="0">${botao}`), botao);
+  });
+
+  it("foto: só a enviada pela pessoa, não a figura padrão", () => {
+    const de = (url: string) => lerPessoasAchadas({ contacts: [{ ...pessoa(2, "A"), profileimageurl: url }] })[0]!.foto;
+    assert.equal(de("https://m.edu.br/pluginfile.php/9/user/icon/boost/f1?rev=1"), "https://m.edu.br/pluginfile.php/9/user/icon/boost/f1?rev=1");
+    assert.equal(de("https://m.edu.br/theme/image.php/boost/core/1/u/f1"), null);
   });
 
   it("o que a pessoa digita chega igual do outro lado", () => {

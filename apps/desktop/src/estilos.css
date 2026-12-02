@@ -2968,3 +2968,48 @@ textarea {
   min-width: 0;
   resize: none;
 }
+
+.chat-avatar img {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+.chat-linha {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.chat-linha.minha {
+  justify-content: flex-end;
+}
+
+.chat-balao.formatado {
+  width: min(75%, 520px);
+}
+
+.chat-formatado {
+  display: block;
+  width: 100%;
+  margin: 4px 0;
+  border: none;
+  border-radius: 8px;
+  background: #fff;
+}
+
+.chat-destino {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 6px 0;
+  padding: 10px;
+  border: 1px solid var(--atencao);
+  border-radius: 8px;
+  overflow-wrap: anywhere;
+}
+
+.chat-destino .acoes {
+  flex-wrap: wrap;
+}
