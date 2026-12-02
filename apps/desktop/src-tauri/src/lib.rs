@@ -259,6 +259,8 @@ struct PacoteSuap {
     anteriores: Vec<PeriodoSuap>,
     /// I.R.A.: a tabela de períodos e o geral, da aba "Dados Acadêmicos".
     rendimento: Option<String>,
+    /// Caixa de mensagens: as listas de cada página (sem o texto das mensagens).
+    mensagens: Vec<String>,
 }
 
 /// Recebido da janela do SUAP: repassa o boletim (e horários/calendário, se vieram)
@@ -279,6 +281,7 @@ fn entregar_suap(
     atividades: Option<String>,
     anteriores: Option<Vec<PeriodoSuap>>,
     rendimento: Option<String>,
+    mensagens: Option<Vec<String>>,
 ) -> Result<(), String> {
     if janela.label() != JANELA_SUAP {
         return Err("comando exclusivo da janela do SUAP".into());
@@ -298,7 +301,10 @@ fn entregar_suap(
                 && paginas_validas(&p.aulas)
                 && paginas_validas(&p.materiais)
         });
+    let mensagens = mensagens.unwrap_or_default();
     if !anteriores_validos
+        || mensagens.len() > MAXIMO_PERIODOS
+        || mensagens.iter().any(|m| grande(m))
         || grande(&boletim)
         || rendimento.as_deref().is_some_and(grande)
         || horarios.as_deref().is_some_and(grande)
@@ -316,7 +322,7 @@ fn entregar_suap(
         return Err("página do SUAP grande demais".into());
     }
     let escondida = !janela.is_visible().unwrap_or(true);
-    app.emit_to("main", "suap:boletim", PacoteSuap { boletim, horarios, calendario, detalhes, turmas, aulas, materiais, atividades, anteriores, rendimento })
+    app.emit_to("main", "suap:boletim", PacoteSuap { boletim, horarios, calendario, detalhes, turmas, aulas, materiais, atividades, anteriores, rendimento, mensagens })
         .map_err(|e| e.to_string())?;
     if !escondida {
         if let Some(principal) = app.get_webview_window("main") {
@@ -408,6 +414,12 @@ fn migrations() -> Vec<Migration> {
             version: 13,
             description: "materiais de aula do suap",
             sql: include_str!("../../../../packages/shared/src/banco/migrations/0013_materiais_suap.sql"),
+            kind: MigrationKind::Up,
+        },
+        Migration {
+            version: 14,
+            description: "caixa de mensagens do suap",
+            sql: include_str!("../../../../packages/shared/src/banco/migrations/0014_mensagens_suap.sql"),
             kind: MigrationKind::Up,
         },
     ]

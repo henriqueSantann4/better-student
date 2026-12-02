@@ -22,7 +22,7 @@ export interface PreferenciasNotificacao {
   provas: boolean;
   /** Atividade ou arquivo novo no Moodle, ou material de aula novo no SUAP. */
   moodle: boolean;
-  /** E-mail novo da aba Principal. */
+  /** E-mail novo da aba Principal, ou mensagem nova no SUAP. */
   email: boolean;
   /** Lembretes de prazo (agendados no Windows, seguindo as regras por tipo). */
   lembretes: boolean;
@@ -57,6 +57,7 @@ const GRUPO: Record<TipoNovidade, keyof Omit<PreferenciasNotificacao, "windows" 
   material_suap: "moodle",
   atividade_complementar: "notas",
   email: "email",
+  mensagem_suap: "email",
 };
 
 /** Se uma novidade deve virar notificação do Windows. */

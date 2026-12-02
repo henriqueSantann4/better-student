@@ -50,6 +50,8 @@ export interface PacoteSuap {
   anteriores?: PeriodoPacoteSuap[];
   /** I.R.A. geral e de cada período (aba "Dados Acadêmicos"). */
   rendimento?: string | null;
+  /** Caixa de mensagens: as listas de cada página (em toda busca). */
+  mensagens?: string[];
 }
 
 /** Um semestre anterior: o boletim do período e as páginas de cada disciplina. */

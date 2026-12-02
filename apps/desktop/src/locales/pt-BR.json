@@ -13,6 +13,7 @@
     "faltas": "Faltas",
     "notas": "Notas",
     "materiais": "Materiais",
+    "mensagens": "Mensagens",
     "email": "E-mail",
     "moodle": "Atividades",
     "configuracoes": "Configurações",
@@ -256,6 +257,19 @@
     "escolherAno": "Escolher o ano",
     "anterior": "Anterior",
     "seguinte": "Seguinte"
+  },
+  "mensagens": {
+    "titulo": "Mensagens",
+    "doSuap": "Caixa de mensagens do SUAP",
+    "exemplo": "Modo navegador: mensagens de exemplo.",
+    "buscar": "Pesquisar por assunto ou remetente",
+    "abas": { "todas": "Todas", "naoLidas": "Não lidas" },
+    "abrirDica": "Abre a mensagem no site do SUAP",
+    "vazia": "Nenhuma mensagem ainda. Elas chegam quando o app atualiza o SUAP.",
+    "semNaoLidas": "Você já leu todas.",
+    "nadaEncontrado": "Nenhuma mensagem encontrada.",
+    "mais_one": "Carregar mais (falta {{count}})",
+    "mais_other": "Carregar mais (faltam {{count}})"
   },
   "email": {
     "titulo": "E-mail da faculdade",
@@ -663,14 +677,14 @@
         "notas": "Notas novas",
         "provas": "Provas e trabalhos do SUAP",
         "moodle": "Atividades e materiais novos",
-        "email": "E-mails novos",
+        "email": "E-mails e mensagens novos",
         "lembretes": "Lembretes de prazos"
       },
       "dicas": {
         "notas": "do SUAP e do Moodle, e atividades complementares avaliadas",
         "provas": "marcados, remarcados ou desmarcados pelo professor",
         "moodle": "do Moodle e das Turmas Virtuais do SUAP",
-        "email": "da aba Principal",
+        "email": "e-mails da aba Principal e mensagens do SUAP",
         "lembretes": "seguindo a tabela abaixo"
       },
       "testar": "Mandar uma notificação de teste",
@@ -744,15 +758,10 @@
       "lida": "Lida",
       "todasLidas": "Marcar todas como lidas"
     },
-    "emails": {
-      "titulo": "E-mails recentes",
-      "verTodos": "Ver todos",
-      "naoLidos_one": "{{count}} não lido",
-      "naoLidos_other": "{{count}} não lidos",
-      "vazio": "Nenhum e-mail na aba Principal.",
-      "semConta": "Conecte o e-mail institucional na aba E-mail para ver os mais recentes aqui.",
-      "marcarLido": "Marcar como lido",
-      "exemplo": "Modo navegador: e-mails de exemplo."
+    "mensagens": {
+      "titulo": "Mensagens recentes",
+      "verTodas": "Ver todas",
+      "marcarLida": "Marcar como lida no app"
     },
     "proximasAulas_one": "Próxima aula",
     "proximasAulas_other": "Próximas aulas"
@@ -835,6 +844,7 @@
       "atividade_moodle": "Moodle",
       "arquivo_moodle": "Arquivo",
       "email": "E-mail",
+      "mensagem_suap": "Mensagem",
       "material_suap": "Material",
       "atividade_complementar": "Horas"
     },
@@ -847,6 +857,7 @@
       "atividade_moodle_prazo": "Atividade nova: {{titulo}} (até {{prazo}})",
       "arquivo_moodle": "Arquivo novo: {{titulo}}",
       "email": "{{de}}: {{titulo}}",
+      "mensagem_suap": "{{de}}: {{titulo}}",
       "material_suap": "Material novo no SUAP: {{titulo}}",
       "atividade_deferida": "Atividade complementar deferida: {{titulo}}",
       "atividade_indeferida": "Atividade complementar indeferida: {{titulo}}"
@@ -891,6 +902,7 @@
       "atividade_moodle": "Atividade nova no Moodle",
       "arquivo_moodle": "Arquivo novo no Moodle",
       "email": "E-mail novo",
+      "mensagem_suap": "Mensagem nova no SUAP",
       "material_suap": "Material novo no SUAP",
       "atividade_complementar": "Atividade complementar avaliada"
     },

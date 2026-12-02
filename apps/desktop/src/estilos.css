@@ -2783,3 +2783,12 @@ textarea {
     grid-row: auto;
   }
 }
+
+/* Aba Mensagens: as classes do e-mail, sem a coluna da estrela. */
+.mensagem-linha {
+  padding-left: 16px;
+}
+
+.mensagens-mais {
+  margin: 12px 16px;
+}

@@ -103,6 +103,10 @@
       });
       aviso("buscando seu I.R.A.…");
       var rendimento = await buscarRendimento(matricula).catch(nada);
+      aviso("buscando suas mensagens…");
+      var mensagens = await buscarMensagens().catch(function () {
+        return [];
+      });
       var anteriores = [];
       if (CONHECIDOS) {
         aviso("procurando semestres anteriores…");
@@ -119,6 +123,7 @@
       if (materiais.length) achados.push("materiais de aula");
       if (atividades) achados.push("atividades complementares");
       if (rendimento) achados.push("I.R.A.");
+      if (mensagens.length) achados.push("mensagens");
       if (anteriores.length) achados.push(anteriores.length === 1 ? "1 semestre anterior" : anteriores.length + " semestres anteriores");
       aviso(achados.join(", ").replace(/, ([^,]*)$/, " e $1") + " encontrados! Voltando para o app…", "ok");
       await window.__TAURI_INTERNALS__.invoke("entregar_suap", {
@@ -132,6 +137,7 @@
         atividades: atividades,
         anteriores: anteriores,
         rendimento: rendimento,
+        mensagens: mensagens,
       });
     } catch (erro) {
       var mensagem = erro && erro.message ? erro.message : erro;
@@ -249,6 +255,43 @@
     });
     if (periodos) partes.push(periodos.outerHTML);
     return partes.length ? partes.join("") : null;
+  }
+
+  /**
+   * Caixa de mensagens: só as listas "Não Lidas" e "Todas" de cada página. A
+   * página de uma mensagem nunca é aberta aqui, para não marcá-la como lida.
+   */
+  async function buscarMensagens() {
+    var paginas = [];
+    var total = { nao_lidas: 1, todas: 1 };
+    for (var n = 1; n <= Math.min(10, Math.max(total.nao_lidas, total.todas)); n++) {
+      var busca = Object.keys(total)
+        .map(function (aba) {
+          // Aba com menos páginas fica na última dela: página que não existe pode dar erro.
+          return aba + "_page=" + Math.min(n, total[aba]);
+        })
+        .join("&");
+      var resposta = await fetch("/-/comunicacao/comunicador/mensagens-recebidas/" + (n > 1 ? "?" + busca : ""), {
+        credentials: "same-origin",
+      });
+      if (!resposta.ok) break;
+      var texto = await resposta.text();
+      if (n === 1) {
+        Object.keys(total).forEach(function (aba) {
+          (texto.match(new RegExp("\\b" + aba + "_page=\\d+", "g")) || []).forEach(function (link) {
+            total[aba] = Math.max(total[aba], Number(link.split("=")[1]));
+          });
+        });
+      }
+      var doc = new DOMParser().parseFromString(texto, "text/html");
+      var listas = "";
+      doc.querySelectorAll(".tab-container[data-title]").forEach(function (lista) {
+        if (/^(Não Lidas|Todas)$/.test(lista.getAttribute("data-title").trim())) listas += lista.outerHTML;
+      });
+      if (!listas) break;
+      paginas.push(listas);
+    }
+    return paginas;
   }
 
   /**

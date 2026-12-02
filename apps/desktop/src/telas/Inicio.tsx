@@ -5,22 +5,21 @@ import {
   estadoDaAula,
   proximoDiaDeAulas,
   proximosPrazos,
-  configuracao,
-  emails as repoEmails,
+  mensagensSuap,
   novidades as repoNovidades,
   tarefas as repoTarefas,
   type Disciplina,
-  type Email,
+  type MensagemSuap,
   type Novidade,
   type FilaPrazo,
   type Tarefa,
 } from "@better-student/shared";
 import { useSemestre } from "../contexto";
+import { lerMensagens, mensagensDeExemplo } from "../mensagens";
 import { abrirTarefa, useIrPara } from "../navegacao";
 import { alvoDaNovidade, destaqueDaNovidade, destaqueDoAviso, destinoDaNovidade, destinoDoAviso, nomeDaDisciplina, textoDaNovidade, textoDoAviso, type Destino } from "../avisos";
 import { useSincronizacao } from "../sincronizacao";
 import { useAvisos } from "./Novidades";
-import { estaConectado as emailConectado, conexaoDisponivel } from "../email/conexao";
 import { formatarDataEmail, formatarDiaMes, formatarPrazo, nomeDia } from "../formatos";
 
 /** O relógio da tela, atualizado a cada minuto (só enquanto ela está aberta). */
@@ -71,7 +70,7 @@ export function Inicio({ aoIr }: { aoIr: (destino: Destino, alvo?: string, desta
         </div>
         <div className="inicio-coluna">
           <Prazos agora={agora} tarefas={tarefas} porId={porId} aoIr={aoIr} />
-          <EmailsRecentes aoIr={aoIr} />
+          <MensagensRecentes aoIr={aoIr} />
         </div>
       </div>
     </>
@@ -315,55 +314,37 @@ function Notificacoes({ aoIr }: { aoIr: (destino: Destino, alvo?: string, destaq
   );
 }
 
-/** Quantos e-mails mostrar no Início (os mais recentes da aba Principal). */
-const EMAILS_NO_INICIO = 8;
+/** Quantas mensagens mostrar no Início (as mais recentes). */
+const MENSAGENS_NO_INICIO = 8;
 
 /**
- * Os e-mails mais recentes da aba Principal, no mesmo jeito das
- * notificações: não lidos em destaque, lidos em cinza. Clicar abre o e-mail
- * na tela de E-mail; o check só marca como lido.
+ * As mensagens mais recentes do SUAP, no mesmo jeito das notificações: não
+ * lidas em destaque, lidas em cinza. Clicar leva à aba Mensagens, com a
+ * mensagem pulsando; o check marca como lida só no app.
  */
-function EmailsRecentes({ aoIr }: { aoIr: (destino: Destino, alvo?: string, destaque?: string[]) => void }) {
+function MensagensRecentes({ aoIr }: { aoIr: (destino: Destino, alvo?: string, destaque?: string[]) => void }) {
   const { t } = useTranslation();
   const { banco } = useSemestre();
   const { versao } = useSincronizacao();
-  const [conta, setConta] = useState<string | null | undefined>(undefined);
-  const [lista, setLista] = useState<Email[]>([]);
-  const [exemplo, setExemplo] = useState(false);
+  const [lista, setLista] = useState<MensagemSuap[]>([]);
 
-  const ler = useCallback(async () => {
-    const endereco = await configuracao.ler<string>(banco, "emailInstitucional");
-    const conectado = !!endereco && conexaoDisponivel() && (await emailConectado(endereco).catch(() => false));
-    if (conectado) {
-      setConta(endereco);
-      setLista(await repoEmails.listar(banco, endereco!));
-    } else if (import.meta.env.DEV) {
-      // Modo navegador: os mesmos exemplos da tela de E-mail.
-      const { emailsDeExemplo } = await import("../email/exemplos");
-      setConta("exemplo");
-      setExemplo(true);
-      setLista(emailsDeExemplo());
-    } else {
-      setConta(null);
-    }
-  }, [banco]);
   useEffect(() => {
-    void ler();
-  }, [ler, versao]);
+    lerMensagens(banco).then(setLista).catch(() => setLista([]));
+  }, [banco, versao]);
 
-  const principais = lista.filter((e) => e.categoria === "principal").slice(0, EMAILS_NO_INICIO);
-  const naoLidos = principais.filter((e) => !e.lido).length;
-  const linhas: Linha[] = principais.map((e) => ({
-    id: e.id,
-    titulo: e.assunto || "(sem assunto)",
-    detalhe: e.de.nome,
-    quando: formatarDataEmail(e.data),
+  const recentes = lista.slice(0, MENSAGENS_NO_INICIO);
+  const naoLidas = lista.filter((m) => !m.lida).length;
+  const linhas: Linha[] = recentes.map((m) => ({
+    id: m.id,
+    titulo: m.assunto,
+    detalhe: m.remetente,
+    quando: m.data && formatarDataEmail(m.data),
     gravidade: "info",
-    lida: e.lido,
-    abrir: () => aoIr("email", e.id),
+    lida: m.lida,
+    abrir: () => aoIr("mensagens", undefined, [`mensagem:${m.id}`]),
     marcar: () => {
-      setLista((atual) => atual.map((x) => (x.id === e.id ? { ...x, lido: true } : x)));
-      if (!exemplo) void repoEmails.marcar(banco, e.id, "lido", true);
+      setLista((atual) => atual.map((x) => (x.id === m.id ? { ...x, lida: true } : x)));
+      void mensagensSuap.marcarLida(banco, m.id);
     },
   }));
 
@@ -371,25 +352,17 @@ function EmailsRecentes({ aoIr }: { aoIr: (destino: Destino, alvo?: string, dest
     <section className="cartao">
       <div className="resumo-topo">
         <h2>
-          {t("inicio.emails.titulo")} {naoLidos > 0 && <span className="contagem">{naoLidos}</span>}
+          {t("inicio.mensagens.titulo")} {naoLidas > 0 && <span className="contagem">{naoLidas}</span>}
         </h2>
-        {conta && (
-          <button type="button" className="link pequeno" onClick={() => aoIr("email")}>
-            {t("inicio.emails.verTodos")}
-          </button>
-        )}
+        <button type="button" className="link pequeno" onClick={() => aoIr("mensagens")}>
+          {t("inicio.mensagens.verTodas")}
+        </button>
       </div>
-      {exemplo && <p className="pequeno texto-atencao">{t("inicio.emails.exemplo")}</p>}
-      {conta === null ? (
-        <p className="pequeno suave">
-          <button type="button" className="link" onClick={() => aoIr("email")}>
-            {t("inicio.emails.semConta")}
-          </button>
-        </p>
-      ) : linhas.length === 0 ? (
-        <p className="pequeno suave">{t("inicio.emails.vazio")}</p>
+      {mensagensDeExemplo && <p className="pequeno texto-atencao">{t("mensagens.exemplo")}</p>}
+      {linhas.length === 0 ? (
+        <p className="pequeno suave">{t("mensagens.vazia")}</p>
       ) : (
-        <ListaNotificacoes linhas={linhas} rotuloCheck={t("inicio.emails.marcarLido")} />
+        <ListaNotificacoes linhas={linhas} rotuloCheck={t("inicio.mensagens.marcarLida")} />
       )}
     </section>
   );

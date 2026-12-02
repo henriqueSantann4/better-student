@@ -10,7 +10,8 @@ export type TipoNovidade =
   | "arquivo_moodle"
   | "material_suap"
   | "atividade_complementar"
-  | "email";
+  | "email"
+  | "mensagem_suap";
 
 export interface Novidade {
   id: string;

@@ -12,3 +12,4 @@ export * from "./materiaisSuap.ts";
 export * from "./atividadesComplementaresSuap.ts";
 export * from "./turmaSuap.ts";
 export * from "./rendimentoSuap.ts";
+export * from "./mensagensSuap.ts";

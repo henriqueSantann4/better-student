@@ -32,6 +32,8 @@ import {
   disciplinas as repoDisciplinas,
   gravarAtividadesComplementares,
   gravarRendimentoSuap,
+  lerMensagensSuap,
+  mensagensSuap,
   lerRendimentoSuap,
   lerAtividadesComplementares,
   type Banco,
@@ -136,6 +138,11 @@ export function ProvedorSincronizacao({ children }: { children: ReactNode }) {
       }
       // I.R.A.: o número oficial do SUAP; o app não calcula.
       if (pacote.rendimento) await gravarRendimentoSuap(banco, lerRendimentoSuap(pacote.rendimento)).catch(() => undefined);
+      // Mensagens: uma página que não deu para ler não mexe no que já se tinha.
+      const caixa = lerMensagensSuap(pacote.mensagens ?? []);
+      const novasMensagens = caixa ? await mensagensSuap.gravar(banco, caixa).catch(() => []) : [];
+      const doCorreio = novasMensagens.map((m): NovaNovidade => ({ tipo: "mensagem_suap", titulo: m.assunto, detalhe: m.remetente }));
+      await novidades.registrar(banco, doCorreio);
       // Boletim de outro período (ex.: o semestre virou): não mistura sozinho.
       if (periodoConfere(boletim, semestre) === false) throw new Error("periodoDiferente");
       const r = await sincronizarSuap(banco, semestre, boletim, extras, { cores: CORES });
@@ -149,7 +156,7 @@ export function ProvedorSincronizacao({ children }: { children: ReactNode }) {
         ...avaliadas.map((l): NovaNovidade => ({ tipo: "atividade_complementar", titulo: l.atividade, detalhe: l.situacao })),
       ];
       await novidades.registrar(banco, doSuap);
-      void avisarNovidades(banco, doSuap);
+      void avisarNovidades(banco, [...doSuap, ...doCorreio]);
       await avisarTelas();
     },
     [banco, avisarTelas],
