@@ -1858,7 +1858,7 @@ textarea {
   align-items: start;
 }
 
-@media (max-width: 1000px) {
+@media (max-width: 1200px) {
   .agenda-layout {
     grid-template-columns: 1fr;
   }
@@ -2773,7 +2773,7 @@ textarea {
   font-family: Consolas, monospace;
 }
 
-@media (max-width: 1000px) {
+@media (max-width: 1200px) {
   .simulador {
     grid-template-columns: minmax(0, 1fr);
   }
