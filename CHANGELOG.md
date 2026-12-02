@@ -2,6 +2,12 @@
 
 O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), e as versões seguem o [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
+## [1.3.2] (em elaboração)
+
+### Novo
+
+- **Pessoas no Chat:** a aba Pessoas já mostra os professores e colegas das suas matérias. Filtre por matéria ou digite parte do nome.
+
 ## [1.3.1] (02/12/2026)
 
 ### Novo

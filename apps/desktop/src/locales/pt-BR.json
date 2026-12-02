@@ -262,6 +262,19 @@
   "chat": {
     "titulo": "Chat",
     "doMoodle": "Conversas do Moodle",
+    "abas": { "conversas": "Conversas", "pessoas": "Pessoas" },
+    "pessoas": {
+      "procurar": "Procurar por nome",
+      "materia": "Matéria",
+      "todas": "Todas as matérias",
+      "carregando": "Carregando as pessoas…",
+      "professor": "Professor(a)",
+      "semAcesso_one": "Uma matéria não deixa ver quem participa.",
+      "semAcesso_other": "{{count}} matérias não deixam ver quem participa.",
+      "mais_one": "Mostrar mais {{count}}",
+      "mais_other": "Mostrar mais ({{count}})",
+      "fora": "Outras pessoas do Moodle"
+    },
     "ferramentas": { "emoji": "Emoji", "botao": "Botão com link", "imagem": "Imagem ou GIF" },
     "emojis": { "rostos": "Rostos", "gestos": "Gestos", "coracoes": "Corações e festa", "escola": "Estudos", "animais": "Animais", "comida": "Comida" },
     "botao": {
@@ -285,11 +298,9 @@
     "exemplo": "Modo navegador: conversas de exemplo.",
     "semMoodle": "Conecte o Moodle para usar o chat.",
     "conectar": "Ir para Atividades e conectar",
-    "procurar": "Procurar pessoa",
-    "tresLetras": "Digite pelo menos 3 letras.",
-    "procurando": "Procurando…",
     "ninguem": "Ninguém encontrado.",
-    "semConversas": "Nenhuma conversa ainda. Procure uma pessoa para começar.",
+    "semConversas": "Nenhuma conversa ainda.",
+    "verPessoas": "Ver pessoas das suas matérias",
     "escolha": "Escolha uma conversa ou procure uma pessoa.",
     "voceMesmo": "Você (anotações)",
     "voce": "Você",

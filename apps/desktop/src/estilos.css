@@ -3130,3 +3130,35 @@ textarea {
   color: #fff;
   font-weight: 700;
 }
+
+.chat-abas {
+  display: flex;
+  gap: 4px;
+  margin-bottom: 10px;
+}
+
+.chat-abas button {
+  flex: 1;
+  padding: 7px;
+  border: none;
+  border-bottom: 2px solid transparent;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.chat-abas button.ativo {
+  border-bottom-color: var(--destaque);
+  font-weight: 600;
+}
+
+.chat-abas button:hover,
+.chat-abas button:focus-visible {
+  background: color-mix(in srgb, var(--destaque) 10%, transparent);
+}
+
+.chat-sala {
+  width: 100%;
+  margin-bottom: 8px;
+}

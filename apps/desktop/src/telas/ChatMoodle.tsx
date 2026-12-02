@@ -1,12 +1,14 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { iniciais, juntarMensagens, type ConversaChat, type MensagemChat, type PessoaAchada, type PessoaChat } from "@better-student/shared";
+import { juntarMensagens, type ConversaChat, type MensagemChat, type PessoaChat } from "@better-student/shared";
 import { useSemestre } from "../contexto";
 import { formatarDataEmail } from "../formatos";
 import { abrirNoNavegador, estaConectado, lerSiteMoodle } from "../moodle/api";
 import { abrirChat, chatDeExemplo, MENSAGENS_POR_VEZ, type Chat } from "../moodle/chat";
 import { useIrPara } from "../navegacao";
+import { Avatar } from "./AvatarChat";
 import { EscreverChat } from "./EscreverChat";
+import { PessoasChat } from "./PessoasChat";
 
 /** Com o chat aberto na tela, procura mensagem nova neste intervalo. */
 const CONVERSA_MS = 8_000;
@@ -40,8 +42,7 @@ function Conversas() {
   const [chat, setChat] = useState<Chat | null | undefined>(undefined);
   const [conversas, setConversas] = useState<ConversaChat[] | null>(null);
   const [aberta, setAberta] = useState<Aberta | null>(null);
-  const [busca, setBusca] = useState("");
-  const [achadas, setAchadas] = useState<PessoaAchada[] | null>(null);
+  const [aba, setAba] = useState<"conversas" | "pessoas">("conversas");
   const [erro, setErro] = useState<string | null>(null);
 
   useEffect(() => {
@@ -75,24 +76,6 @@ function Conversas() {
   }, [chat]);
   useRepetir(lerLista, LISTA_MS);
 
-  // Procura enquanto digita, com uma pausa para não pedir a cada letra.
-  useEffect(() => {
-    const nome = busca.trim();
-    setAchadas(null);
-    if (!chat || nome.length < 3) return;
-    let vivo = true;
-    const espera = window.setTimeout(() => {
-      chat
-        .procurar(nome)
-        .then((lista) => vivo && setAchadas(lista))
-        .catch((e) => vivo && setErro(String(e)));
-    }, 400);
-    return () => {
-      vivo = false;
-      window.clearTimeout(espera);
-    };
-  }, [busca, chat]);
-
   if (chat === undefined) return <p className="suave">{t("app.carregando")}</p>;
   if (chat === null) {
     return (
@@ -106,54 +89,37 @@ function Conversas() {
     );
   }
 
-  const procurando = busca.trim().length > 0;
   return (
     <>
       {chatDeExemplo && <p className="pequeno texto-atencao">{t("chat.exemplo")}</p>}
       {erro && <p className="aviso">{t("chat.erro", { mensagem: erro })}</p>}
       <div className="chat">
         <aside className="chat-lista">
-          <input
-            type="search"
-            className="email-busca"
-            placeholder={t("chat.procurar")}
-            aria-label={t("chat.procurar")}
-            value={busca}
-            onChange={(e) => setBusca(e.target.value)}
-          />
-          {procurando ? (
-            busca.trim().length < 3 ? (
-              <p className="pequeno suave">{t("chat.tresLetras")}</p>
-            ) : achadas === null ? (
-              <p className="pequeno suave">{t("chat.procurando")}</p>
-            ) : achadas.length === 0 ? (
-              <p className="pequeno suave">{t("chat.ninguem")}</p>
-            ) : (
-              <ul>
-                {achadas.map((p) => (
-                  <li key={p.id}>
-                    <button
-                      type="button"
-                      className="chat-conversa"
-                      onClick={() => {
-                        const quem = { nome: p.nome, foto: p.foto };
-                        setAberta(p.conversaId ? { ...quem, id: p.conversaId } : { ...quem, pessoaId: p.id, nova: true });
-                        setBusca("");
-                      }}
-                    >
-                      <Avatar chat={chat} nome={p.nome} foto={p.foto} online={p.online} />
-                      <span className="item-texto">
-                        <strong>{p.nome}</strong>
-                      </span>
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            )
+          <div className="chat-abas" role="tablist">
+            {(["conversas", "pessoas"] as const).map((a) => (
+              <button key={a} type="button" role="tab" aria-selected={aba === a} className={aba === a ? "ativo" : ""} onClick={() => setAba(a)}>
+                {t(`chat.abas.${a}`)}
+              </button>
+            ))}
+          </div>
+          {aba === "pessoas" ? (
+            <PessoasChat
+              chat={chat}
+              conversaCom={(id) => conversas?.find((c) => c.tipo === "pessoa" && c.pessoas.some((p) => p.id === id))?.id ?? null}
+              aoEscolher={(p) => {
+                const quem = { nome: p.nome, foto: p.foto };
+                setAberta(p.conversaId ? { ...quem, id: p.conversaId } : { ...quem, pessoaId: p.id, nova: true });
+              }}
+            />
           ) : conversas === null ? (
             <p className="pequeno suave">{t("app.carregando")}</p>
           ) : conversas.length === 0 ? (
-            <p className="pequeno suave">{t("chat.semConversas")}</p>
+            <p className="pequeno suave">
+              {t("chat.semConversas")}{" "}
+              <button type="button" className="link" onClick={() => setAba("pessoas")}>
+                {t("chat.verPessoas")}
+              </button>
+            </p>
           ) : (
             <ul>
               {conversas.map((c) => {
@@ -468,26 +434,6 @@ function TextoFormatado({ html, titulo }: { html: string; titulo: string }) {
         </div>
       )}
     </>
-  );
-}
-
-function Avatar({ chat, nome, foto, online }: { chat: Chat; nome: string; foto: string | null; online: boolean | null }) {
-  const { t } = useTranslation();
-  const [imagem, setImagem] = useState<string | null>(null);
-  useEffect(() => {
-    setImagem(null);
-    if (!foto) return;
-    let vivo = true;
-    void chat.foto(foto).then((x) => vivo && setImagem(x));
-    return () => {
-      vivo = false;
-    };
-  }, [chat, foto]);
-  return (
-    <span className="avatar chat-avatar">
-      {imagem ? <img src={imagem} alt="" /> : iniciais(nome)}
-      {online && <span className="chat-online" title={t("chat.online")} />}
-    </span>
   );
 }
 

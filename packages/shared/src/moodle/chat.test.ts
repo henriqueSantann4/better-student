@@ -1,6 +1,6 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { enderecoSeguro, formatacaoDoChat, juntarMensagens, lerConversas, lerEnvio, lerMensagensChat, lerPessoasAchadas, montarMensagem, textoDoChat, textoParaEnviar } from "./chat.ts";
+import { enderecoSeguro, filtrarPessoas, formatacaoDoChat, juntarPessoas, lerParticipantes, juntarMensagens, lerConversas, lerEnvio, lerMensagensChat, lerPessoasAchadas, montarMensagem, textoDoChat, textoParaEnviar } from "./chat.ts";
 import { ErroMoodle } from "./moodle.ts";
 
 const pessoa = (id: number, fullname: string) => ({ id, fullname, isonline: id === 2 });
@@ -82,6 +82,23 @@ describe("chat do Moodle", () => {
       }).map((p) => [p.nome, p.conversaId]),
       [["Colega Um", 10], ["Colega Dois", null]],
     );
+  });
+
+  it("pessoas das salas: uma vez cada, sem o próprio aluno, professores primeiro", () => {
+    const sala = (...l: [number, string, string][]) => lerParticipantes(l.map(([id, fullname, shortname]) => ({ id, fullname, roles: [{ shortname }], email: "x@x" })));
+    const todas = juntarPessoas(
+      new Map([
+        [7, sala([1, "Eu Mesmo", "student"], [2, "João da Silva", "student"], [3, "Zélia Prof", "editingteacher"])],
+        [8, sala([2, "João da Silva", "student"], [4, "Ana Souza", "student"])],
+      ]),
+      1,
+    );
+    assert.deepEqual(todas.map((p) => [p.nome, p.professor, p.salas]), [["Zélia Prof", true, [7]], ["Ana Souza", false, [8]], ["João da Silva", false, [7, 8]]]);
+    assert.ok(!("email" in todas[0]!));
+    assert.deepEqual(filtrarPessoas(todas, "jo si", null).map((p) => p.id), [2]);
+    assert.deepEqual(filtrarPessoas(todas, "ZELIA", null).map((p) => p.id), [3]);
+    assert.deepEqual(filtrarPessoas(todas, "", 8).map((p) => p.id), [4, 2]);
+    assert.deepEqual(filtrarPessoas(todas, "oao", null), []);
   });
 
   it("envio: conversa nova, recusa com o motivo, e erro do Moodle", () => {

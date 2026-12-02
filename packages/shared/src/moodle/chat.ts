@@ -221,3 +221,54 @@ export function montarMensagem(texto: string, anexo: AnexoChat | null): string {
   const cor = (CORES_BOTAO as readonly string[]).includes(anexo.cor) ? anexo.cor : CORES_BOTAO[0];
   return `${antes}<a href="${paraAtributo(anexo.endereco)}" style="display:inline-block;background:${cor};color:#fff;padding:10px 20px;border-radius:6px;text-decoration:none;font-weight:bold;">${textoParaEnviar(anexo.rotulo)}</a>`;
 }
+
+/** Alguém de uma sala do Moodle. */
+export interface PessoaDaSala {
+  id: number;
+  nome: string;
+  foto: string | null;
+  professor: boolean;
+}
+
+/** Pessoa das salas do aluno, com as salas em comum. */
+export interface PessoaConhecida extends PessoaDaSala {
+  salas: number[];
+}
+
+/** `core_enrol_get_enrolled_users`: só o que a lista mostra (nada de e-mail ou telefone). */
+export function lerParticipantes(resposta: unknown): PessoaDaSala[] {
+  const r = conferirResposta<(PessoaBruta & { roles?: { shortname?: string }[] })[]>(resposta);
+  return (Array.isArray(r) ? r : []).map((p) => {
+    const { id, nome, foto } = lerPessoa(p);
+    // "editingteacher" e "teacher" são os papéis de professor do Moodle.
+    return { id, nome, foto, professor: (p.roles ?? []).some((x) => /teacher$/.test(x.shortname ?? "")) };
+  });
+}
+
+/** Junta as salas: cada pessoa uma vez, sem o próprio aluno; professores primeiro. */
+export function juntarPessoas(porSala: ReadonlyMap<number, readonly PessoaDaSala[]>, euId: number): PessoaConhecida[] {
+  const porId = new Map<number, PessoaConhecida>();
+  for (const [sala, pessoas] of porSala) {
+    for (const p of pessoas) {
+      if (p.id === euId || !p.nome) continue;
+      const ja = porId.get(p.id);
+      if (ja) {
+        ja.salas.push(sala);
+        ja.professor ||= p.professor;
+      } else porId.set(p.id, { ...p, salas: [sala] });
+    }
+  }
+  return [...porId.values()].sort((a, b) => Number(b.professor) - Number(a.professor) || a.nome.localeCompare(b.nome, "pt-BR"));
+}
+
+const semAcento = (texto: string) => texto.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
+
+/** Cada pedaço digitado começa uma palavra do nome: "jo si" acha "João da Silva". */
+export function filtrarPessoas(pessoas: readonly PessoaConhecida[], busca: string, sala: number | null): PessoaConhecida[] {
+  const pedacos = semAcento(busca).split(/\s+/).filter(Boolean);
+  return pessoas.filter((p) => {
+    if (sala !== null && !p.salas.includes(sala)) return false;
+    const palavras = semAcento(p.nome).split(/\s+/);
+    return pedacos.every((x) => palavras.some((w) => w.startsWith(x)));
+  });
+}

@@ -7,15 +7,19 @@ import {
   conferirResposta,
   formatacaoDoChat,
   lerConversas,
+  lerDisciplinasMoodle,
   lerEnvio,
   lerInfoSite,
   lerMensagensChat,
+  lerParticipantes,
   lerPessoasAchadas,
   textoDoChat,
   type ConversaChat,
+  type DisciplinaMoodle,
   type MensagemChat,
   type PessoaAchada,
   type PessoaChat,
+  type PessoaDaSala,
 } from "@better-student/shared";
 import { buscarFoto, chamar, moodleDisponivel } from "./api";
 
@@ -36,6 +40,10 @@ export interface Chat {
   /** Primeira mensagem para alguém: devolve a conversa criada. */
   comecar(pessoaId: number, html: string): Promise<number>;
   procurar(nome: string): Promise<PessoaAchada[]>;
+  /** As salas do aluno. */
+  salas(): Promise<DisciplinaMoodle[]>;
+  /** Quem está numa sala. */
+  participantes(salaId: number): Promise<PessoaDaSala[]>;
   /** A foto pronta para mostrar; `null` = sem foto. */
   foto(endereco: string): Promise<string | null>;
 }
@@ -78,6 +86,21 @@ export async function abrirChat(site: string): Promise<Chat> {
     async procurar(nome) {
       return lerPessoasAchadas(await chamar(site, "core_message_message_search_users", { userid: euId, search: nome, limitfrom: 0, limitnum: 20 }));
     },
+    async salas() {
+      return lerDisciplinasMoodle(await chamar(site, "core_enrol_get_users_courses", { userid: euId }));
+    },
+    async participantes(salaId) {
+      return lerParticipantes(
+        await chamar(site, "core_enrol_get_enrolled_users", {
+          courseid: salaId,
+          // Só os campos da lista: e-mail, telefone e o resto nem são pedidos.
+          options: [
+            { name: "userfields", value: "id,fullname,profileimageurl,roles" },
+            { name: "limitnumber", value: 1000 },
+          ],
+        }),
+      );
+    },
     foto: (endereco) => buscarFoto(site, endereco),
   };
 }
@@ -114,9 +137,19 @@ function chatInventado(): Chat {
     enviar: async (id, html) => void por(id, 1, html),
     comecar: async (pessoaId, html) => {
       const id = 10 + pessoaId;
-      com.set(id, pessoas.find((p) => p.id === pessoaId)!);
+      com.set(id, pessoas.find((p) => p.id === pessoaId) ?? { id: pessoaId, nome: "Pessoa Exemplo", online: null, foto: null });
       por(id, 1, html);
       return id;
+    },
+    salas: async () => [
+      { id: 1, nome: "Banco de Dados I", sigla: "", progresso: null },
+      { id: 2, nome: "Sala sem acesso", sigla: "", progresso: null },
+      { id: 3, nome: "Algoritmos e Lógica de Programação", sigla: "", progresso: null },
+    ],
+    participantes: async (salaId) => {
+      if (salaId === 2) throw new Error("sem acesso");
+      const turma = Array.from({ length: 40 }, (_, i): PessoaDaSala => ({ id: 1000 + i, nome: `Aluno Exemplo ${i + 1}`, foto: null, professor: false }));
+      return [...pessoas.map((p) => ({ id: p.id, nome: p.nome, foto: p.foto, professor: p.id === 3 })), ...(salaId === 1 ? turma : [])];
     },
     foto: async () =>
       "data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='36' height='36'%3E%3Crect width='36' height='36' fill='%232b8a3e'/%3E%3C/svg%3E",
