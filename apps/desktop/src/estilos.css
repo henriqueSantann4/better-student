@@ -2659,3 +2659,46 @@ textarea {
     outline: 2px solid var(--destaque);
   }
 }
+
+/* Seção que abre e fecha com um botão grande (ex.: "Como a nota é calculada"
+   no Detalhes das notas). Destaca ao passar o mouse; a seta vira ao abrir. */
+.recolhivel-botao {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  margin-top: 12px;
+  padding: 12px 14px;
+  border: 1px solid var(--borda-forte);
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--texto) 3%, transparent);
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-align: left;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: background-color 0.12s, border-color 0.12s;
+}
+
+.recolhivel-botao:hover,
+.recolhivel-botao:focus-visible {
+  border-color: var(--destaque);
+  background: color-mix(in srgb, var(--destaque) 14%, transparent);
+}
+
+/* Setinha feita com bordas: para baixo fechada, para cima aberta. */
+.recolhivel-seta {
+  width: 9px;
+  height: 9px;
+  margin-right: 4px;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: rotate(45deg) translateY(-2px);
+  transition: transform 0.15s;
+}
+
+.recolhivel-botao[aria-expanded="true"] .recolhivel-seta {
+  transform: rotate(-135deg) translateY(-2px);
+}

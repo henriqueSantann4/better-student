@@ -345,6 +345,7 @@ function JanelaDetalhes({
   const recuperacao = textosRecuperacao(instituicao.perfil);
   const suap = disciplina.suap;
   const detalhe = suap?.detalhe ?? null;
+  const [criteriosAbertos, setCriteriosAbertos] = useState(false);
 
   useEffect(() => {
     const tecla = (e: KeyboardEvent) => {
@@ -389,8 +390,17 @@ function JanelaDetalhes({
           <p className="pequeno suave">{suap ? t("notas.semNotaSuap") : t("notas.semSuap")}</p>
         )}
 
-        <h3 className="notas-subtitulo">{t("notas.criterios.ver")}</h3>
-        <ComoCalcula disciplina={disciplina} />
+        {/* Fechado por padrão: o texto do professor é longo. Um clique abre, outro fecha. */}
+        <button
+          type="button"
+          className="recolhivel-botao"
+          aria-expanded={criteriosAbertos}
+          onClick={() => setCriteriosAbertos(!criteriosAbertos)}
+        >
+          <span>{t("notas.criterios.ver")}</span>
+          <span className="recolhivel-seta" aria-hidden="true" />
+        </button>
+        {criteriosAbertos && <ComoCalcula disciplina={disciplina} />}
         {detalhe && (
           <>
             <h4 className="pequeno suave notas-subtitulo">{t("notas.boletim.avaliacoes")}</h4>
