@@ -64,11 +64,14 @@ function Layout() {
   const [versaoNucleo, setVersaoNucleo] = useState<string | null>(null);
   // E-mail a abrir quando o Início leva para a tela de E-mail.
   const [emailAlvo, setEmailAlvo] = useState<string | null>(null);
+  // Mensagem do SUAP a abrir quando o Início leva para Mensagens.
+  const [mensagemAlvo, setMensagemAlvo] = useState<string | null>(null);
   // Matéria a mostrar em Atividades quando um "Abrir" (Agenda, Início) leva para lá.
   const [atividadesAlvo, setAtividadesAlvo] = useState<string | null>(null);
   // Matéria cuja pasta abre em Materiais (um arquivo novo dela, no Início).
   const [materiaisAlvo, setMateriaisAlvo] = useState<string | null>(null);
   const irPara = (destino: Secao, alvo?: string, destaque?: string[]) => {
+    setMensagemAlvo(destino === "mensagens" ? (alvo ?? null) : null);
     setEmailAlvo(destino === "email" ? (alvo ?? null) : null);
     setAtividadesAlvo(destino === "moodle" ? (alvo ?? null) : null);
     setMateriaisAlvo(destino === "materiais" ? (alvo ?? null) : null);
@@ -168,7 +171,7 @@ function Layout() {
         ) : secaoAtiva === "suap" ? (
           <Suap />
         ) : secaoAtiva === "mensagens" ? (
-          <Mensagens />
+          <Mensagens abrirId={mensagemAlvo} key={mensagemAlvo ?? "mensagens"} />
         ) : secaoAtiva === "email" ? (
           <Email abrirId={emailAlvo} key={emailAlvo ?? "email"} />
         ) : (

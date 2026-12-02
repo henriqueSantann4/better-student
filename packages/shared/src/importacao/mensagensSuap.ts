@@ -82,3 +82,18 @@ export function lerMensagensSuap(paginas: readonly string[]): CaixaSuap | null {
     inteira: todas.size >= total,
   };
 }
+
+/**
+ * O texto de uma mensagem aberta (/-/comunicacao/comunicador/mensagem/<id>/):
+ * o conteúdo das caixas que a janela do SUAP manda ("Mensagem" e anexos), sem
+ * o título, que o app já mostra. `null` = não veio texto.
+ */
+export function lerTextoMensagemSuap(caixas: string): string | null {
+  const limpo = caixas
+    .replace(/<(script|style)\b[\s\S]*?<\/\1>/gi, "")
+    .replace(/<h3\b[^>]*>\s*Mensagem\s*<\/h3>/i, "")
+    // O primeiro h4 repete o assunto.
+    .replace(/<h4\b[^>]*>[\s\S]*?<\/h4>/i, "")
+    .trim();
+  return textoDe(limpo) || /<img\b/i.test(limpo) ? limpo : null;
+}

@@ -143,6 +143,17 @@ function lerPaginasDasTurmas(pacote: Omit<PeriodoPacoteSuap, "boletim">): Omit<E
   };
 }
 
+/**
+ * Só existe uma janela do SUAP: a atualização e a leitura de uma mensagem
+ * esperam a vez, para uma não derrubar a outra.
+ */
+let fila: Promise<unknown> = Promise.resolve();
+function naFila<T>(fazer: () => Promise<T>): Promise<T> {
+  const vez = fila.then(fazer, fazer);
+  fila = vez.catch(() => undefined);
+  return vez;
+}
+
 /** Resultado da busca escondida: o pacote, ou o motivo de não ter dado. */
 export type RespostaSuapEscondido = { pacote: PacoteSuap } | { semSessao: string };
 
@@ -155,6 +166,10 @@ const ESPERA_ESCONDIDO_MS = 180_000;
  * devolve `{ semSessao: "login" }` e o app mostra o botão para entrar.
  */
 export function buscarSuapEscondido(servidor: string, completo: boolean, conhecidos: string[]): Promise<RespostaSuapEscondido> {
+  return naFila(() => buscarEscondido(servidor, completo, conhecidos));
+}
+
+function buscarEscondido(servidor: string, completo: boolean, conhecidos: string[]): Promise<RespostaSuapEscondido> {
   return new Promise((resolver, rejeitar) => {
     const paradas: UnlistenFn[] = [];
     let terminou = false;
@@ -309,3 +324,24 @@ export async function baixarMateriaisSuap(
   }
 }
 
+/**
+ * O texto de uma mensagem, lido na janela escondida do SUAP. Só quando o
+ * aluno abre a mensagem: a página pode marcá-la como lida no SUAP.
+ * `{ falha: "login" }` = o SUAP pediu para entrar de novo.
+ */
+export function buscarMensagemSuap(servidor: string, id: string): Promise<{ texto: string } | { falha: string }> {
+  return naFila(async () => {
+    try {
+      return await esperar<{ texto: string } | { falha: string }>(
+        {
+          "suap:formulario": (dado) => ({ texto: String((dado as { mensagem?: string }).mensagem ?? "") }),
+          "suap:sem_sessao": (motivo) => ({ falha: String(motivo) }),
+        },
+        () => invoke("abrir_suap", { servidor, caminho: `/-/comunicacao/comunicador/mensagem/${id}/` }),
+        60_000,
+      );
+    } finally {
+      await fecharFormulario().catch(() => undefined);
+    }
+  });
+}

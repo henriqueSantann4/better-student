@@ -1,7 +1,7 @@
 import { isTauri } from "@tauri-apps/api/core";
-import { mensagensSuap, type Banco, type MensagemSuap } from "@better-student/shared";
+import { lerTextoMensagemSuap, mensagensSuap, type Banco, type MensagemSuap } from "@better-student/shared";
 import { abrirNoNavegador } from "./moodle/api";
-import { lerServidorSuap } from "./suap";
+import { buscarMensagemSuap, lerServidorSuap } from "./suap";
 
 /** No modo navegador não há SUAP: mensagens inventadas, só para ver a tela. */
 export const mensagensDeExemplo = import.meta.env.DEV && !isTauri();
@@ -20,6 +20,29 @@ export async function lerMensagens(banco: Banco): Promise<MensagemSuap[]> {
     })),
   });
   return mensagensSuap.listar(banco);
+}
+
+/** O SUAP pediu para entrar de novo. */
+export class PrecisaEntrar extends Error {}
+
+/** O texto da mensagem: o guardado ou, na primeira vez, o do SUAP. */
+export async function lerTexto(banco: Banco, id: string): Promise<string> {
+  const guardado = await mensagensSuap.texto(banco, id);
+  if (guardado !== null) {
+    await mensagensSuap.marcarLida(banco, id);
+    return guardado;
+  }
+  const servidor = await lerServidorSuap(banco);
+  const resposta = mensagensDeExemplo
+    ? { texto: '<div><p>Olá, turma!<br><br>Esta é uma mensagem de <b>exemplo</b>. Veja o <a href="https://exemplo.edu.br">link</a>.</p></div>' }
+    : servidor
+      ? await buscarMensagemSuap(servidor, id)
+      : { falha: "sem_suap" };
+  if ("falha" in resposta) throw resposta.falha === "login" ? new PrecisaEntrar() : new Error(resposta.falha);
+  const texto = lerTextoMensagemSuap(resposta.texto);
+  if (texto === null) throw new Error("sem_mensagem");
+  await mensagensSuap.gravarTexto(banco, id, texto);
+  return texto;
 }
 
 /** Abre a mensagem na página do SUAP, no navegador. */

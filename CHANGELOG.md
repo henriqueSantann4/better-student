@@ -6,7 +6,7 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), e
 
 ### Novo
 
-- **Mensagens do SUAP:** a nova aba Mensagens, acima de E-mail, mostra a caixa de mensagens do SUAP, com busca e filtro de não lidas, 30 por vez. No Início, ela entra no lugar dos e-mails recentes. Mensagem nova vira notificação.
+- **Mensagens do SUAP:** a nova aba Mensagens, acima de E-mail, mostra a caixa de mensagens do SUAP, com busca e filtro de não lidas, 30 por vez. As mensagens abrem dentro do app, e o texto fica salvo para ler até sem internet. No Início, ela entra no lugar dos e-mails recentes. Mensagem nova vira notificação.
 - **Quanto preciso tirar:** no Detalhes das notas, um botão abre o simulador da média em tela inteira. Mude uma nota e a média muda na hora; mude a média e o app diz as notas que faltam. Notas fechadas no SUAP não mudam, mas você pode trocar a conta. O app procura sozinho a conta, as notas e quanto vale cada avaliação; o que não achar, você escreve.
 
 ## [1.3.0] (01/12/2026)

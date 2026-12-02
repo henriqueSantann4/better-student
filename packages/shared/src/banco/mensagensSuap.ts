@@ -44,6 +44,17 @@ export const mensagensSuap = {
     return antes.length === 0 ? [] : caixa.mensagens.filter((m) => !m.lida && !conhecidas.has(m.id));
   },
 
+  /** O texto já guardado de uma mensagem; `null` = ainda não foi aberta. */
+  async texto(banco: Banco, id: string): Promise<string | null> {
+    const [linha] = await banco.selecionar<{ corpo: string | null }>("SELECT corpo FROM mensagem_suap WHERE id = ?", [id]);
+    return linha?.corpo ?? null;
+  },
+
+  /** Guarda o texto: da próxima vez abre na hora, até sem internet. */
+  async gravarTexto(banco: Banco, id: string, corpo: string): Promise<void> {
+    await banco.executar("UPDATE mensagem_suap SET corpo = ?, lida = 1 WHERE id = ?", [corpo, id]);
+  },
+
   /** Marca só no app; o SUAP não muda. */
   async marcarLida(banco: Banco, id: string): Promise<void> {
     await banco.executar("UPDATE mensagem_suap SET lida = 1 WHERE id = ?", [id]);

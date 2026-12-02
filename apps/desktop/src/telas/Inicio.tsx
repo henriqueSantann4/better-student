@@ -319,8 +319,8 @@ const MENSAGENS_NO_INICIO = 8;
 
 /**
  * As mensagens mais recentes do SUAP, no mesmo jeito das notificações: não
- * lidas em destaque, lidas em cinza. Clicar leva à aba Mensagens, com a
- * mensagem pulsando; o check marca como lida só no app.
+ * lidas em destaque, lidas em cinza. Clicar abre a mensagem na aba
+ * Mensagens; o check marca como lida só no app.
  */
 function MensagensRecentes({ aoIr }: { aoIr: (destino: Destino, alvo?: string, destaque?: string[]) => void }) {
   const { t } = useTranslation();
@@ -341,7 +341,7 @@ function MensagensRecentes({ aoIr }: { aoIr: (destino: Destino, alvo?: string, d
     quando: m.data && formatarDataEmail(m.data),
     gravidade: "info",
     lida: m.lida,
-    abrir: () => aoIr("mensagens", undefined, [`mensagem:${m.id}`]),
+    abrir: () => aoIr("mensagens", m.id),
     marcar: () => {
       setLista((atual) => atual.map((x) => (x.id === m.id ? { ...x, lida: true } : x)));
       void mensagensSuap.marcarLida(banco, m.id);

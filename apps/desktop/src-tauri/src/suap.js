@@ -685,8 +685,29 @@
       else form.submit();
     };
 
+    // Uma mensagem que o aluno abriu no app: vão só as caixas do texto e dos
+    // anexos (a outra caixa tem dados do envio, que o app não usa).
+    var lerMensagem = async function () {
+      var texto = "";
+      document.querySelectorAll("#content .box").forEach(function (caixa) {
+        var titulo = caixa.querySelector("h3");
+        if (!titulo || !/^(Mensagem|Anexos?|Arquivos?)\b/i.test(textoDe(titulo))) return;
+        // Links completos: no app não existe "a página atual" do SUAP.
+        caixa.querySelectorAll("a[href]").forEach(function (a) {
+          a.setAttribute("href", a.href);
+        });
+        caixa.querySelectorAll("img[src]").forEach(function (img) {
+          img.setAttribute("src", img.src);
+        });
+        texto += caixa.outerHTML;
+      });
+      if (!texto) return desistir("sem_mensagem");
+      await invocar("entregar_formulario_suap", { dados: { mensagem: texto } });
+    };
+
     var iniciar = async function () {
       if (document.querySelector('input[type="password"]')) return desistir("login");
+      if (/\/comunicador\/mensagem\/\d+\/$/.test(location.pathname)) return lerMensagem();
       var form = document.getElementById("atividadecomplementar_form");
       var enviando = false;
       try {

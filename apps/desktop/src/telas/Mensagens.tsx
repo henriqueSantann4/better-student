@@ -1,10 +1,11 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { mensagensSuap, type MensagemSuap } from "@better-student/shared";
+import { iniciais, type MensagemSuap } from "@better-student/shared";
 import { useSemestre } from "../contexto";
 import { formatarDataEmail } from "../formatos";
-import { abrirMensagemNoSuap, lerMensagens, mensagensDeExemplo } from "../mensagens";
+import { abrirMensagemNoSuap, lerMensagens, lerTexto, mensagensDeExemplo, PrecisaEntrar } from "../mensagens";
 import { useSincronizacao } from "../sincronizacao";
+import { CorpoHtml } from "./Email";
 
 /** Quantas mensagens aparecem de cada vez. */
 const POR_VEZ = 30;
@@ -14,11 +15,11 @@ const ABAS = ["todas", "naoLidas"] as const;
 const simples = (texto: string) => texto.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
 
 /**
- * A caixa de mensagens do SUAP. A lista vem em toda atualização do SUAP. O
- * texto ainda abre no site: o app não o baixa sozinho, para não marcar como
- * lida no SUAP uma mensagem que o aluno não leu.
+ * A caixa de mensagens do SUAP. A lista vem em toda atualização do SUAP; o
+ * texto, só quando o aluno abre a mensagem (`abrirId` = já abre uma, vinda do
+ * Início), para não marcar como lida no SUAP uma que ele não leu.
  */
-export function Mensagens() {
+export function Mensagens({ abrirId = null }: { abrirId?: string | null }) {
   const { t } = useTranslation();
   const { banco } = useSemestre();
   const { versao } = useSincronizacao();
@@ -27,18 +28,16 @@ export function Mensagens() {
   const [busca, setBusca] = useState("");
   const [mostrar, setMostrar] = useState(POR_VEZ);
   const [erro, setErro] = useState<string | null>(null);
+  const [abertaId, setAbertaId] = useState(abrirId);
 
   useEffect(() => {
     lerMensagens(banco).then(setLista).catch((e) => setErro(String(e)));
   }, [banco, versao]);
 
-  function abrir(m: MensagemSuap) {
-    setErro(null);
-    void abrirMensagemNoSuap(banco, m.id)
-      .then(() => mensagensSuap.marcarLida(banco, m.id))
-      .then(() => setLista((atual) => atual?.map((x) => (x.id === m.id ? { ...x, lida: true } : x)) ?? null))
-      .catch((e) => setErro(String(e)));
-  }
+  const marcar = useCallback((id: string) => {
+    setLista((atual) => atual?.map((x) => (x.id === id ? { ...x, lida: true } : x)) ?? null);
+  }, []);
+  const aberta = lista?.find((m) => m.id === abertaId);
 
   const naoLidas = (lista ?? []).filter((m) => !m.lida).length;
   const procurado = simples(busca.trim());
@@ -54,6 +53,11 @@ export function Mensagens() {
       </header>
       {mensagensDeExemplo && <p className="pequeno texto-atencao">{t("mensagens.exemplo")}</p>}
       {erro && <p className="aviso">{erro}</p>}
+      {aberta ? (
+        <section className="email-principal">
+          <Leitura key={aberta.id} mensagem={aberta} aoLer={marcar} aoVoltar={() => setAbertaId(null)} />
+        </section>
+      ) : (
       <section className="email-principal">
         <div className="email-topo">
           <input
@@ -91,7 +95,7 @@ export function Mensagens() {
           <ul className="email-lista">
             {filtradas.slice(0, mostrar).map((m) => (
               <li key={m.id} className={`email-linha ${m.lida ? "lido" : "nao-lido"}`} data-destaque={`mensagem:${m.id}`}>
-                <button type="button" className="email-linha-conteudo mensagem-linha" title={t("mensagens.abrirDica")} onClick={() => abrir(m)}>
+                <button type="button" className="email-linha-conteudo mensagem-linha" onClick={() => setAbertaId(m.id)}>
                   <span className="email-remetente">{m.remetente}</span>
                   <span className="email-resumo">
                     <span className="email-assunto">{m.assunto}</span>
@@ -108,6 +112,97 @@ export function Mensagens() {
           </button>
         )}
       </section>
+      )}
     </>
   );
+}
+
+/** Uma mensagem aberta, como um e-mail. O texto vem guardado ou do SUAP. */
+function Leitura({
+  mensagem,
+  aoLer,
+  aoVoltar,
+}: {
+  mensagem: MensagemSuap;
+  aoLer: (id: string) => void;
+  aoVoltar: () => void;
+}) {
+  const { t } = useTranslation();
+  const { banco } = useSemestre();
+  const { entrarNoSuap, fontes } = useSincronizacao();
+  const [texto, setTexto] = useState<string | null>(null);
+  const [falha, setFalha] = useState<"login" | "erro" | null>(null);
+  const { id } = mensagem;
+
+  // Uma busca por vez: o React, em desenvolvimento, roda os efeitos duas vezes.
+  const buscar = useCallback(() => {
+    let vivo = true;
+    setFalha(null);
+    textoDe(banco, id)
+      .then((x) => {
+        if (!vivo) return;
+        setTexto(x);
+        aoLer(id);
+      })
+      .catch((e) => vivo && setFalha(e instanceof PrecisaEntrar ? "login" : "erro"));
+    return () => {
+      vivo = false;
+    };
+  }, [banco, id, aoLer]);
+  useEffect(() => buscar(), [buscar]);
+
+  const atualizando = fontes.suap.estado === "buscando";
+  return (
+    <article className="email-leitura">
+      <div className="email-leitura-barra">
+        <button type="button" className="botao" onClick={aoVoltar}>
+          {t("mensagens.voltar")}
+        </button>
+      </div>
+      <div className="email-leitura-titulo">
+        <h2>{mensagem.assunto}</h2>
+      </div>
+      <div className="email-cabecalho">
+        <span className="avatar">{iniciais(mensagem.remetente)}</span>
+        <div className="item-texto">
+          <strong>{mensagem.remetente}</strong>
+        </div>
+        <span className="pequeno suave">{mensagem.data && formatarDataEmail(mensagem.data, true)}</span>
+      </div>
+      {texto !== null ? (
+        <CorpoHtml html={texto} titulo={mensagem.assunto} />
+      ) : falha ? (
+        <div className="email-corpo">
+          <p>{t(`mensagens.falha.${falha}`)}</p>
+          <div className="acoes">
+            {falha === "login" && (
+              <button type="button" className="botao primario" onClick={() => void entrarNoSuap()}>
+                {t("mensagens.entrar")}
+              </button>
+            )}
+            <button type="button" className="botao" onClick={() => buscar()}>
+              {t("mensagens.tentar")}
+            </button>
+            <button type="button" className="link" onClick={() => void abrirMensagemNoSuap(banco, id)}>
+              {t("mensagens.abrirSite")}
+            </button>
+          </div>
+        </div>
+      ) : (
+        <p className="email-corpo suave" role="status">
+          {t(atualizando ? "mensagens.esperando" : "mensagens.buscando")}
+        </p>
+      )}
+    </article>
+  );
+}
+
+/** Buscas em andamento, para a mesma mensagem não ser pedida duas vezes ao SUAP. */
+const emAndamento = new Map<string, Promise<string>>();
+function textoDe(banco: Parameters<typeof lerTexto>[0], id: string): Promise<string> {
+  const ja = emAndamento.get(id);
+  if (ja) return ja;
+  const busca = lerTexto(banco, id).finally(() => emAndamento.delete(id));
+  emAndamento.set(id, busca);
+  return busca;
 }

@@ -501,7 +501,7 @@ function LeituraEmail({ email, aoVoltar, aoEstrela }: { email: EmailT; aoVoltar:
  *   anexadas já vêm embutidas.
  * Fundo branco: os e-mails são feitos para fundo claro.
  */
-function CorpoHtml({ html, titulo }: { html: string; titulo: string }) {
+export function CorpoHtml({ html, titulo }: { html: string; titulo: string }) {
   const quadro = useRef<HTMLIFrameElement>(null);
   const [altura, setAltura] = useState(240);
 

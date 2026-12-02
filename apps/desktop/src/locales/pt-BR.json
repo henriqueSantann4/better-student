@@ -264,7 +264,16 @@
     "exemplo": "Modo navegador: mensagens de exemplo.",
     "buscar": "Pesquisar por assunto ou remetente",
     "abas": { "todas": "Todas", "naoLidas": "Não lidas" },
-    "abrirDica": "Abre a mensagem no site do SUAP",
+    "voltar": "Voltar",
+    "buscando": "Buscando o texto no SUAP…",
+    "esperando": "O app está atualizando o SUAP. O texto vem logo depois.",
+    "falha": {
+      "login": "O SUAP pediu para entrar de novo. Entre e depois tente outra vez.",
+      "erro": "Não deu para buscar o texto agora."
+    },
+    "entrar": "Entrar no SUAP",
+    "tentar": "Tentar de novo",
+    "abrirSite": "Abrir no site do SUAP",
     "vazia": "Nenhuma mensagem ainda. Elas chegam quando o app atualiza o SUAP.",
     "semNaoLidas": "Você já leu todas.",
     "nadaEncontrado": "Nenhuma mensagem encontrada.",

@@ -2,7 +2,7 @@ import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { bancoEmMemoria } from "../banco/memoria.ts";
 import { mensagensSuap } from "../banco/mensagensSuap.ts";
-import { lerMensagensSuap } from "./mensagensSuap.ts";
+import { lerMensagensSuap, lerTextoMensagemSuap } from "./mensagensSuap.ts";
 
 const linha = (id: number, nome: string, assunto: string, data: string) =>
   `<tr><td><input name="caixas_ids[]" value="9${id}"></td><td><a href="/-/comunicacao/comunicador/mensagem/${id}/">Visualizar</a></td><td>${nome}</td><td>${assunto}</td><td>${data}</td></tr>`;
@@ -41,5 +41,23 @@ describe("mensagens do SUAP", () => {
     // Caixa pela metade não apaga nada.
     await mensagensSuap.gravar(banco, lerMensagensSuap([pagina([], [A], 5)])!);
     assert.equal((await mensagensSuap.listar(banco)).length, 2);
+  });
+
+  it("texto: tira o título repetido e os scripts, mantém a formatação", () => {
+    assert.equal(
+      lerTextoMensagemSuap('<div class="box"><h3 title="x">Mensagem</h3><div><h4>Aviso</h4><script>x()</script><p>Olá<br><b>turma</b></p></div></div>'),
+      '<div class="box"><div><p>Olá<br><b>turma</b></p></div></div>',
+    );
+    assert.equal(lerTextoMensagemSuap('<div class="box"><h3>Mensagem</h3><div><h4>Aviso</h4></div></div>'), null);
+  });
+
+  it("texto guardado não some quando a lista é atualizada", async () => {
+    const banco = bancoEmMemoria();
+    await mensagensSuap.gravar(banco, lerMensagensSuap([pagina([A], [A, B], 2)])!);
+    assert.equal(await mensagensSuap.texto(banco, "3"), null);
+    await mensagensSuap.gravarTexto(banco, "3", "<p>Olá</p>");
+    await mensagensSuap.gravar(banco, lerMensagensSuap([pagina([A], [A, B], 2)])!);
+    assert.equal(await mensagensSuap.texto(banco, "3"), "<p>Olá</p>");
+    assert.equal((await mensagensSuap.listar(banco))[0]!.lida, true);
   });
 });
