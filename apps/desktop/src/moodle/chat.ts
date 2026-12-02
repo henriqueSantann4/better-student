@@ -93,7 +93,7 @@ function chatInventado(): Chat {
   const textos = ["Oi, você fez a lista?", "Fiz quase toda.", "A questão 3 é aquela do https://exemplo.edu.br/lista"];
   const trocas = new Map<number, MensagemChat[]>([
     [10, Array.from({ length: 45 }, (_, i) => ({ id: i + 1, de: i % 2 ? 1 : 2, texto: textos[i % 3]!, html: null, data: new Date(agora - (46 - i) * 3_600_000).toISOString() }))],
-    [11, [{ id: 60, de: 3, texto: "Aviso\nVer detalhes", html: '<h1>Aviso</h1><a href="https://exemplo.edu.br/detalhes" style="background:#ff6b6b;color:#fff;padding:10px 20px;text-decoration:none;font-weight:bold">Ver detalhes</a>', data: new Date(agora - 40 * 3_600_000).toISOString() }]],
+    [11, [{ id: 60, de: 3, texto: "Aviso\nVer detalhes", html: '<h1>Aviso</h1><p style="color:#000">Letra preta</p><a href="https://exemplo.edu.br/detalhes" style="background:#ff6b6b;color:#fff;padding:10px 20px;text-decoration:none;font-weight:bold">Ver detalhes</a>', data: new Date(agora - 40 * 3_600_000).toISOString() }]],
   ]);
   const com = new Map([[10, pessoas[0]!], [11, pessoas[1]!]]);
   const naoLidas = new Map([[11, 1]]);

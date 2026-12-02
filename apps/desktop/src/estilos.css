@@ -2986,17 +2986,15 @@ textarea {
   justify-content: flex-end;
 }
 
-.chat-balao.formatado {
-  width: min(75%, 520px);
-}
-
+/* Sem fundo: o balão aparece atrás. `color-scheme: normal` porque, com o tema
+   escuro herdado, o navegador pintaria o quadro de branco. */
 .chat-formatado {
   display: block;
-  width: 100%;
-  margin: 4px 0;
+  max-width: min(520px, 100%);
+  margin: 2px 0;
   border: none;
-  border-radius: 8px;
-  background: #fff;
+  background: transparent;
+  color-scheme: normal;
 }
 
 .chat-destino {
