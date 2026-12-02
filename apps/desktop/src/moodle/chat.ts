@@ -5,12 +5,13 @@
  */
 import {
   conferirResposta,
+  formatacaoDoChat,
   lerConversas,
   lerEnvio,
   lerInfoSite,
   lerMensagensChat,
   lerPessoasAchadas,
-  textoParaEnviar,
+  textoDoChat,
   type ConversaChat,
   type MensagemChat,
   type PessoaAchada,
@@ -22,8 +23,6 @@ export const chatDeExemplo = import.meta.env.DEV && !moodleDisponivel();
 
 /** Quantas mensagens vêm de cada vez. */
 export const MENSAGENS_POR_VEZ = 30;
-/** O limite de uma mensagem no Moodle. */
-export const TAMANHO_MAXIMO = 4096;
 
 /** Um serviço de chat ligado a um site, com a conta de quem está usando. */
 export interface Chat {
@@ -32,9 +31,10 @@ export interface Chat {
   /** `pular` = quantas das mais novas já estão na tela. */
   mensagens(conversaId: number, pular?: number): Promise<{ mensagens: MensagemChat[]; pessoas: PessoaChat[] }>;
   marcarLida(conversaId: number): Promise<void>;
-  enviar(conversaId: number, texto: string): Promise<void>;
+  /** `html` = o que `montarMensagem` fez. */
+  enviar(conversaId: number, html: string): Promise<void>;
   /** Primeira mensagem para alguém: devolve a conversa criada. */
-  comecar(pessoaId: number, texto: string): Promise<number>;
+  comecar(pessoaId: number, html: string): Promise<number>;
   procurar(nome: string): Promise<PessoaAchada[]>;
   /** A foto pronta para mostrar; `null` = sem foto. */
   foto(endereco: string): Promise<string | null>;
@@ -62,16 +62,16 @@ export async function abrirChat(site: string): Promise<Chat> {
     async marcarLida(conversaId) {
       await chamar(site, "core_message_mark_all_conversation_messages_as_read", { userid: euId, conversationid: conversaId });
     },
-    async enviar(conversaId, texto) {
+    async enviar(conversaId, html) {
       conferirResposta(
         await chamar(site, "core_message_send_messages_to_conversation", {
           conversationid: conversaId,
-          messages: [{ text: textoParaEnviar(texto) }],
+          messages: [{ text: html }],
         }),
       );
     },
-    async comecar(pessoaId, texto) {
-      const envio = lerEnvio(await chamar(site, "core_message_send_instant_messages", { messages: [{ touserid: pessoaId, text: textoParaEnviar(texto) }] }));
+    async comecar(pessoaId, html) {
+      const envio = lerEnvio(await chamar(site, "core_message_send_instant_messages", { messages: [{ touserid: pessoaId, text: html }] }));
       if ("erro" in envio) throw new Error(envio.erro);
       return envio.conversaId;
     },
@@ -97,8 +97,8 @@ function chatInventado(): Chat {
   ]);
   const com = new Map([[10, pessoas[0]!], [11, pessoas[1]!]]);
   const naoLidas = new Map([[11, 1]]);
-  const por = (id: number, de: number, texto: string) =>
-    trocas.set(id, [...(trocas.get(id) ?? []), { id: proximo++, de, texto, html: null, data: new Date().toISOString() }]);
+  const por = (id: number, de: number, html: string) =>
+    trocas.set(id, [...(trocas.get(id) ?? []), { id: proximo++, de, texto: textoDoChat(html), html: formatacaoDoChat(html), data: new Date().toISOString() }]);
   return {
     euId: 1,
     conversas: async () =>
@@ -111,11 +111,11 @@ function chatInventado(): Chat {
       return { mensagens: lista.slice(Math.max(0, fim - MENSAGENS_POR_VEZ), Math.max(0, fim)), pessoas: [com.get(id)!] };
     },
     marcarLida: async (id) => void naoLidas.delete(id),
-    enviar: async (id, texto) => void por(id, 1, texto.trim()),
-    comecar: async (pessoaId, texto) => {
+    enviar: async (id, html) => void por(id, 1, html),
+    comecar: async (pessoaId, html) => {
       const id = 10 + pessoaId;
       com.set(id, pessoas.find((p) => p.id === pessoaId)!);
-      por(id, 1, texto.trim());
+      por(id, 1, html);
       return id;
     },
     foto: async () =>

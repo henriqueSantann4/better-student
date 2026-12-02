@@ -14,6 +14,7 @@
     "notas": "Notas",
     "materiais": "Materiais",
     "mensagens": "Mensagens",
+    "chat": "Chat",
     "email": "E-mail",
     "moodle": "Atividades",
     "configuracoes": "Configurações",
@@ -259,6 +260,28 @@
     "seguinte": "Seguinte"
   },
   "chat": {
+    "titulo": "Chat",
+    "doMoodle": "Conversas do Moodle",
+    "ferramentas": { "emoji": "Emoji", "botao": "Botão com link", "imagem": "Imagem ou GIF" },
+    "emojis": { "rostos": "Rostos", "gestos": "Gestos", "coracoes": "Corações e festa", "escola": "Estudos", "animais": "Animais", "comida": "Comida" },
+    "botao": {
+      "texto": "Texto do botão",
+      "exemplo": "Ex.: Ver a lista",
+      "endereco": "Para onde leva",
+      "cor": "Cor do botão",
+      "corNumero": "Cor {{numero}}",
+      "usar": "Colocar na mensagem"
+    },
+    "imagemNova": {
+      "endereco": "Endereço da imagem ou do GIF",
+      "dica": "O chat do Moodle não recebe arquivos do computador. Na internet, clique na imagem com o botão direito, copie o endereço dela e cole aqui.",
+      "falhou": "Esse endereço não é de uma imagem que dê para mostrar.",
+      "usar": "Colocar na mensagem"
+    },
+    "imagem": "Imagem",
+    "enderecoRuim": "Use um endereço que comece com https://",
+    "tirarAnexo": "Tirar da mensagem",
+    "longa": "A mensagem passou do limite do Moodle. Diminua o texto.",
     "exemplo": "Modo navegador: conversas de exemplo.",
     "semMoodle": "Conecte o Moodle para usar o chat.",
     "conectar": "Ir para Atividades e conectar",
@@ -282,7 +305,7 @@
   },
   "mensagens": {
     "titulo": "Mensagens",
-    "partes": { "suap": "SUAP", "moodle": "Chat do Moodle" },
+    "doSuap": "Caixa de mensagens do SUAP",
     "exemplo": "Modo navegador: mensagens de exemplo.",
     "buscar": "Pesquisar por assunto ou remetente",
     "abas": { "todas": "Todas", "naoLidas": "Não lidas" },

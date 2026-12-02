@@ -185,3 +185,39 @@ export function lerEnvio(resposta: unknown): { conversaId: number } | { erro: st
   if (!envio || (envio.msgid ?? -1) < 0 || !envio.conversationid) return { erro: textoDoChat(envio?.errormessage ?? "") };
   return { conversaId: envio.conversationid };
 }
+
+/** O limite de uma mensagem no Moodle. */
+export const TAMANHO_MAXIMO_CHAT = 4096;
+
+/** Cores dos botões, todas com letra branca legível. */
+export const CORES_BOTAO = ["#3b5bdb", "#2b8a3e", "#c92a2a", "#a61e4d", "#5f3dc4", "#495057"] as const;
+
+/** Algo além do texto: um botão com link, ou uma imagem (ou GIF) da internet. */
+export type AnexoChat =
+  | { tipo: "botao"; rotulo: string; endereco: string; cor: string }
+  | { tipo: "imagem"; endereco: string };
+
+/** Endereço `https` completo; `null` = não serve. Sem "https://", o app põe. */
+export function enderecoSeguro(digitado: string): string | null {
+  const limpo = digitado.trim();
+  if (!limpo || /\s/.test(limpo)) return null;
+  try {
+    const url = new URL(/^[a-z][a-z0-9+.-]*:/i.test(limpo) ? limpo : `https://${limpo}`);
+    // Usuário e senha no endereço servem para disfarçar o site de verdade.
+    return url.protocol === "https:" && url.hostname.includes(".") && !url.username && !url.password ? url.href : null;
+  } catch {
+    return null;
+  }
+}
+
+const paraAtributo = (texto: string) => textoParaEnviar(texto).replace(/"/g, "&quot;");
+
+/** O que vai para o Moodle: só texto, ou o texto com o botão ou a imagem. "" = nada a enviar. */
+export function montarMensagem(texto: string, anexo: AnexoChat | null): string {
+  const escrito = textoParaEnviar(texto);
+  if (!anexo) return escrito;
+  const antes = escrito ? `<p>${escrito.replace(/\r?\n/g, "<br>")}</p>` : "";
+  if (anexo.tipo === "imagem") return `${antes}<img src="${paraAtributo(anexo.endereco)}" alt="Imagem" style="max-width:100%;">`;
+  const cor = (CORES_BOTAO as readonly string[]).includes(anexo.cor) ? anexo.cor : CORES_BOTAO[0];
+  return `${antes}<a href="${paraAtributo(anexo.endereco)}" style="display:inline-block;background:${cor};color:#fff;padding:10px 20px;border-radius:6px;text-decoration:none;font-weight:bold;">${textoParaEnviar(anexo.rotulo)}</a>`;
+}

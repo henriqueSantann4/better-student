@@ -1,11 +1,12 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { iniciais, juntarMensagens, type ConversaChat, type MensagemChat, type PessoaAchada, type PessoaChat } from "@better-student/shared";
 import { useSemestre } from "../contexto";
 import { formatarDataEmail } from "../formatos";
 import { abrirNoNavegador, estaConectado, lerSiteMoodle } from "../moodle/api";
-import { abrirChat, chatDeExemplo, MENSAGENS_POR_VEZ, TAMANHO_MAXIMO, type Chat } from "../moodle/chat";
+import { abrirChat, chatDeExemplo, MENSAGENS_POR_VEZ, type Chat } from "../moodle/chat";
 import { useIrPara } from "../navegacao";
+import { EscreverChat } from "./EscreverChat";
 
 /** Com o chat aberto na tela, procura mensagem nova neste intervalo. */
 const CONVERSA_MS = 8_000;
@@ -19,6 +20,19 @@ type Aberta = { nome: string; foto: string | null } & ({ id: number; nova?: fals
  * enquanto está na tela, e nada fica guardado no computador.
  */
 export function ChatMoodle() {
+  const { t } = useTranslation();
+  return (
+    <>
+      <header className="cabecalho">
+        <h1>{t("chat.titulo")}</h1>
+        <span className="suave">{t("chat.doMoodle")}</span>
+      </header>
+      <Conversas />
+    </>
+  );
+}
+
+function Conversas() {
   const { t } = useTranslation();
   const { banco } = useSemestre();
   const ir = useIrPara();
@@ -212,8 +226,6 @@ function Conversa({
   const [mensagens, setMensagens] = useState<MensagemChat[] | null>(id === null ? [] : null);
   const [pessoas, setPessoas] = useState<Map<number, PessoaChat>>(new Map());
   const [temMais, setTemMais] = useState(false);
-  const [texto, setTexto] = useState("");
-  const [enviando, setEnviando] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
   const rolagem = useRef<HTMLDivElement>(null);
   // Para saber se é a pessoa que está lendo mais acima (aí a tela não pula).
@@ -265,25 +277,19 @@ function Conversa({
     alturaAntes.current = null;
   }, [mensagens]);
 
-  async function enviar(e?: FormEvent) {
-    e?.preventDefault();
-    const conteudo = texto.trim();
-    if (!conteudo || enviando) return;
-    setEnviando(true);
+  async function enviar(html: string): Promise<boolean> {
     setErro(null);
     try {
       noFim.current = true;
-      if (aberta.nova) aoCriar(await chat.comecar(aberta.pessoaId, conteudo));
-      else await chat.enviar(aberta.id, conteudo);
-      // Só apaga o que a pessoa escreveu depois que o Moodle aceitou.
-      setTexto("");
-      await ler();
-      aoMudar();
+      if (aberta.nova) aoCriar(await chat.comecar(aberta.pessoaId, html));
+      else await chat.enviar(aberta.id, html);
     } catch (falha) {
       setErro(falha instanceof Error ? falha.message : String(falha));
-    } finally {
-      setEnviando(false);
+      return false;
     }
+    await ler();
+    aoMudar();
+    return true;
   }
 
   let diaAnterior = "";
@@ -334,26 +340,7 @@ function Conversa({
         )}
       </div>
       {erro && <p className="aviso">{t("chat.erro", { mensagem: erro })}</p>}
-      <form className="chat-escrever" onSubmit={(e) => void enviar(e)}>
-        <textarea
-          rows={2}
-          maxLength={TAMANHO_MAXIMO}
-          placeholder={t("chat.escreva")}
-          aria-label={t("chat.escreva")}
-          value={texto}
-          onChange={(e) => setTexto(e.target.value)}
-          onKeyDown={(e) => {
-            // Enter envia; Shift+Enter quebra a linha. Acento sendo montado não envia.
-            if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
-              e.preventDefault();
-              void enviar();
-            }
-          }}
-        />
-        <button type="submit" className="botao primario" disabled={enviando || !texto.trim()}>
-          {t(enviando ? "chat.enviando" : "chat.enviar")}
-        </button>
-      </form>
+      <EscreverChat aoEnviar={enviar} />
     </section>
   );
 }
@@ -418,7 +405,7 @@ function TextoFormatado({ html, titulo }: { html: string; titulo: string }) {
   const [destino, setDestino] = useState<string | null>(null);
 
   // Sem fundo: o balão aparece atrás, e a mensagem parece parte da conversa.
-  const documento = `<!doctype html><html><head><meta charset="utf-8"><style>
+  const documento = `<!doctype html><html><head><meta charset="utf-8"><meta name="referrer" content="no-referrer"><style>
     html, body { background: transparent; overflow-x: auto; overflow-y: hidden; }
     body { width: fit-content; margin: 0; padding: 4px 0; font: 16px/1.4 "Segoe UI", system-ui, sans-serif; overflow-wrap: anywhere; }
     h1, h2, h3, h4 { margin: 0 0 8px; line-height: 1.2; }

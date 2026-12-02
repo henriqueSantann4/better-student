@@ -1,6 +1,6 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { formatacaoDoChat, juntarMensagens, lerConversas, lerEnvio, lerMensagensChat, lerPessoasAchadas, textoDoChat, textoParaEnviar } from "./chat.ts";
+import { enderecoSeguro, formatacaoDoChat, juntarMensagens, lerConversas, lerEnvio, lerMensagensChat, lerPessoasAchadas, montarMensagem, textoDoChat, textoParaEnviar } from "./chat.ts";
 import { ErroMoodle } from "./moodle.ts";
 
 const pessoa = (id: number, fullname: string) => ({ id, fullname, isonline: id === 2 });
@@ -30,6 +30,23 @@ describe("chat do Moodle", () => {
   it("o que a pessoa digita chega igual do outro lado", () => {
     const digitado = "if (a < b && c > d) return;";
     assert.equal(textoDoChat(textoParaEnviar(digitado)), digitado);
+  });
+
+  it("endereço: só https, e nada que disfarce o site", () => {
+    assert.equal(enderecoSeguro("exemplo.edu.br/lista"), "https://exemplo.edu.br/lista");
+    for (const ruim of ["", "http://x.com", "javascript:alert(1)", "data:text/html,x", "https://banco.com@mau.com", "duas palavras.com", "https://local"]) {
+      assert.equal(enderecoSeguro(ruim), null, ruim);
+    }
+  });
+
+  it("monta botão e imagem sem deixar o texto virar HTML", () => {
+    assert.equal(montarMensagem(" oi ", null), "oi");
+    assert.equal(montarMensagem("  ", null), "");
+    const botao = montarMensagem("veja <b>\nisto", { tipo: "botao", rotulo: "Ver <x>", endereco: 'https://x.com/?a=1&b="2"', cor: "red;x" });
+    assert.ok(botao.startsWith("<p>veja &lt;b&gt;<br>isto</p><a href=\"https://x.com/?a=1&amp;b=&quot;2&quot;\""));
+    assert.ok(botao.includes("background:#3b5bdb") && botao.endsWith(">Ver &lt;x&gt;</a>"));
+    assert.equal(formatacaoDoChat(botao), botao);
+    assert.equal(textoDoChat(montarMensagem("", { tipo: "imagem", endereco: "https://x.com/a.gif" })), "Imagem");
   });
 
   it("conversas: nome da outra pessoa, não lidas e a mais recente primeiro", () => {

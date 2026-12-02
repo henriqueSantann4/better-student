@@ -15,6 +15,7 @@ import { Faltas } from "./telas/Faltas";
 import { Grade } from "./telas/Grade";
 import { Inicio } from "./telas/Inicio";
 import { Materiais } from "./telas/Materiais";
+import { ChatMoodle } from "./telas/ChatMoodle";
 import { Mensagens } from "./telas/Mensagens";
 import { Moodle } from "./telas/Moodle";
 import { Notas } from "./telas/Notas";
@@ -25,7 +26,7 @@ import { precisaPerguntarInicio } from "./inicioWindows";
 import { ProvedorSincronizacao } from "./sincronizacao";
 
 // Ordem do menu, por importância no dia a dia (escolhida pelo Antonio em 01/12/2026).
-const SECOES = ["inicio", "moodle", "materiais", "mensagens", "email", "faltas", "notas", "agenda", "grade", "suap", "configuracoes"] as const;
+const SECOES = ["inicio", "moodle", "materiais", "mensagens", "chat", "email", "faltas", "notas", "agenda", "grade", "suap", "configuracoes"] as const;
 type Secao = (typeof SECOES)[number];
 
 export function App() {
@@ -172,6 +173,8 @@ function Layout() {
           <Suap />
         ) : secaoAtiva === "mensagens" ? (
           <Mensagens abrirId={mensagemAlvo} key={mensagemAlvo ?? "mensagens"} />
+        ) : secaoAtiva === "chat" ? (
+          <ChatMoodle />
         ) : secaoAtiva === "email" ? (
           <Email abrirId={emailAlvo} key={emailAlvo ?? "email"} />
         ) : (

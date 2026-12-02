@@ -5,7 +5,6 @@ import { useSemestre } from "../contexto";
 import { formatarDataEmail } from "../formatos";
 import { abrirMensagemNoSuap, lerMensagens, lerTexto, mensagensDeExemplo, PrecisaEntrar } from "../mensagens";
 import { useSincronizacao } from "../sincronizacao";
-import { ChatMoodle } from "./ChatMoodle";
 import { CorpoHtml } from "./Email";
 
 /** Quantas mensagens aparecem de cada vez. */
@@ -15,35 +14,12 @@ const ABAS = ["todas", "naoLidas"] as const;
 /** Acentos e maiúsculas não atrapalham a busca. */
 const simples = (texto: string) => texto.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
 
-const PARTES = ["suap", "moodle"] as const;
-
-/** A tela Mensagens: a caixa do SUAP e o chat do Moodle. */
-export function Mensagens({ abrirId = null }: { abrirId?: string | null }) {
-  const { t } = useTranslation();
-  const [parte, setParte] = useState<(typeof PARTES)[number]>("suap");
-  return (
-    <>
-      <header className="cabecalho cabecalho-config">
-        <h1>{t("mensagens.titulo")}</h1>
-        <div className="abas-config" role="tablist" aria-label={t("mensagens.titulo")}>
-          {PARTES.map((p) => (
-            <button key={p} type="button" role="tab" aria-selected={parte === p} className={parte === p ? "ativo" : ""} onClick={() => setParte(p)}>
-              {t(`mensagens.partes.${p}`)}
-            </button>
-          ))}
-        </div>
-      </header>
-      {parte === "suap" ? <MensagensSuap abrirId={abrirId} /> : <ChatMoodle />}
-    </>
-  );
-}
-
 /**
  * A caixa de mensagens do SUAP. A lista vem em toda atualização do SUAP; o
  * texto, só quando o aluno abre a mensagem (`abrirId` = já abre uma, vinda do
  * Início), para não marcar como lida no SUAP uma que ele não leu.
  */
-function MensagensSuap({ abrirId }: { abrirId: string | null }) {
+export function Mensagens({ abrirId = null }: { abrirId?: string | null }) {
   const { t } = useTranslation();
   const { banco } = useSemestre();
   const { versao } = useSincronizacao();
@@ -71,6 +47,10 @@ function MensagensSuap({ abrirId }: { abrirId: string | null }) {
 
   return (
     <>
+      <header className="cabecalho">
+        <h1>{t("mensagens.titulo")}</h1>
+        <span className="suave">{t("mensagens.doSuap")}</span>
+      </header>
       {mensagensDeExemplo && <p className="pequeno texto-atencao">{t("mensagens.exemplo")}</p>}
       {erro && <p className="aviso">{erro}</p>}
       {aberta ? (
