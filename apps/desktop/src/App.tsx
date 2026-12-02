@@ -23,7 +23,8 @@ import { PerguntaInicioWindows } from "./telas/PerguntaInicioWindows";
 import { precisaPerguntarInicio } from "./inicioWindows";
 import { ProvedorSincronizacao } from "./sincronizacao";
 
-const SECOES = ["inicio", "agenda", "grade", "faltas", "notas", "materiais", "moodle", "suap", "email", "configuracoes"] as const;
+// Ordem do menu, por importância no dia a dia (escolhida pelo Antonio em 01/12/2026).
+const SECOES = ["inicio", "moodle", "materiais", "email", "faltas", "notas", "agenda", "grade", "suap", "configuracoes"] as const;
 type Secao = (typeof SECOES)[number];
 
 export function App() {

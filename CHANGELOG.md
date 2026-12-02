@@ -2,7 +2,7 @@
 
 O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), e as versões seguem o [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
-## [1.2.2] (em elaboração)
+## [1.3.0] (01/12/2026)
 
 ### Novo
 
@@ -15,6 +15,7 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), e
 
 ### Mudou
 
+- **Ordem do menu:** por importância no dia a dia: Início, Atividades, Materiais, E-mail, Faltas, Notas, Agenda, Grade horária, Horas complementares e Configurações.
 - **Abrir nas tarefas:** toda tarefa da Agenda tem o botão **Abrir**, e nos próximos prazos do Início ele aparece ao passar o mouse, em azul, com a linha da prova, do trabalho ou da tarefa destacada. A tarefa que veio do Moodle abre a página da atividade no navegador; as outras (do SUAP ou anotadas) abrem a aba **Atividades** já na matéria da tarefa.
 - **Moodle virou Atividades:** a aba do Moodle agora se chama **Atividades** e mostra tudo o que está pendente, nas mesmas filas dos próximos prazos do Início (que viraram um resumo dela, com o link **Ver todos**): atrasadas, provas, trabalhos e tarefas, do SUAP, do Moodle ou anotadas na Agenda, sem o limite de duas por fila. As do Moodle têm **Abrir no Moodle**; as outras, **Ver na Agenda**. Uma caixa no topo mostra só as de uma matéria. Embaixo fica a parte do Moodle (conexão e salas).
 - **Pulsação ao chegar:** ao clicar numa notificação ou num prazo do Início (ou no Abrir da Agenda), a tela de destino rola até o item e o faz pulsar em azul por 1,5 s, para você achar na hora onde ele está: a linha da matéria em Notas ou Faltas, a tarefa na Agenda ou em Atividades, o arquivo novo em Materiais (que já abre na pasta da matéria).
