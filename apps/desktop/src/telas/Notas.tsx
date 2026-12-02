@@ -253,7 +253,7 @@ function LinhaBoletim({
   const final = suap?.mfd ?? suap?.media ?? null;
 
   return (
-    <tr>
+    <tr data-destaque={`disciplina:${disciplina.id}`}>
       <td className="boletim-disciplina" style={{ borderLeftColor: disciplina.cor ?? undefined }}>
         <strong>{disciplina.nome}</strong>
       </td>

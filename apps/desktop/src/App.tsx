@@ -4,7 +4,7 @@ import { invoke, isTauri } from "@tauri-apps/api/core";
 import type { Banco } from "@better-student/shared";
 import { abrirBanco } from "./banco";
 import { NoSemestreVisto, ProvedorApp, useApp } from "./contexto";
-import { ContextoIrPara } from "./navegacao";
+import { ContextoIrPara, destacar } from "./navegacao";
 import { ehDuplicado } from "./formatos";
 import { Agenda } from "./telas/Agenda";
 import { Configuracoes } from "./telas/Configuracoes";
@@ -64,10 +64,14 @@ function Layout() {
   const [emailAlvo, setEmailAlvo] = useState<string | null>(null);
   // Matéria a mostrar em Atividades quando um "Abrir" (Agenda, Início) leva para lá.
   const [atividadesAlvo, setAtividadesAlvo] = useState<string | null>(null);
-  const irPara = (destino: Secao, alvo?: string) => {
+  // Matéria cuja pasta abre em Materiais (um arquivo novo dela, no Início).
+  const [materiaisAlvo, setMateriaisAlvo] = useState<string | null>(null);
+  const irPara = (destino: Secao, alvo?: string, destaque?: string[]) => {
     setEmailAlvo(destino === "email" ? (alvo ?? null) : null);
     setAtividadesAlvo(destino === "moodle" ? (alvo ?? null) : null);
+    setMateriaisAlvo(destino === "materiais" ? (alvo ?? null) : null);
     setSecao(destino);
+    if (destaque) destacar(destaque);
   };
   // A caixa "Enquanto você estava fora" abre uma vez, junto com o app.
   const [caixa, setCaixa] = useState<"fechada" | "aberta" | "vista">("fechada");
@@ -157,7 +161,7 @@ function Layout() {
           </NoSemestreVisto>
         ) : secaoAtiva === "materiais" ? (
           <NoSemestreVisto>
-            <Materiais />
+            <Materiais disciplinaId={materiaisAlvo} key={materiaisAlvo ?? "materiais"} />
           </NoSemestreVisto>
         ) : secaoAtiva === "suap" ? (
           <Suap />

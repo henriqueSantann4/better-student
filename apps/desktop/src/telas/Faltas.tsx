@@ -166,7 +166,7 @@ function ResumoDisciplina({ disciplina }: { disciplina: Disciplina }) {
   const proporcao = resumo.limite > 0 ? Math.min(1, resumo.faltas / resumo.limite) : resumo.faltas > 0 ? 1 : 0;
 
   return (
-    <article className="resumo" style={{ borderTopColor: disciplina.cor ?? undefined }}>
+    <article className="resumo" data-destaque={`disciplina:${disciplina.id}`} style={{ borderTopColor: disciplina.cor ?? undefined }}>
       <div className="resumo-topo">
         {/* Clicar na matéria abre o relatório de faltas por data (quando há dados do SUAP). */}
         {aulasSuap.length > 0 ? (

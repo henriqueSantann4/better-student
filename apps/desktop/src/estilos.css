@@ -2630,3 +2630,32 @@ textarea {
   padding: 4px 8px;
   font-size: 0.9rem;
 }
+
+/* Pulsação ao chegar numa tela por um clique (ver `destacar` em navegacao.tsx):
+   duas ondas azuis em volta do item, 1,5 s no total. */
+@keyframes pulsar {
+  0% {
+    background-color: color-mix(in srgb, var(--destaque) 26%, transparent);
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--destaque) 70%, transparent);
+  }
+  70% {
+    background-color: color-mix(in srgb, var(--destaque) 10%, transparent);
+    box-shadow: 0 0 0 10px color-mix(in srgb, var(--destaque) 0%, transparent);
+  }
+  100% {
+    background-color: transparent;
+    box-shadow: 0 0 0 0 transparent;
+  }
+}
+
+.pulsar {
+  border-radius: 8px;
+  animation: pulsar 0.75s ease-out 2;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pulsar {
+    animation: none;
+    outline: 2px solid var(--destaque);
+  }
+}

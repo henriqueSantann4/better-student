@@ -58,12 +58,16 @@ interface Contexto {
  * A lista vem do próprio disco (o banco não guarda os arquivos), então o que
  * o aluno colocar pela pasta, no Explorer, também aparece aqui.
  */
-export function Materiais() {
+export function Materiais({ disciplinaId = null }: { disciplinaId?: string | null }) {
   const { t } = useTranslation();
   const { banco, disciplinas, historico } = useSemestre();
   const [ctx, setCtx] = useState<Contexto | null>(null);
   const [pastas, setPastas] = useState<PastaMaterial[] | null>(null);
-  const [selecionada, setSelecionada] = useState<string | null>(null);
+  // Vindo do Início (um arquivo novo), já abre a pasta da matéria dele.
+  const [selecionada, setSelecionada] = useState<string | null>(() => {
+    const d = disciplinas.find((x) => x.id === disciplinaId);
+    return d ? pastaDaDisciplina(d.nome) : null;
+  });
   const [busca, setBusca] = useState("");
   const [erro, setErro] = useState<string | null>(null);
   const { fontes, versao } = useSincronizacao();
@@ -180,7 +184,7 @@ export function Materiais() {
         <div className="materiais-layout">
           <ul className="materiais-pastas">
             {(pastas ?? []).map((p) => (
-              <li key={p.pasta}>
+              <li key={p.pasta} data-destaque={`pasta:${disciplinas.find((d) => pastaDaDisciplina(d.nome) === p.pasta)?.id ?? p.pasta}`}>
                 <button
                   type="button"
                   className={`materiais-pasta ${p.pasta === pastaAtual?.pasta ? "ativa" : ""}`}
@@ -380,7 +384,7 @@ function PainelPasta({
       ) : (
         <ul className="lista">
           {pasta.arquivos.map((a) => (
-            <li key={a.nome} className="item">
+            <li key={a.nome} className="item" data-destaque={`material:${a.nome}`}>
               <span className="etiqueta neutra-tipo">{tipoDo(a.nome)}</span>
               <div className="item-texto">
                 <button type="button" className="link materiais-nome" disabled={ctx.exemplo} onClick={() => abrir(a.nome)}>
@@ -491,7 +495,7 @@ function DoMoodle({
       {baixando && <p className="pequeno">{t("materiais.moodle.baixando", baixando)}</p>}
       <ul className="lista">
         {faltam.map((a) => (
-          <li key={a.url + a.nome} className="item">
+          <li key={a.url + a.nome} className="item" data-destaque={`material:${a.nome}`}>
             <span className="etiqueta neutra-tipo">{tipoDo(a.nome)}</span>
             <div className="item-texto">
               <span>{a.nome}</span>
@@ -673,7 +677,7 @@ function DoSuap({
       {faltam.length > 0 && (
         <ul className="lista">
           {faltam.map((m) => (
-            <li key={m.id} className="item">
+            <li key={m.id} className="item" data-destaque={`material:${m.descricao}`}>
               <span className="etiqueta neutra-tipo">SUAP</span>
               <div className="item-texto">
                 <span>{m.descricao}</span>

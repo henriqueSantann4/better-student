@@ -17,7 +17,7 @@ import {
 } from "@better-student/shared";
 import { useSemestre } from "../contexto";
 import { abrirTarefa, useIrPara } from "../navegacao";
-import { destinoDaNovidade, destinoDoAviso, nomeDaDisciplina, textoDaNovidade, textoDoAviso, type Destino } from "../avisos";
+import { alvoDaNovidade, destaqueDaNovidade, destaqueDoAviso, destinoDaNovidade, destinoDoAviso, nomeDaDisciplina, textoDaNovidade, textoDoAviso, type Destino } from "../avisos";
 import { useSincronizacao } from "../sincronizacao";
 import { useAvisos } from "./Novidades";
 import { estaConectado as emailConectado, conexaoDisponivel } from "../email/conexao";
@@ -38,7 +38,7 @@ function useAgora(): Date {
  * as notificações (avisos e novidades) e os e-mails mais recentes. Clicar
  * num item leva à tela dele; o check só marca como lido (fica em cinza).
  */
-export function Inicio({ aoIr }: { aoIr: (destino: Destino, alvo?: string) => void }) {
+export function Inicio({ aoIr }: { aoIr: (destino: Destino, alvo?: string, destaque?: string[]) => void }) {
   const { t } = useTranslation();
   const { banco, disciplinas } = useSemestre();
   const agora = useAgora();
@@ -85,7 +85,7 @@ function ProximasAulas({
 }: {
   agora: Date;
   porId: Map<string, Disciplina>;
-  aoIr: (destino: Destino) => void;
+  aoIr: (destino: Destino, alvo?: string, destaque?: string[]) => void;
 }) {
   const { t } = useTranslation();
   const { semestre, horarios, eventos } = useSemestre();
@@ -155,7 +155,7 @@ function Prazos({
   agora: Date;
   tarefas: Tarefa[] | null;
   porId: Map<string, Disciplina>;
-  aoIr: (destino: Destino) => void;
+  aoIr: (destino: Destino, alvo?: string, destaque?: string[]) => void;
 }) {
   const { t } = useTranslation();
   const ir = useIrPara();
@@ -250,7 +250,7 @@ function ListaNotificacoes({ linhas, rotuloCheck }: { linhas: Linha[]; rotuloChe
  * novidades das últimas atualizações (provas marcadas, notas, arquivos).
  * Lidas ficam em cinza, embaixo, para reler se passaram despercebidas.
  */
-function Notificacoes({ aoIr }: { aoIr: (destino: Destino, alvo?: string) => void }) {
+function Notificacoes({ aoIr }: { aoIr: (destino: Destino, alvo?: string, destaque?: string[]) => void }) {
   const { t } = useTranslation();
   const { banco, disciplinas } = useSemestre();
   const { versao } = useSincronizacao();
@@ -277,7 +277,7 @@ function Notificacoes({ aoIr }: { aoIr: (destino: Destino, alvo?: string) => voi
           quando: null,
           gravidade: x.aviso.gravidade,
           lida: x.lida,
-          abrir: () => aoIr(destinoDoAviso(x.aviso)),
+          abrir: () => aoIr(destinoDoAviso(x.aviso), undefined, destaqueDoAviso(x.aviso)),
           marcar: () => void dispensar([x.aviso]),
         }
       : {
@@ -287,7 +287,7 @@ function Notificacoes({ aoIr }: { aoIr: (destino: Destino, alvo?: string) => voi
           quando: quando(x.novidade.criadoEm),
           gravidade: "info",
           lida: x.lida,
-          abrir: () => aoIr(destinoDaNovidade(x.novidade)),
+          abrir: () => aoIr(destinoDaNovidade(x.novidade), alvoDaNovidade(x.novidade), destaqueDaNovidade(x.novidade)),
           marcar: () => void repoNovidades.marcarVistas(banco, [x.novidade.id]).then(ler),
         },
   );
@@ -323,7 +323,7 @@ const EMAILS_NO_INICIO = 8;
  * notificações: não lidos em destaque, lidos em cinza. Clicar abre o e-mail
  * na tela de E-mail; o check só marca como lido.
  */
-function EmailsRecentes({ aoIr }: { aoIr: (destino: Destino, alvo?: string) => void }) {
+function EmailsRecentes({ aoIr }: { aoIr: (destino: Destino, alvo?: string, destaque?: string[]) => void }) {
   const { t } = useTranslation();
   const { banco } = useSemestre();
   const { versao } = useSincronizacao();

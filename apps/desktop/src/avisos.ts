@@ -44,6 +44,33 @@ export function destinoDaNovidade(n: Novidade): Destino {
   return DESTINO_NOVIDADE[n.tipo];
 }
 
+/** O que abrir na tela de destino (hoje, a pasta da matéria em Materiais). */
+export function alvoDaNovidade(n: Novidade): string | undefined {
+  return DESTINO_NOVIDADE[n.tipo] === "materiais" ? (n.disciplinaId ?? undefined) : undefined;
+}
+
+/** Itens a pulsar na tela de destino (ver `destacar`), em ordem de preferência. */
+export function destaqueDaNovidade(n: Novidade): string[] {
+  const pasta = n.disciplinaId ? [`pasta:${n.disciplinaId}`] : [];
+  switch (n.tipo) {
+    case "nota":
+      return n.disciplinaId ? [`disciplina:${n.disciplinaId}`] : [];
+    case "prova_suap":
+    case "prova_remarcada":
+    case "atividade_moodle":
+      return [`titulo:${n.titulo}`];
+    case "arquivo_moodle":
+    case "material_suap":
+      return [`material:${n.titulo}`, ...pasta];
+    default:
+      return [];
+  }
+}
+
+export function destaqueDoAviso(a: Aviso): string[] {
+  return a.disciplina ? [`disciplina:${a.disciplina.id}`] : [];
+}
+
 /** "Prova 2 marcada para 02/12" etc. O nome da disciplina vai à parte. */
 export function textoDaNovidade(t: TFunction, n: Novidade): string {
   const d = n.detalhe;

@@ -138,7 +138,7 @@ function ItemPendente({
   const origem = tarefa.origem === "moodle" ? "Moodle" : tarefa.origem === "suap" ? "SUAP" : null;
   const proximo = !atrasada && new Date(tarefa.prazo!).getTime() - agora.getTime() < 2 * 86_400_000;
   return (
-    <li className="item">
+    <li className="item" data-destaque={`tarefa:${tarefa.id}`}>
       <span className="bolinha" style={{ background: cor ?? undefined }} />
       <div className="item-texto">
         <strong>{tarefa.titulo}</strong>

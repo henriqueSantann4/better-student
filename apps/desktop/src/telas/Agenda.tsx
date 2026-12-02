@@ -310,7 +310,11 @@ function ItemTarefa({
   }
 
   return (
-    <li className={`tarefa ${concluida ? "concluida" : ""}`} style={{ borderLeftColor: disciplina?.cor ?? undefined }}>
+    <li
+      className={`tarefa ${concluida ? "concluida" : ""}`}
+      data-destaque={`titulo:${tarefa.titulo}`}
+      style={{ borderLeftColor: disciplina?.cor ?? undefined }}
+    >
       <div className="tarefa-linha">
         <input
           type="checkbox"
