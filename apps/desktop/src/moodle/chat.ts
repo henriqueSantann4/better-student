@@ -41,8 +41,6 @@ export interface Chat {
   enviar(conversaId: number, html: string): Promise<void>;
   /** Primeira mensagem para alguém: devolve a conversa criada. */
   comecar(pessoaId: number, html: string): Promise<number>;
-  /** Apaga só para o aluno: o Moodle não deixa apagar para a outra pessoa. */
-  apagar(mensagemId: number): Promise<void>;
   procurar(nome: string): Promise<PessoaAchada[]>;
   /** Mensagens que têm esse texto, em todas as conversas. */
   procurarMensagens(texto: string): Promise<MensagemAchada[]>;
@@ -88,10 +86,6 @@ export async function abrirChat(site: string): Promise<Chat> {
       const envio = lerEnvio(await chamar(site, "core_message_send_instant_messages", { messages: [{ touserid: pessoaId, text: html }] }));
       if ("erro" in envio) throw new Error(envio.erro);
       return envio.conversaId;
-    },
-    async apagar(mensagemId) {
-      const r = conferirResposta<{ status?: boolean }>(await chamar(site, "core_message_delete_message", { messageid: mensagemId, userid: euId, read: true }));
-      if (!r?.status) throw new Error("o Moodle não apagou a mensagem");
     },
     async procurarMensagens(texto) {
       return lerMensagensAchadas(
@@ -155,9 +149,6 @@ function chatInventado(): Chat {
       com.set(id, pessoas.find((p) => p.id === pessoaId) ?? { id: pessoaId, nome: "Pessoa Exemplo", online: null, foto: null });
       por(id, 1, html);
       return id;
-    },
-    apagar: async (mensagemId) => {
-      for (const [id, lista] of trocas) trocas.set(id, lista.filter((m) => m.id !== mensagemId));
     },
     procurarMensagens: async (texto) =>
       [...trocas.entries()].flatMap(([id, lista]) =>

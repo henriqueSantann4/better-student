@@ -3216,10 +3216,6 @@ textarea {
   cursor: pointer;
 }
 
-.chat-menu button.texto-perigo {
-  color: var(--perigo);
-}
-
 .chat-menu button:hover,
 .chat-menu button:focus-visible {
   background: color-mix(in srgb, var(--destaque) 16%, transparent);

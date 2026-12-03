@@ -211,15 +211,11 @@ function Conversa({
   const alturaAntes = useRef<number | null>(null);
   const primeira = useRef(true);
   const ultimaVista = useRef(0);
-  // Uma busca que já estava a caminho não pode trazer de volta o que foi apagado.
-  const apagadas = useRef(new Set<number>());
   const [menu, setMenu] = useState<{ x: number; y: number; id: number } | null>(null);
-  // Escolhidas para copiar ou apagar; null = fora do modo de escolher.
+  // Escolhidas para copiar; null = fora do modo de escolher.
   const [escolhidas, setEscolhidas] = useState<Set<number> | null>(null);
-  const [confirmar, setConfirmar] = useState<number[] | null>(null);
-  const [apagando, setApagando] = useState(false);
   const [copiado, setCopiado] = useState(false);
-  const juntar = (atual: MensagemChat[] | null, novas: MensagemChat[]) => juntarMensagens(atual ?? [], novas).filter((m) => !apagadas.current.has(m.id));
+
 
   const nomeDe = (de: number) => (de === chat.euId ? t("chat.voce") : (pessoas.get(de)?.nome ?? aberta.nome));
 
@@ -239,25 +235,6 @@ function Conversa({
     }
   }
 
-  async function apagar(ids: readonly number[]) {
-    setApagando(true);
-    setErro(null);
-    try {
-      for (const m of ids) {
-        await chat.apagar(m);
-        apagadas.current.add(m);
-      }
-      setEscolhidas(null);
-    } catch (e) {
-      setErro(e instanceof Error ? e.message : String(e));
-    } finally {
-      setMensagens((atual) => juntar(atual, []));
-      setConfirmar(null);
-      setApagando(false);
-      aoMudar();
-    }
-  }
-
   const alternar = (m: number) =>
     setEscolhidas((atual) => {
       const nova = new Set(atual);
@@ -272,16 +249,15 @@ function Conversa({
   }, [copiado]);
 
   useEffect(() => {
-    if (!menu && !escolhidas && !confirmar) return;
+    if (!menu && !escolhidas) return;
     const aoTeclar = (e: KeyboardEvent) => {
-      if (e.key !== "Escape" || apagando) return;
+      if (e.key !== "Escape") return;
       if (menu) setMenu(null);
-      else if (confirmar) setConfirmar(null);
       else setEscolhidas(null);
     };
     window.addEventListener("keydown", aoTeclar);
     return () => window.removeEventListener("keydown", aoTeclar);
-  }, [menu, escolhidas, confirmar, apagando]);
+  }, [menu, escolhidas]);
 
   const ler = useCallback(async () => {
     if (id === null) return;
@@ -289,7 +265,7 @@ function Conversa({
       const r = await chat.mensagens(id);
       if (primeira.current) setTemMais(r.mensagens.length >= MENSAGENS_POR_VEZ);
       primeira.current = false;
-      setMensagens((atual) => juntar(atual, r.mensagens));
+      setMensagens((atual) => juntarMensagens(atual ?? [], r.mensagens));
       setPessoas((atual) => new Map([...atual, ...r.pessoas.map((p): [number, PessoaChat] => [p.id, p])]));
       setErro(null);
       // Marca como lida no Moodle só quando chegou algo de outra pessoa.
@@ -311,7 +287,7 @@ function Conversa({
       const r = await chat.mensagens(id, mensagens.length);
       alturaAntes.current = rolagem.current?.scrollHeight ?? null;
       setTemMais(r.mensagens.length >= MENSAGENS_POR_VEZ);
-      setMensagens((atual) => juntar(atual, r.mensagens));
+      setMensagens((atual) => juntarMensagens(atual ?? [], r.mensagens));
     } catch (e) {
       setErro(String(e));
     }
@@ -344,27 +320,11 @@ function Conversa({
   let diaAnterior = "";
   return (
     <section className="chat-conversa-aberta">
-      {confirmar ? (
-        <header className="chat-topo chat-acoes" role="alertdialog" aria-label={t("chat.mensagem.confirmar", { count: confirmar.length })}>
-          <span className="item-texto">
-            <strong>{t("chat.mensagem.confirmar", { count: confirmar.length })}</strong>
-            <span className="pequeno suave">{t("chat.mensagem.soParaVoce")}</span>
-          </span>
-          <button type="button" className="botao perigo" disabled={apagando} onClick={() => void apagar(confirmar)}>
-            {apagando ? t("chat.mensagem.apagando") : t("chat.mensagem.apagar")}
-          </button>
-          <button type="button" className="botao" autoFocus disabled={apagando} onClick={() => setConfirmar(null)}>
-            {t("comum.cancelar")}
-          </button>
-        </header>
-      ) : escolhidas ? (
+      {escolhidas ? (
         <header className="chat-topo chat-acoes">
           <strong className="item-texto">{t("chat.mensagem.escolhidas", { count: escolhidas.size })}</strong>
           <button type="button" className="botao" disabled={escolhidas.size === 0} onClick={() => void copiar([...escolhidas])}>
             {t("chat.mensagem.copiar")}
-          </button>
-          <button type="button" className="botao perigo" disabled={escolhidas.size === 0} onClick={() => setConfirmar([...escolhidas])}>
-            {t("chat.mensagem.apagar")}
           </button>
           <button type="button" className="botao" onClick={() => setEscolhidas(null)}>
             {t("comum.cancelar")}
@@ -393,16 +353,13 @@ function Conversa({
           <div
             className="chat-menu"
             role="menu"
-            style={{ left: Math.max(8, Math.min(menu.x, window.innerWidth - 180)), top: Math.max(8, Math.min(menu.y, window.innerHeight - 150)) }}
+            style={{ left: Math.max(8, Math.min(menu.x, window.innerWidth - 180)), top: Math.max(8, Math.min(menu.y, window.innerHeight - 100)) }}
           >
             <button type="button" role="menuitem" autoFocus onClick={() => setEscolhidas(new Set([menu.id]))}>
               {t("chat.mensagem.selecionar")}
             </button>
             <button type="button" role="menuitem" onClick={() => void copiar([menu.id])}>
               {t("chat.mensagem.copiar")}
-            </button>
-            <button type="button" role="menuitem" className="texto-perigo" onClick={() => setConfirmar([menu.id])}>
-              {t("chat.mensagem.apagar")}
             </button>
           </div>
         </div>

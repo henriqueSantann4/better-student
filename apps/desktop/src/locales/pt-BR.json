@@ -267,15 +267,10 @@
       "selecionar": "Selecionar",
       "copiar": "Copiar",
       "copiado": "Copiado.",
-      "apagar": "Apagar",
-      "apagando": "Apagando…",
       "escolher": "Escolher: {{texto}}",
       "escolhidas_zero": "Escolha as mensagens",
       "escolhidas_one": "{{count}} escolhida",
-      "escolhidas_other": "{{count}} escolhidas",
-      "confirmar_one": "Apagar esta mensagem?",
-      "confirmar_other": "Apagar {{count}} mensagens?",
-      "soParaVoce": "Some só para você, e não dá para desfazer. A outra pessoa continua vendo."
+      "escolhidas_other": "{{count}} escolhidas"
     },
     "pessoas": {
       "procurar": "Procurar por nome",
