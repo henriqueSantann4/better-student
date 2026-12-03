@@ -94,7 +94,7 @@ function Semana() {
               {doDia.map((h) => {
                 const d = porId.get(h.disciplinaId);
                 return (
-                  <div key={h.id} className="aula" style={{ borderLeftColor: d?.cor ?? undefined }}>
+                  <div key={h.id} className="aula" data-destaque={`horario:${h.id}`} style={{ borderLeftColor: d?.cor ?? undefined }}>
                     <span className="pequeno suave">
                       {h.inicio}–{h.fim}
                     </span>

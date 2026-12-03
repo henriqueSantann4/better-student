@@ -19,6 +19,12 @@ describe("notificações do Windows", () => {
     assert.equal(novidadeNotifica("arquivo_moodle", { ...PREFERENCIAS_PADRAO, windows: false }), false);
   });
 
+  it("mensagens do SUAP e chat têm chave própria", () => {
+    assert.equal(novidadeNotifica("mensagem_suap", { ...PREFERENCIAS_PADRAO, mensagens: false }), false);
+    assert.equal(novidadeNotifica("mensagem_chat", { ...PREFERENCIAS_PADRAO, chat: false }), false);
+    assert.equal(novidadeNotifica("email", { ...PREFERENCIAS_PADRAO, mensagens: false, chat: false }), true);
+  });
+
   it("agenda só os lembretes que ainda não passaram, dos mais próximos aos mais distantes", () => {
     // Prova daqui a 2 dias e 1 hora: a regra padrão (3 lembretes, a partir de 3 dias antes, um por dia)
     // já perdeu o primeiro; sobram o de daqui a 1 hora e o da véspera.

@@ -11,3 +11,4 @@ export * from "./moodle/casar.ts";
 export * from "./moodle/avaliacoes.ts";
 export * from "./moodle/chat.ts";
 export * from "./materiais/materiais.ts";
+export * from "./busca/busca.ts";

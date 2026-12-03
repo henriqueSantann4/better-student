@@ -8,6 +8,17 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), e
 
 - **Pessoas no Chat:** a aba Pessoas já mostra os professores e colegas das suas matérias. Filtre por matéria ou digite parte do nome. Quem tem duas contas no Moodle aparece uma vez só.
 - **Mais no Chat:** texto com negrito, título e lista (com prévia), vídeo, áudio e arquivo pelo link.
+- **Buscar em tudo:** o botão Buscar no menu (ou Ctrl+K) procura no app inteiro. Pelo nome da matéria aparecem as atividades, a grade, as notas, as faltas e os arquivos dela.
+- **Apagar e copiar mensagens do Chat:** clique com o botão direito numa mensagem para selecionar, copiar ou apagar (some só para você).
+- **Avisos do Chat:** mensagem nova no Chat do Moodle vira notificação. Em Configurações > Notificações dá para desligar os avisos do Chat e das mensagens do SUAP.
+
+### Mudou
+
+- **Configurações:** Geral vem primeiro e agora inclui Faculdade e Contas.
+
+### Corrigido
+
+- Mensagem nova do SUAP não virava notificação do Windows quando o semestre tinha mudado, nem quando era a primeira da caixa.
 
 ## [1.3.1] (02/12/2026)
 

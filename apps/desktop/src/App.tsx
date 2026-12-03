@@ -6,7 +6,9 @@ import { abrirBanco } from "./banco";
 import { NoSemestreVisto, ProvedorApp, useApp } from "./contexto";
 import { ContextoIrPara, destacar } from "./navegacao";
 import { ehDuplicado } from "./formatos";
+import type { DestinoBusca } from "./busca";
 import { Agenda } from "./telas/Agenda";
+import { BuscaTudo } from "./telas/BuscaTudo";
 import { Configuracoes } from "./telas/Configuracoes";
 import { CriarSemestre } from "./telas/CriarSemestre";
 import { Email } from "./telas/Email";
@@ -60,7 +62,7 @@ export function App() {
 
 function Layout() {
   const { t } = useTranslation();
-  const { banco, dados, instituicao } = useApp();
+  const { banco, dados, instituicao, vistos, verSemestre, semestreAtualId } = useApp();
   const [secao, setSecao] = useState<Secao | null>(null);
   const [versaoNucleo, setVersaoNucleo] = useState<string | null>(null);
   // E-mail a abrir quando o Início leva para a tela de E-mail.
@@ -71,13 +73,24 @@ function Layout() {
   const [atividadesAlvo, setAtividadesAlvo] = useState<string | null>(null);
   // Matéria cuja pasta abre em Materiais (um arquivo novo dela, no Início).
   const [materiaisAlvo, setMateriaisAlvo] = useState<string | null>(null);
+  // O que a busca mandou abrir, com um número que muda a cada vez (para abrir de novo o mesmo).
+  const [daBusca, setDaBusca] = useState<{ vez: number; destino: DestinoBusca } | null>(null);
+  const [buscaAberta, setBuscaAberta] = useState(false);
   const irPara = (destino: Secao, alvo?: string, destaque?: string[]) => {
     setMensagemAlvo(destino === "mensagens" ? (alvo ?? null) : null);
     setEmailAlvo(destino === "email" ? (alvo ?? null) : null);
     setAtividadesAlvo(destino === "moodle" ? (alvo ?? null) : null);
     setMateriaisAlvo(destino === "materiais" ? (alvo ?? null) : null);
+    setDaBusca(null);
     setSecao(destino);
     if (destaque) destacar(destaque);
+  };
+  const abrirDaBusca = (d: DestinoBusca) => {
+    setBuscaAberta(false);
+    // Notas, Faltas, Grade e Materiais mostram o semestre do item.
+    verSemestre(d.semestreId && d.semestreId !== semestreAtualId ? d.semestreId : null);
+    irPara(d.secao, d.alvo, d.destaque);
+    setDaBusca((antes) => ({ vez: (antes?.vez ?? 0) + Date.now(), destino: d }));
   };
   // A caixa "Enquanto você estava fora" abre uma vez, junto com o app.
   const [caixa, setCaixa] = useState<"fechada" | "aberta" | "vista">("fechada");
@@ -109,7 +122,21 @@ function Layout() {
     }
   }, [dados, secao]);
 
+  // Ctrl+K abre e fecha a busca, de qualquer tela.
+  useEffect(() => {
+    if (!pronto) return;
+    const aoTeclar = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        setBuscaAberta((aberta) => !aberta);
+      }
+    };
+    window.addEventListener("keydown", aoTeclar);
+    return () => window.removeEventListener("keydown", aoTeclar);
+  }, [pronto]);
+
   const secaoAtiva: Secao = secao ?? "grade";
+  const vez = daBusca?.vez ?? "";
 
   return (
     <div className="layout">
@@ -119,6 +146,16 @@ function Layout() {
           <span className="menu-semestre suave">
             {instituicao ? `${dados.semestre.nome} · ${instituicao.perfil.sigla}${instituicao.campus ? ` ${instituicao.campus.nome}` : ""}` : dados.semestre.nome}
           </span>
+        )}
+        {pronto && (
+          <button type="button" className="botao menu-buscar" onClick={() => setBuscaAberta(true)}>
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+              <circle cx="11" cy="11" r="7" />
+              <path d="M16.5 16.5L21 21" />
+            </svg>
+            <span>{t("busca.botao")}</span>
+            <kbd className="pequeno suave">Ctrl K</kbd>
+          </button>
         )}
         {pronto && <PainelAtualizar aoTerminarComNovidades={() => setCaixa("aberta")} />}
         {/* Na pergunta inicial (faculdade), o menu fica escondido: ela vem antes de tudo. */}
@@ -146,13 +183,13 @@ function Layout() {
           // Primeiro acesso: a faculdade vem antes de tudo, porque preenche o resto.
           <EscolherInstituicao />
         ) : secaoAtiva === "configuracoes" ? (
-          <Configuracoes />
+          <Configuracoes abaInicial={daBusca?.destino.aba ?? null} key={`config${vez}`} />
         ) : dados === null ? (
           <CriarSemestre />
         ) : secaoAtiva === "inicio" ? (
           <Inicio aoIr={irPara} />
         ) : secaoAtiva === "agenda" ? (
-          <Agenda />
+          <Agenda diaInicial={daBusca?.destino.dia ?? null} key={`agenda${vez}`} />
         ) : secaoAtiva === "grade" ? (
           <NoSemestreVisto>
             <Grade />
@@ -167,21 +204,22 @@ function Layout() {
           </NoSemestreVisto>
         ) : secaoAtiva === "materiais" ? (
           <NoSemestreVisto>
-            <Materiais disciplinaId={materiaisAlvo} key={materiaisAlvo ?? "materiais"} />
+            <Materiais disciplinaId={materiaisAlvo} key={`${vistos?.semestre.id}${materiaisAlvo ?? "materiais"}${vez}`} />
           </NoSemestreVisto>
         ) : secaoAtiva === "suap" ? (
           <Suap />
         ) : secaoAtiva === "mensagens" ? (
-          <Mensagens abrirId={mensagemAlvo} key={mensagemAlvo ?? "mensagens"} />
+          <Mensagens abrirId={mensagemAlvo} key={`${mensagemAlvo ?? "mensagens"}${vez}`} />
         ) : secaoAtiva === "chat" ? (
-          <ChatMoodle />
+          <ChatMoodle abrir={daBusca?.destino.chat ?? null} key={`chat${vez}`} />
         ) : secaoAtiva === "email" ? (
-          <Email abrirId={emailAlvo} key={emailAlvo ?? "email"} />
+          <Email abrirId={emailAlvo} key={`${emailAlvo ?? "email"}${vez}`} />
         ) : (
-          <Moodle disciplinaId={atividadesAlvo} key={atividadesAlvo ?? "moodle"} />
+          <Moodle disciplinaId={atividadesAlvo} key={`${atividadesAlvo ?? "moodle"}${vez}`} />
         )}
         </ContextoIrPara.Provider>
       </main>
+      {pronto && buscaAberta && <BuscaTudo aoIr={abrirDaBusca} aoFechar={() => setBuscaAberta(false)} />}
       {pronto && pergunta === "perguntar" && <PerguntaInicioWindows aoResponder={() => setPergunta("feita")} />}
       {pronto && caixa === "aberta" && <CaixaNovidades aoFechar={() => setCaixa("vista")} aoIr={setSecao} />}
     </div>

@@ -263,6 +263,20 @@
     "titulo": "Chat",
     "doMoodle": "Conversas do Moodle",
     "abas": { "conversas": "Conversas", "pessoas": "Pessoas" },
+    "mensagem": {
+      "selecionar": "Selecionar",
+      "copiar": "Copiar",
+      "copiado": "Copiado.",
+      "apagar": "Apagar",
+      "apagando": "Apagando…",
+      "escolher": "Escolher: {{texto}}",
+      "escolhidas_zero": "Escolha as mensagens",
+      "escolhidas_one": "{{count}} escolhida",
+      "escolhidas_other": "{{count}} escolhidas",
+      "confirmar_one": "Apagar esta mensagem?",
+      "confirmar_other": "Apagar {{count}} mensagens?",
+      "soParaVoce": "Some só para você, e não dá para desfazer. A outra pessoa continua vendo."
+    },
     "pessoas": {
       "procurar": "Procurar por nome",
       "materia": "Matéria",
@@ -696,6 +710,47 @@
     "continuar": "Continuar",
     "depois": "Dá para trocar depois em Configurações."
   },
+  "busca": {
+    "botao": "Buscar",
+    "titulo": "Buscar em tudo",
+    "campo": "Matéria, atividade, arquivo, pessoa, e-mail…",
+    "dica": "Procure qualquer coisa do app. Pelo nome da matéria aparece tudo o que é dela: atividades, grade, notas, faltas e arquivos.",
+    "teclas": "Setas para escolher, Enter para abrir, Esc para fechar.",
+    "nada": "Nada encontrado.",
+    "noChat": "Procurando no chat do Moodle…",
+    "verMais_one": "Ver mais {{count}}",
+    "verMais_other": "Ver mais {{count}}",
+    "atividadesDe": "Atividades de {{nome}}",
+    "materiaisDe": "Materiais de {{nome}}",
+    "notasDe": "Notas de {{nome}}",
+    "faltasDe": "Faltas de {{nome}}",
+    "faltou": "Falta em {{data}}",
+    "diasDeFalta_one": "{{count}} dia",
+    "diasDeFalta_other": "{{count}} dias",
+    "media": "média {{nota}}",
+    "nota": "nota {{nota}}",
+    "semNota": "sem nota",
+    "horas": "{{horas}} h",
+    "noComputador": "no computador",
+    "grupos": {
+      "telas": "Telas e configurações",
+      "materias": "Matérias",
+      "pendentes": "Atividades pendentes",
+      "grade": "Grade horária",
+      "notas": "Notas e avaliações",
+      "faltas": "Faltas",
+      "materiais": "Materiais",
+      "calendario": "Calendário",
+      "mensagens": "Mensagens do SUAP",
+      "conversas": "Conversas",
+      "chat": "Mensagens do chat",
+      "pessoas": "Pessoas",
+      "emails": "E-mails",
+      "horas": "Horas complementares",
+      "concluidas": "Atividades concluídas",
+      "anteriores": "Semestres anteriores"
+    }
+  },
   "config": {
     "titulo": "Configurações",
     "salvo": "Salvo.",
@@ -764,14 +819,14 @@
         "notas": "Notas novas",
         "provas": "Provas e trabalhos do SUAP",
         "moodle": "Atividades e materiais novos",
-        "email": "E-mails e mensagens novos",
+        "email": "E-mails novos",
         "lembretes": "Lembretes de prazos"
       },
       "dicas": {
         "notas": "do SUAP e do Moodle, e atividades complementares avaliadas",
         "provas": "marcados, remarcados ou desmarcados pelo professor",
         "moodle": "do Moodle e das Turmas Virtuais do SUAP",
-        "email": "e-mails da aba Principal e mensagens do SUAP",
+        "email": "os da aba Principal",
         "lembretes": "seguindo a tabela abaixo"
       },
       "testar": "Mandar uma notificação de teste",
@@ -780,6 +835,14 @@
       "testeEnviado": "Enviada. Se não apareceu, confira se o Windows não está em \"Não incomodar\".",
       "testeFalhou": "Não consegui mostrar: {{erro}}",
       "soNoApp": "As notificações do Windows só funcionam no app instalado."
+    },
+    "mensagens": {
+      "titulo": "Mensagens e chat",
+      "dica": "Desmarque para não receber nenhum aviso, nem no Windows nem no Início. As mensagens continuam chegando nas abas Mensagens e Chat.",
+      "mensagens": "Mensagens do SUAP",
+      "mensagensDica": "quando o SUAP atualiza",
+      "chat": "Chat do Moodle",
+      "chatDica": "a cada minuto, com o app aberto"
     },
     "atualizacao": {
       "titulo": "Atualização automática",
@@ -799,11 +862,9 @@
       "soNoApp": "Disponível só no app instalado."
     },
     "abas": {
-      "faculdade": "Faculdade",
-      "contas": "Contas",
+      "geral": "Geral",
       "notificacoes": "Notificações",
-      "materiais": "Materiais",
-      "geral": "Geral"
+      "materiais": "Materiais"
     }
   },
   "inicio": {
@@ -932,6 +993,7 @@
       "arquivo_moodle": "Arquivo",
       "email": "E-mail",
       "mensagem_suap": "Mensagem",
+      "mensagem_chat": "Chat",
       "material_suap": "Material",
       "atividade_complementar": "Horas"
     },
@@ -945,6 +1007,8 @@
       "arquivo_moodle": "Arquivo novo: {{titulo}}",
       "email": "{{de}}: {{titulo}}",
       "mensagem_suap": "{{de}}: {{titulo}}",
+      "mensagem_chat_one": "{{de}} mandou uma mensagem",
+      "mensagem_chat_other": "{{de}} mandou {{count}} mensagens",
       "material_suap": "Material novo no SUAP: {{titulo}}",
       "atividade_deferida": "Atividade complementar deferida: {{titulo}}",
       "atividade_indeferida": "Atividade complementar indeferida: {{titulo}}"
@@ -990,6 +1054,7 @@
       "arquivo_moodle": "Arquivo novo no Moodle",
       "email": "E-mail novo",
       "mensagem_suap": "Mensagem nova no SUAP",
+      "mensagem_chat": "Mensagem nova no chat",
       "material_suap": "Material novo no SUAP",
       "atividade_complementar": "Atividade complementar avaliada"
     },

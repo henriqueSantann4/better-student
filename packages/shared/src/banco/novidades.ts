@@ -11,7 +11,8 @@ export type TipoNovidade =
   | "material_suap"
   | "atividade_complementar"
   | "email"
-  | "mensagem_suap";
+  | "mensagem_suap"
+  | "mensagem_chat";
 
 export interface Novidade {
   id: string;
@@ -54,6 +55,10 @@ export const novidades = {
   async registrar(banco: Banco, lista: readonly NovaNovidade[]): Promise<void> {
     const momento = agora();
     for (const n of lista) {
+      // Várias mensagens da mesma pessoa são um aviso só, o mais novo.
+      if (n.tipo === "mensagem_chat") {
+        await banco.executar("DELETE FROM novidade WHERE tipo = 'mensagem_chat' AND titulo = ? AND vista_em IS NULL", [n.titulo]);
+      }
       await banco.executar(
         "INSERT INTO novidade (id, tipo, titulo, detalhe, disciplina_id, criado_em) VALUES (?, ?, ?, ?, ?, ?)",
         [novoId(), n.tipo, n.titulo, n.detalhe ?? null, n.disciplinaId ?? null, momento],
@@ -76,6 +81,14 @@ export const novidades = {
       [limite],
     );
     return linhas.map(ler);
+  },
+
+  /** Conversas já lidas (pelo nome): o aviso delas sai das não vistas. Devolve se havia algum. */
+  async marcarChatLido(banco: Banco, nomes: readonly string[]): Promise<boolean> {
+    const lidas = new Set(nomes);
+    const ids = (await novidades.naoVistas(banco)).filter((n) => n.tipo === "mensagem_chat" && lidas.has(n.titulo)).map((n) => n.id);
+    if (ids.length > 0) await novidades.marcarVistas(banco, ids);
+    return ids.length > 0;
   },
 
   async marcarVistas(banco: Banco, ids: readonly string[]): Promise<void> {

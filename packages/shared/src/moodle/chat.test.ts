@@ -1,6 +1,7 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { enderecoSeguro, filtrarPessoas, formatacaoDoChat, formatarTexto, juntarPessoas, lerParticipantes, juntarMensagens, lerConversas, lerEnvio, lerMensagensChat, lerPessoasAchadas, montarMensagem, nomeDoArquivo, textoDoChat, textoParaEnviar } from "./chat.ts";
+import { enderecoSeguro, filtrarPessoas, formatacaoDoChat, formatarTexto, juntarPessoas, lerParticipantes, juntarMensagens, lerConversas, lerEnvio, lerMensagensAchadas, lerMensagensChat, lerPessoasAchadas, montarMensagem, nomeDoArquivo, novasDoChat, textoDoChat, textoParaEnviar } from "./chat.ts";
+import type { ConversaChat } from "./chat.ts";
 import { ErroMoodle } from "./moodle.ts";
 
 const pessoa = (id: number, fullname: string) => ({ id, fullname, isonline: id === 2 });
@@ -136,6 +137,24 @@ describe("chat do Moodle", () => {
     // Nome curto e gente da mesma sala ficam separados.
     assert.equal(todas.filter((p) => p.nome === "Ana Souza").length, 2);
     assert.equal(todas.filter((p) => p.nome === "Rui Lima Teste").length, 2);
+  });
+
+  it("avisa só de mensagem nova, de outra pessoa, não lida e não silenciada", () => {
+    const conversa = (id: number, msg: number, de: number, naoLidas = 1, silenciada = false) =>
+      ({ id, tipo: "pessoa", nome: `C${id}`, pessoas: [], naoLidas, silenciada, ultima: { id: msg, de, texto: "", html: null, data: "" } }) as ConversaChat;
+    const primeira = novasDoChat([conversa(1, 10, 2)], 9, null);
+    assert.deepEqual(primeira, { novas: [], visto: { "1": 10 } });
+    const r = novasDoChat([conversa(1, 11, 2), conversa(2, 12, 9), conversa(3, 13, 2, 0), conversa(4, 14, 2, 1, true), conversa(5, 15, 2)], 9, primeira.visto);
+    assert.deepEqual(r.novas.map((c) => c.id), [1, 5]);
+    // Da segunda vez, a mesma mensagem não avisa de novo.
+    assert.deepEqual(novasDoChat([conversa(1, 11, 2)], 9, r.visto).novas, []);
+  });
+
+  it("mensagens achadas pela busca do Moodle", () => {
+    assert.deepEqual(
+      lerMensagensAchadas({ contacts: [{ messageid: 5, conversationid: 8, fullname: "Ana", lastmessage: "<p>a prova</p>" }, { fullname: "Sem conversa" }] }),
+      [{ id: 5, conversaId: 8, nome: "Ana", texto: "a prova" }],
+    );
   });
 
   it("envio: conversa nova, recusa com o motivo, e erro do Moodle", () => {

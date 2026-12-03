@@ -39,7 +39,9 @@ function clarearTextos(doc: Document, quadro: HTMLElement) {
  * do e-mail: nenhum script roda, e nada sai do quadro. Um botão pode dizer uma
  * coisa e levar a outra, então o app mostra o endereço antes de abrir.
  */
-export function TextoFormatado({ html, titulo }: { html: string; titulo: string }) {
+export function TextoFormatado({ html, titulo, aoMenu }: { html: string; titulo: string; /** Botão direito dentro do quadro, com o lugar na janela. */ aoMenu?: (x: number, y: number) => void }) {
+  const menu = useRef(aoMenu);
+  menu.current = aoMenu;
   const { t } = useTranslation();
   const quadro = useRef<HTMLIFrameElement>(null);
   const [destino, setDestino] = useState<string | null>(null);
@@ -82,6 +84,12 @@ export function TextoFormatado({ html, titulo }: { html: string; titulo: string 
       if (/^(https?:|mailto:)/i.test(endereco)) setDestino(endereco);
     };
     doc.addEventListener("click", aoClicar);
+    // O clique direito dentro do quadro não chega à página: passa adiante.
+    doc.addEventListener("contextmenu", (e) => {
+      e.preventDefault();
+      const r = el.getBoundingClientRect();
+      menu.current?.(r.left + e.clientX, r.top + e.clientY);
+    });
     // Botão do meio também abriria o link.
     doc.addEventListener("auxclick", aoClicar);
   }

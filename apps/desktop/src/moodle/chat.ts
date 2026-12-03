@@ -10,12 +10,14 @@ import {
   lerDisciplinasMoodle,
   lerEnvio,
   lerInfoSite,
+  lerMensagensAchadas,
   lerMensagensChat,
   lerParticipantes,
   lerPessoasAchadas,
   textoDoChat,
   type ConversaChat,
   type DisciplinaMoodle,
+  type MensagemAchada,
   type MensagemChat,
   type PessoaAchada,
   type PessoaChat,
@@ -39,7 +41,11 @@ export interface Chat {
   enviar(conversaId: number, html: string): Promise<void>;
   /** Primeira mensagem para alguém: devolve a conversa criada. */
   comecar(pessoaId: number, html: string): Promise<number>;
+  /** Apaga só para o aluno: o Moodle não deixa apagar para a outra pessoa. */
+  apagar(mensagemId: number): Promise<void>;
   procurar(nome: string): Promise<PessoaAchada[]>;
+  /** Mensagens que têm esse texto, em todas as conversas. */
+  procurarMensagens(texto: string): Promise<MensagemAchada[]>;
   /** As salas do aluno. */
   salas(): Promise<DisciplinaMoodle[]>;
   /** Quem está numa sala. */
@@ -82,6 +88,15 @@ export async function abrirChat(site: string): Promise<Chat> {
       const envio = lerEnvio(await chamar(site, "core_message_send_instant_messages", { messages: [{ touserid: pessoaId, text: html }] }));
       if ("erro" in envio) throw new Error(envio.erro);
       return envio.conversaId;
+    },
+    async apagar(mensagemId) {
+      const r = conferirResposta<{ status?: boolean }>(await chamar(site, "core_message_delete_message", { messageid: mensagemId, userid: euId, read: true }));
+      if (!r?.status) throw new Error("o Moodle não apagou a mensagem");
+    },
+    async procurarMensagens(texto) {
+      return lerMensagensAchadas(
+        await chamar(site, "core_message_data_for_messagearea_search_messages", { userid: euId, search: texto, limitfrom: 0, limitnum: 10 }),
+      );
     },
     async procurar(nome) {
       return lerPessoasAchadas(await chamar(site, "core_message_message_search_users", { userid: euId, search: nome, limitfrom: 0, limitnum: 20 }));
@@ -126,7 +141,7 @@ function chatInventado(): Chat {
     euId: 1,
     conversas: async () =>
       [...trocas.entries()]
-        .map(([id, lista]): ConversaChat => ({ id, tipo: "pessoa", nome: com.get(id)!.nome, pessoas: [com.get(id)!], naoLidas: naoLidas.get(id) ?? 0, ultima: lista.at(-1) ?? null }))
+        .map(([id, lista]): ConversaChat => ({ id, tipo: "pessoa", nome: com.get(id)!.nome, pessoas: [com.get(id)!], naoLidas: naoLidas.get(id) ?? 0, silenciada: false, ultima: lista.at(-1) ?? null }))
         .sort((a, b) => b.ultima!.data.localeCompare(a.ultima!.data)),
     mensagens: async (id, pular = 0) => {
       const lista = trocas.get(id) ?? [];
@@ -141,6 +156,13 @@ function chatInventado(): Chat {
       por(id, 1, html);
       return id;
     },
+    apagar: async (mensagemId) => {
+      for (const [id, lista] of trocas) trocas.set(id, lista.filter((m) => m.id !== mensagemId));
+    },
+    procurarMensagens: async (texto) =>
+      [...trocas.entries()].flatMap(([id, lista]) =>
+        lista.filter((m) => m.texto.toLowerCase().includes(texto.toLowerCase())).slice(-3).map((m) => ({ id: m.id, conversaId: id, nome: com.get(id)!.nome, texto: m.texto })),
+      ),
     salas: async () => [
       { id: 1, nome: "Banco de Dados I", sigla: "", progresso: null },
       { id: 2, nome: "Sala sem acesso", sigla: "", progresso: null },

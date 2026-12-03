@@ -3184,3 +3184,135 @@ textarea {
 .chat-ferramentas {
   flex-basis: 100%;
 }
+
+/* ---------- Chat: menu da mensagem e escolha de várias ---------- */
+
+.chat-menu-fundo {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+}
+
+.chat-menu {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  min-width: 160px;
+  padding: 4px;
+  border: 1px solid var(--borda-forte);
+  border-radius: 8px;
+  background: var(--painel);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
+}
+
+.chat-menu button {
+  padding: 8px 12px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.chat-menu button.texto-perigo {
+  color: var(--perigo);
+}
+
+.chat-menu button:hover,
+.chat-menu button:focus-visible {
+  background: color-mix(in srgb, var(--destaque) 16%, transparent);
+}
+
+.chat-acoes {
+  flex-wrap: wrap;
+}
+
+.chat-acoes .item-texto {
+  flex: 1;
+}
+
+.chat-marca {
+  align-self: center;
+  flex: none;
+}
+
+/* Escolhendo: o clique marca a mensagem, e não abre link nem botão de dentro. */
+.escolhendo .chat-linha {
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.escolhendo .chat-linha.escolhida {
+  background: color-mix(in srgb, var(--destaque) 14%, transparent);
+}
+
+.escolhendo .chat-balao * {
+  pointer-events: none;
+}
+
+/* ---------- Busca em tudo ---------- */
+
+.menu-buscar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  margin-top: 4px;
+  text-align: left;
+}
+
+.menu-buscar span {
+  flex: 1;
+}
+
+.busca-tudo {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: 640px;
+  max-height: 80vh;
+  margin: 0;
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.35);
+}
+
+.busca-tudo > input {
+  width: 100%;
+  padding: 10px 12px;
+  font-size: 1.05rem;
+}
+
+.busca-resultados {
+  flex: 1;
+  min-height: 0;
+  margin-top: 10px;
+  overflow-y: auto;
+}
+
+.busca-resultados h3 {
+  margin: 12px 0 4px;
+}
+
+.busca-item {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  padding: 7px 10px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+.busca-item[aria-selected="true"] {
+  background: color-mix(in srgb, var(--destaque) 18%, transparent);
+}
+
+.busca-teclas {
+  margin: 10px 0 0;
+}

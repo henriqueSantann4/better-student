@@ -53,24 +53,25 @@ function Secao({ titulo, dica, children }: { titulo: string; dica?: string; chil
 }
 
 /** As abas de Configurações, no topo da tela. */
-const ABAS = ["faculdade", "contas", "notificacoes", "materiais", "geral"] as const;
-type Aba = (typeof ABAS)[number];
+// Por importância: Geral junta faculdade, contas e o jeito do app.
+const ABAS = ["geral", "notificacoes", "materiais"] as const;
+export type Aba = (typeof ABAS)[number];
 
 /** A aba aberta por último (só nesta sessão; se não der para guardar, abre na primeira). */
 const CHAVE_ABA = "better-student:config-aba";
 function abaGuardada(): Aba {
   try {
     const salva = sessionStorage.getItem(CHAVE_ABA);
-    return (ABAS as readonly string[]).includes(salva ?? "") ? (salva as Aba) : "faculdade";
+    return (ABAS as readonly string[]).includes(salva ?? "") ? (salva as Aba) : "geral";
   } catch {
-    return "faculdade";
+    return "geral";
   }
 }
 
-export function Configuracoes() {
+export function Configuracoes({ abaInicial = null }: { abaInicial?: Aba | null }) {
   const { t } = useTranslation();
   const { dados } = useApp();
-  const [aba, setAba] = useState<Aba>(abaGuardada);
+  const [aba, setAba] = useState<Aba>(() => abaInicial ?? abaGuardada());
 
   function escolher(nova: Aba) {
     setAba(nova);
@@ -103,27 +104,24 @@ export function Configuracoes() {
         </nav>
       </header>
       <div id="painel-config" role="tabpanel" aria-labelledby={`aba-config-${aba}`}>
-        {aba === "faculdade" && (
+        {aba === "geral" && (
           <>
             <Instituicao />
+            <Contas />
+            <AtualizacaoAutomatica />
+            <InicioComWindows />
+            <Aparencia />
             {dados && <Regras semestre={dados.semestre} />}
           </>
         )}
-        {aba === "contas" && <Contas />}
         {aba === "notificacoes" && (
           <>
             <NotificacoesWindows />
+            <NotificacoesMensagens />
             <Notificacoes />
           </>
         )}
         {aba === "materiais" && <Materiais />}
-        {aba === "geral" && (
-          <>
-            <AtualizacaoAutomatica />
-            <InicioComWindows />
-            <Aparencia />
-          </>
-        )}
       </div>
     </>
   );
@@ -519,7 +517,8 @@ function NotificacoesWindows() {
   if (!prefs) return null;
 
   async function mudar(campo: keyof PreferenciasNotificacao, valor: boolean) {
-    const novas = { ...prefs!, [campo]: valor };
+    // Lê de novo: o quadro de mensagens, abaixo, grava na mesma chave.
+    const novas = { ...(await lerPreferenciasNotificacao(banco)), [campo]: valor };
     setPrefs(novas);
     setMensagem(null);
     // Grava na hora (é só uma caixa de marcar) e reagenda os lembretes.
@@ -562,6 +561,42 @@ function NotificacoesWindows() {
         {mensagem && <span className="pequeno suave">{mensagem}</span>}
       </div>
       {!notificacoesDisponiveis() && <p className="pequeno suave">{t("config.windows.soNoApp")}</p>}
+    </Secao>
+  );
+}
+
+/** Mensagens do SUAP e chat: desligados, não avisam em lugar nenhum (nem no Início). */
+function NotificacoesMensagens() {
+  const { t } = useTranslation();
+  const { banco, acao } = useApp();
+  const [prefs, setPrefs] = useState<PreferenciasNotificacao | null>(null);
+
+  useEffect(() => {
+    void lerPreferenciasNotificacao(banco).then(setPrefs);
+  }, [banco]);
+  if (!prefs) return null;
+
+  async function mudar(campo: "mensagens" | "chat", valor: boolean) {
+    setPrefs({ ...prefs!, [campo]: valor });
+    // Lê de novo antes de gravar: o quadro de cima grava na mesma chave.
+    await acao(async () => gravarPreferenciasNotificacao(banco, { ...(await lerPreferenciasNotificacao(banco)), [campo]: valor }));
+  }
+
+  return (
+    <Secao titulo={t("config.mensagens.titulo")} dica={t("config.mensagens.dica")}>
+      <ul className="lista-marcar">
+        {(["mensagens", "chat"] as const).map((c) => (
+          <li key={c}>
+            <label className="linha-marcar">
+              <input type="checkbox" checked={prefs[c]} onChange={(e) => void mudar(c, e.target.checked)} />
+              <span>
+                {t(`config.mensagens.${c}`)}
+                <span className="pequeno suave"> · {t(`config.mensagens.${c}Dica`)}</span>
+              </span>
+            </label>
+          </li>
+        ))}
+      </ul>
     </Secao>
   );
 }

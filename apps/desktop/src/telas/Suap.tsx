@@ -174,7 +174,7 @@ function HorasComplementares() {
         ) : (
           <ul className="lista">
             {enviadas.map((l) => (
-              <li key={l.id} className="item">
+              <li key={l.id} data-destaque={`horas:${l.id}`} className="item">
                 <span className={ETIQUETA[l.situacao]}>{t(`suap.horas.situacoes.${l.situacao}`)}</span>
                 <div className="item-texto">
                   <span>{l.atividade}</span>

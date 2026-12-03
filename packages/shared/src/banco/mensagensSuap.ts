@@ -1,4 +1,5 @@
 import type { CaixaSuap, MensagemSuap } from "../importacao/mensagensSuap.ts";
+import { configuracao } from "./configuracao.ts";
 import { agora, paraBooleano, type Banco } from "./banco.ts";
 
 interface Linha {
@@ -41,13 +42,22 @@ export const mensagensSuap = {
       const ficam = new Set(caixa.mensagens.map((m) => m.id));
       for (const m of antes) if (!ficam.has(m.id)) await banco.executar("DELETE FROM mensagem_suap WHERE id = ?", [m.id]);
     }
-    return antes.length === 0 ? [] : caixa.mensagens.filter((m) => !m.lida && !conhecidas.has(m.id));
+    // Caixa que já foi lida vazia: a primeira mensagem dela é nova de verdade.
+    const jaLida = antes.length > 0 || (await configuracao.ler<boolean>(banco, "caixaSuapLida")) === true;
+    if (!jaLida || antes.length === 0) await configuracao.gravar(banco, "caixaSuapLida", true);
+    return !jaLida ? [] : caixa.mensagens.filter((m) => !m.lida && !conhecidas.has(m.id));
   },
 
   /** O texto já guardado de uma mensagem; `null` = ainda não foi aberta. */
   async texto(banco: Banco, id: string): Promise<string | null> {
     const [linha] = await banco.selecionar<{ corpo: string | null }>("SELECT corpo FROM mensagem_suap WHERE id = ?", [id]);
     return linha?.corpo ?? null;
+  },
+
+  /** Os textos já guardados, por mensagem (para a busca). */
+  async textos(banco: Banco): Promise<Map<string, string>> {
+    const linhas = await banco.selecionar<{ id: string; corpo: string }>("SELECT id, corpo FROM mensagem_suap WHERE corpo IS NOT NULL");
+    return new Map(linhas.map((l) => [l.id, l.corpo]));
   },
 
   /** Guarda o texto: da próxima vez abre na hora, até sem internet. */

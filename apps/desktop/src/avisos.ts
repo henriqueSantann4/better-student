@@ -8,7 +8,7 @@ import { hojeIso, type Aviso, type Disciplina, type Novidade } from "@better-stu
 import { formatarData, formatarDataEmail, formatarNota } from "./formatos";
 
 /** Telas para onde um aviso ou uma novidade leva ao ser clicado. */
-export type Destino = "agenda" | "grade" | "faltas" | "notas" | "materiais" | "mensagens" | "email" | "suap";
+export type Destino = "agenda" | "grade" | "faltas" | "notas" | "materiais" | "mensagens" | "chat" | "email" | "suap";
 
 export function textoDoAviso(t: TFunction, aviso: Aviso, agora: Date = new Date()): string {
   switch (aviso.motivo) {
@@ -39,6 +39,7 @@ const DESTINO_NOVIDADE: Record<Novidade["tipo"], Destino> = {
   atividade_complementar: "suap",
   email: "email",
   mensagem_suap: "mensagens",
+  mensagem_chat: "chat",
 };
 
 export function destinoDaNovidade(n: Novidade): Destino {
@@ -102,6 +103,8 @@ export function textoDaNovidade(t: TFunction, n: Novidade): string {
       return t("novidades.tipos.email", { titulo: n.titulo, de: d ?? "" });
     case "mensagem_suap":
       return t("novidades.tipos.mensagem_suap", { titulo: n.titulo, de: d ?? "" });
+    case "mensagem_chat":
+      return t("novidades.tipos.mensagem_chat", { de: n.titulo, count: Number(d) || 1 });
   }
 }
 

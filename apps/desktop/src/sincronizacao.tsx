@@ -17,6 +17,7 @@ import {
   configuracao,
   fontesVencidas,
   lerPreferenciasAtualizacao,
+  lerPreferenciasNotificacao,
   lerEscolhasMoodle,
   horarios as repoHorarios,
   precisaBuscaCompleta,
@@ -45,6 +46,7 @@ import { CORES } from "./cores";
 import { avisarNovidades, reprogramarLembretes } from "./notificacoes";
 import { sincronizar as sincronizarEmail, estaConectado as emailConectado } from "./email/conexao";
 import { conectarEscondido, estaConectado as moodleConectado, lerSiteMoodle, PRECISA_ENTRAR_SUAP } from "./moodle/api";
+import { conferirChat, esquecerChat } from "./moodle/avisosChat";
 import { buscarMoodle, gravarCacheMoodle, lerCacheMoodle, type CacheMoodle } from "./moodle/cache";
 import { buscarBoletimNoSuap, buscarSuapEscondido, lerAnteriores, lerPacoteSuap, lerServidorSuap, type PacoteSuap } from "./suap";
 
@@ -141,8 +143,11 @@ export function ProvedorSincronizacao({ children }: { children: ReactNode }) {
       // Mensagens: uma página que não deu para ler não mexe no que já se tinha.
       const caixa = lerMensagensSuap(pacote.mensagens ?? []);
       const novasMensagens = caixa ? await mensagensSuap.gravar(banco, caixa).catch(() => []) : [];
-      const doCorreio = novasMensagens.map((m): NovaNovidade => ({ tipo: "mensagem_suap", titulo: m.assunto, detalhe: m.remetente }));
+      const querMensagens = (await lerPreferenciasNotificacao(banco)).mensagens;
+      const doCorreio = (querMensagens ? novasMensagens : []).map((m): NovaNovidade => ({ tipo: "mensagem_suap", titulo: m.assunto, detalhe: m.remetente }));
       await novidades.registrar(banco, doCorreio);
+      // Avisa já: um boletim de outro período, logo abaixo, não pode calar as mensagens.
+      void avisarNovidades(banco, doCorreio);
       // Boletim de outro período (ex.: o semestre virou): não mistura sozinho.
       if (periodoConfere(boletim, semestre) === false) throw new Error("periodoDiferente");
       const r = await sincronizarSuap(banco, semestre, boletim, extras, { cores: CORES });
@@ -156,7 +161,7 @@ export function ProvedorSincronizacao({ children }: { children: ReactNode }) {
         ...avaliadas.map((l): NovaNovidade => ({ tipo: "atividade_complementar", titulo: l.atividade, detalhe: l.situacao })),
       ];
       await novidades.registrar(banco, doSuap);
-      void avisarNovidades(banco, [...doSuap, ...doCorreio]);
+      void avisarNovidades(banco, doSuap);
       await avisarTelas();
     },
     [banco, avisarTelas],
@@ -213,6 +218,17 @@ export function ProvedorSincronizacao({ children }: { children: ReactNode }) {
     }
   }, [banco, marcar, aplicarPacote, buscaCompleta, periodosConhecidos]);
 
+  /** Mensagem nova no chat: uma pergunta leve ao Moodle. Falhar aqui não é erro para o aluno. */
+  const verChat = useCallback(async () => {
+    const site = isTauri() ? await lerSiteMoodle(banco) : null;
+    if (!site || !(await moodleConectado(site).catch(() => false))) return esquecerChat();
+    try {
+      if (await conferirChat(banco, site)) setVersao((v) => v + 1);
+    } catch {
+      esquecerChat();
+    }
+  }, [banco]);
+
   const atualizarMoodle = useCallback(async () => {
     const site = isTauri() ? await lerSiteMoodle(banco) : null;
     if (!site) return marcar("moodle", INATIVO);
@@ -252,10 +268,11 @@ export function ProvedorSincronizacao({ children }: { children: ReactNode }) {
       }
       await avisarTelas();
       marcar("moodle", { estado: "ok", em: new Date() });
+      void verChat();
     } catch (erro) {
       marcar("moodle", { estado: "erro", mensagem: mensagemDe(erro) });
     }
-  }, [banco, marcar, avisarTelas]);
+  }, [banco, marcar, avisarTelas, verChat]);
 
   const atualizarEmail = useCallback(async () => {
     const endereco = isTauri() ? await configuracao.ler<string>(banco, "emailInstitucional") : null;
@@ -299,6 +316,8 @@ export function ProvedorSincronizacao({ children }: { children: ReactNode }) {
     if (rodando.current) return;
     const prefs = await lerPreferenciasAtualizacao(banco).catch(() => null);
     if (!prefs) return;
+    // O chat é conferido a cada minuto (uma mensagem 15 minutos atrasada não serviria).
+    if (prefs.ativa && fontesRef.current.moodle.estado === "ok") void verChat();
     const vencidas = fontesVencidas(ultimas.current, prefs, Date.now()).filter(
       // SUAP pedindo login: só o aluno resolve, pelo "Entrar no SUAP" do menu.
       (f) => !(f === "suap" && fontesRef.current.suap.estado === "entrar"),
@@ -311,7 +330,7 @@ export function ProvedorSincronizacao({ children }: { children: ReactNode }) {
     };
     await Promise.all(vencidas.map((f) => rodar(f, buscar[f])));
     void reprogramarLembretes(banco).catch(() => undefined);
-  }, [banco, rodar, atualizarSuap, atualizarMoodle, atualizarEmail]);
+  }, [banco, rodar, atualizarSuap, atualizarMoodle, atualizarEmail, verChat]);
 
   const entrarNoSuap = useCallback(async () => {
     const servidor = await lerServidorSuap(banco);

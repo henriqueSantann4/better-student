@@ -32,7 +32,11 @@ export type ChaveConfiguracao =
   /** Atualização automática com o app aberto: ligada, intervalos e ao voltar para a janela (ver regras/atualizacao). */
   | "atualizacaoAutomatica"
   /** "Quanto preciso tirar": o que o aluno escreveu à mão, por disciplina (ver regras/notaNecessaria). */
-  | "notaNecessaria";
+  | "notaNecessaria"
+  /** Chat: número da última mensagem já avisada, por conversa (ver moodle/chat). */
+  | "chatVisto"
+  /** A caixa de mensagens do SUAP já foi lida uma vez (mesmo vazia). */
+  | "caixaSuapLida";
 
 /** Configurações gerais, guardadas como JSON numa tabela chave/valor. */
 export const configuracao = {

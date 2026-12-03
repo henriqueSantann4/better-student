@@ -67,7 +67,8 @@ function nomeDoDia(dia: string): string {
  * as tarefas agrupadas pelo prazo e os eventos do mês. Clicar num dia mostra
  * só aquele dia.
  */
-export function Agenda() {
+/** `diaInicial` = o dia a abrir, vindo da busca. */
+export function Agenda({ diaInicial = null }: { diaInicial?: string | null }) {
   const { t } = useTranslation();
   const { banco, acao, disciplinas, eventos } = useSemestre();
   const { versao } = useSincronizacao();
@@ -76,8 +77,8 @@ export function Agenda() {
   // Rascunho aberto no formulário completo ("Mais opções"); null = fechado.
   const [rascunho, setRascunho] = useState<Partial<Tarefa> | null>(null);
   const hoje = hojeIso();
-  const [mes, setMes] = useState(hoje.slice(0, 7));
-  const [dia, setDia] = useState<string | null>(null);
+  const [mes, setMes] = useState((diaInicial ?? hoje).slice(0, 7));
+  const [dia, setDia] = useState<string | null>(diaInicial);
   const [escolhendoCalendario, setEscolhendoCalendario] = useState(false);
 
   const recarregar = useCallback(async () => {

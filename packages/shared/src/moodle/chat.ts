@@ -33,6 +33,8 @@ export interface ConversaChat {
   nome: string;
   pessoas: PessoaChat[];
   naoLidas: number;
+  /** O aluno silenciou esta conversa no Moodle. */
+  silenciada: boolean;
   ultima: MensagemChat | null;
 }
 
@@ -125,6 +127,7 @@ export function lerConversas(resposta: unknown, euId: number): ConversaChat[] {
       name?: string;
       type?: number;
       unreadcount?: number | null;
+      ismuted?: boolean;
       members?: PessoaBruta[];
       messages?: MensagemBruta[];
     }[];
@@ -141,6 +144,7 @@ export function lerConversas(resposta: unknown, euId: number): ConversaChat[] {
         nome: tipo === "grupo" ? textoDoChat(c.name ?? "") : (outra?.nome ?? ""),
         pessoas,
         naoLidas: c.unreadcount ?? 0,
+        silenciada: !!c.ismuted,
         ultima: mensagens[0] ?? null,
       };
     })
@@ -176,6 +180,41 @@ export function lerPessoasAchadas(resposta: unknown): PessoaAchada[] {
     ...lerPessoa(p),
     conversaId: p.conversations?.find((c) => c.type === 1)?.id ?? null,
   }));
+}
+
+/** A última mensagem já avisada de cada conversa (só números; o texto não é guardado). */
+export type ChatVisto = Record<string, number>;
+
+/**
+ * Conversas com mensagem nova de outra pessoa desde a última vez. Na primeira
+ * (`visto` nulo) nada é novo: seria avisar de mensagens antigas.
+ */
+export function novasDoChat(conversas: readonly ConversaChat[], euId: number, visto: ChatVisto | null): { novas: ConversaChat[]; visto: ChatVisto } {
+  const depois: ChatVisto = { ...visto };
+  const novas: ConversaChat[] = [];
+  for (const c of conversas) {
+    if (!c.ultima) continue;
+    const antes = visto?.[c.id] ?? 0;
+    depois[c.id] = Math.max(antes, c.ultima.id);
+    if (visto && c.ultima.id > antes && c.ultima.de !== euId && c.naoLidas > 0 && !c.silenciada) novas.push(c);
+  }
+  return { novas, visto: depois };
+}
+
+/** Uma mensagem achada pela busca do Moodle. */
+export interface MensagemAchada {
+  id: number;
+  conversaId: number;
+  nome: string;
+  texto: string;
+}
+
+/** `core_message_data_for_messagearea_search_messages`. */
+export function lerMensagensAchadas(resposta: unknown): MensagemAchada[] {
+  const r = conferirResposta<{ contacts?: { messageid?: number | null; conversationid?: number | null; fullname?: string; lastmessage?: string | null }[] }>(resposta);
+  return (r?.contacts ?? []).flatMap((c) =>
+    c.conversationid ? [{ id: c.messageid ?? 0, conversaId: c.conversationid, nome: textoDoChat(c.fullname ?? ""), texto: textoDoChat(c.lastmessage ?? "") }] : [],
+  );
 }
 
 /** `core_message_send_instant_messages`: a conversa nova, ou o motivo da recusa. */

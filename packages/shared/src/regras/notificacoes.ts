@@ -22,8 +22,12 @@ export interface PreferenciasNotificacao {
   provas: boolean;
   /** Atividade ou arquivo novo no Moodle, ou material de aula novo no SUAP. */
   moodle: boolean;
-  /** E-mail novo da aba Principal, ou mensagem nova no SUAP. */
+  /** E-mail novo da aba Principal. */
   email: boolean;
+  /** Mensagem nova no SUAP. Desligada, não avisa nem no Windows nem no Início. */
+  mensagens: boolean;
+  /** Mensagem nova no chat do Moodle. Desligada, não avisa em lugar nenhum. */
+  chat: boolean;
   /** Lembretes de prazo (agendados no Windows, seguindo as regras por tipo). */
   lembretes: boolean;
 }
@@ -34,12 +38,15 @@ export const PREFERENCIAS_PADRAO: Readonly<PreferenciasNotificacao> = {
   provas: true,
   moodle: true,
   email: true,
+  mensagens: true,
+  chat: true,
   lembretes: true,
 };
 
 export async function lerPreferenciasNotificacao(banco: Banco): Promise<PreferenciasNotificacao> {
   const salvas = (await configuracao.ler<Partial<PreferenciasNotificacao>>(banco, "notificacoes")) ?? {};
-  return { ...PREFERENCIAS_PADRAO, ...salvas };
+  // Antes da 1.3.2, as mensagens do SUAP seguiam a opção dos e-mails.
+  return { ...PREFERENCIAS_PADRAO, mensagens: salvas.email ?? true, ...salvas };
 }
 
 export async function gravarPreferenciasNotificacao(banco: Banco, preferencias: PreferenciasNotificacao): Promise<void> {
@@ -57,7 +64,8 @@ const GRUPO: Record<TipoNovidade, keyof Omit<PreferenciasNotificacao, "windows" 
   material_suap: "moodle",
   atividade_complementar: "notas",
   email: "email",
-  mensagem_suap: "email",
+  mensagem_suap: "mensagens",
+  mensagem_chat: "chat",
 };
 
 /** Se uma novidade deve virar notificação do Windows. */
