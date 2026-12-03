@@ -120,6 +120,24 @@ describe("chat do Moodle", () => {
     assert.deepEqual(filtrarPessoas(todas, "oao", null), []);
   });
 
+  it("junta as contas repetidas da mesma pessoa, sem juntar quem só tem o mesmo nome", () => {
+    const sala = (...l: [number, string, number][]) => lerParticipantes(l.map(([id, fullname, lastaccess]) => ({ id, fullname, lastaccess })));
+    const todas = juntarPessoas(
+      new Map([
+        [7, sala([2, "Maria Clara de Exemplo", 100], [5, "Ana Souza", 1], [8, "Rui Lima Teste", 1], [9, "Rui Lima Teste", 2])],
+        [8, sala([2, "Maria Clara de Exemplo", 100])],
+        [9, sala([3, "MARIA  Clara de Exemplo", 900], [6, "Ana Souza", 1])],
+      ]),
+      1,
+    );
+    const maria = todas.filter((p) => /maria/i.test(p.nome));
+    // Uma linha só, na conta usada por último, com todas as salas.
+    assert.deepEqual(maria.map((p) => [p.id, p.contas, p.salas]), [[3, [3, 2], [9, 7, 8]]]);
+    // Nome curto e gente da mesma sala ficam separados.
+    assert.equal(todas.filter((p) => p.nome === "Ana Souza").length, 2);
+    assert.equal(todas.filter((p) => p.nome === "Rui Lima Teste").length, 2);
+  });
+
   it("envio: conversa nova, recusa com o motivo, e erro do Moodle", () => {
     assert.deepEqual(lerEnvio([{ msgid: 7, conversationid: 20 }]), { conversaId: 20 });
     assert.deepEqual(lerEnvio([{ msgid: -1, errormessage: "Não é contato" }]), { erro: "Não é contato" });

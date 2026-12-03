@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { casarDisciplinaMoodle, filtrarPessoas, juntarPessoas, type DisciplinaMoodle, type PessoaAchada, type PessoaDaSala } from "@better-student/shared";
+import { casarDisciplinaMoodle, filtrarPessoas, juntarPessoas, type DisciplinaMoodle, type PessoaAchada, type PessoaConhecida, type PessoaDaSala } from "@better-student/shared";
 import { useSemestre } from "../contexto";
 import type { Chat } from "../moodle/chat";
 import { Avatar } from "./AvatarChat";
@@ -82,9 +82,15 @@ export function PessoasChat({ chat, conversaCom, aoEscolher }: { chat: Chat; con
   };
   const todas = useMemo(() => juntarPessoas(porSala, chat.euId), [porSala, chat]);
   const filtradas = filtrarPessoas(todas, busca, filtro ? Number(filtro) : null);
-  const conhecidas = new Set(todas.map((p) => p.id));
+  const conhecidas = new Set(todas.flatMap((p) => p.contas));
   const deFora = (outras ?? []).filter((p) => !conhecidas.has(p.id) && p.id !== chat.euId);
   const carregando = !erro && (salas === null || prontas < salas.length);
+
+  // Com mais de uma conta, continua a conversa que já existe; senão, a conta mais usada.
+  const escolher = (p: PessoaConhecida) => {
+    const id = p.contas.find((c) => conversaCom(c) !== null) ?? p.id;
+    aoEscolher({ id, nome: p.nome, foto: p.foto, conversaId: conversaCom(id) });
+  };
 
   return (
     <>
@@ -122,7 +128,7 @@ export function PessoasChat({ chat, conversaCom, aoEscolher }: { chat: Chat; con
       <ul>
         {filtradas.slice(0, mostrar).map((p) => (
           <li key={p.id}>
-            <button type="button" className="chat-conversa" onClick={() => aoEscolher({ ...p, conversaId: conversaCom(p.id) })}>
+            <button type="button" className="chat-conversa" onClick={() => escolher(p)}>
               <Avatar chat={chat} nome={p.nome} foto={p.foto} online={null} />
               <span className="item-texto">
                 <strong>{p.nome}</strong>

@@ -293,20 +293,24 @@ export interface PessoaDaSala {
   nome: string;
   foto: string | null;
   professor: boolean;
+  /** Último uso do Moodle, em segundos; 0 = o Moodle não mostra. */
+  ultimoAcesso: number;
 }
 
 /** Pessoa das salas do aluno, com as salas em comum. */
 export interface PessoaConhecida extends PessoaDaSala {
   salas: number[];
+  /** Todas as contas dela no Moodle; a primeira (igual a `id`) é a mais usada. */
+  contas: number[];
 }
 
 /** `core_enrol_get_enrolled_users`: só o que a lista mostra (nada de e-mail ou telefone). */
 export function lerParticipantes(resposta: unknown): PessoaDaSala[] {
-  const r = conferirResposta<(PessoaBruta & { roles?: { shortname?: string }[] })[]>(resposta);
+  const r = conferirResposta<(PessoaBruta & { roles?: { shortname?: string }[]; lastaccess?: number })[]>(resposta);
   return (Array.isArray(r) ? r : []).map((p) => {
     const { id, nome, foto } = lerPessoa(p);
     // "editingteacher" e "teacher" são os papéis de professor do Moodle.
-    return { id, nome, foto, professor: (p.roles ?? []).some((x) => /teacher$/.test(x.shortname ?? "")) };
+    return { id, nome, foto, professor: (p.roles ?? []).some((x) => /teacher$/.test(x.shortname ?? "")), ultimoAcesso: Number(p.lastaccess) || 0 };
   });
 }
 
@@ -320,10 +324,38 @@ export function juntarPessoas(porSala: ReadonlyMap<number, readonly PessoaDaSala
       if (ja) {
         ja.salas.push(sala);
         ja.professor ||= p.professor;
-      } else porId.set(p.id, { ...p, salas: [sala] });
+      } else porId.set(p.id, { ...p, salas: [sala], contas: [p.id] });
     }
   }
-  return [...porId.values()].sort((a, b) => Number(b.professor) - Number(a.professor) || a.nome.localeCompare(b.nome, "pt-BR"));
+  return juntarContas([...porId.values()]).sort((a, b) => Number(b.professor) - Number(a.professor) || a.nome.localeCompare(b.nome, "pt-BR"));
+}
+
+/**
+ * Há quem tenha duas contas no Moodle, cada uma em algumas salas. Junta quando o
+ * nome completo é igual (três palavras ou mais, sem contar "de", "da"...) e as
+ * contas não dividem sala: na mesma sala, podem ser duas pessoas de mesmo nome.
+ */
+function juntarContas(pessoas: readonly PessoaConhecida[]): PessoaConhecida[] {
+  // Primeiro a conta usada por último; sem essa data, a que está em mais salas.
+  const ordem = [...pessoas].sort((a, b) => b.ultimoAcesso - a.ultimoAcesso || b.salas.length - a.salas.length);
+  const saida: PessoaConhecida[] = [];
+  for (const p of ordem) {
+    const palavras = semAcento(p.nome).split(/\s+/).filter(Boolean);
+    const nome = palavras.join(" ");
+    const ja =
+      palavras.filter((x) => x.length > 2).length >= 3
+        ? saida.find((o) => semAcento(o.nome).trim().replace(/\s+/g, " ") === nome && !o.salas.some((s) => p.salas.includes(s)))
+        : undefined;
+    if (!ja) {
+      saida.push({ ...p });
+      continue;
+    }
+    ja.salas = [...ja.salas, ...p.salas];
+    ja.contas = [...ja.contas, ...p.contas];
+    ja.professor ||= p.professor;
+    ja.foto ??= p.foto;
+  }
+  return saida;
 }
 
 const semAcento = (texto: string) => texto.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();

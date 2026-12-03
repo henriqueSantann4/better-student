@@ -95,7 +95,7 @@ export async function abrirChat(site: string): Promise<Chat> {
           courseid: salaId,
           // Só os campos da lista: e-mail, telefone e o resto nem são pedidos.
           options: [
-            { name: "userfields", value: "id,fullname,profileimageurl,roles" },
+            { name: "userfields", value: "id,fullname,profileimageurl,roles,lastaccess" },
             { name: "limitnumber", value: 1000 },
           ],
         }),
@@ -148,8 +148,8 @@ function chatInventado(): Chat {
     ],
     participantes: async (salaId) => {
       if (salaId === 2) throw new Error("sem acesso");
-      const turma = Array.from({ length: 40 }, (_, i): PessoaDaSala => ({ id: 1000 + i, nome: `Aluno Exemplo ${i + 1}`, foto: null, professor: false }));
-      return [...pessoas.map((p) => ({ id: p.id, nome: p.nome, foto: p.foto, professor: p.id === 3 })), ...(salaId === 1 ? turma : [])];
+      const turma = Array.from({ length: 40 }, (_, i): PessoaDaSala => ({ id: 1000 + i, nome: `Aluno Exemplo ${i + 1}`, foto: null, professor: false, ultimoAcesso: 0 }));
+      return [...pessoas.map((p) => ({ id: p.id, nome: p.nome, foto: p.foto, professor: p.id === 3, ultimoAcesso: 0 })), { id: salaId === 1 ? 2001 : 2002, nome: "Aluna Exemplo Repetida", foto: null, professor: false, ultimoAcesso: salaId }, ...(salaId === 1 ? turma : [])];
     },
     foto: async () =>
       "data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='36' height='36'%3E%3Crect width='36' height='36' fill='%232b8a3e'/%3E%3C/svg%3E",
