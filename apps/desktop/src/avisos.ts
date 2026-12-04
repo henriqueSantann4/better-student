@@ -8,7 +8,7 @@ import { hojeIso, type Aviso, type Disciplina, type Novidade } from "@better-stu
 import { formatarData, formatarDataEmail, formatarNota } from "./formatos";
 
 /** Telas para onde um aviso ou uma novidade leva ao ser clicado. */
-export type Destino = "agenda" | "grade" | "faltas" | "notas" | "materiais" | "mensagens" | "chat" | "email" | "suap";
+export type Destino = "materias" | "agenda" | "grade" | "faltas" | "notas" | "materiais" | "mensagens" | "chat" | "email" | "suap";
 
 export function textoDoAviso(t: TFunction, aviso: Aviso, agora: Date = new Date()): string {
   switch (aviso.motivo) {

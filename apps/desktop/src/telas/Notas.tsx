@@ -46,7 +46,7 @@ type EstadoMoodle = "sem_conexao" | "carregando" | "ok" | "erro";
  * atualização (ao abrir o app ou no botão Atualizar). No modo navegador,
  * usa notas de exemplo.
  */
-function useNotasMoodle(): { estado: EstadoMoodle; porDisciplina: Map<string, NotaMoodle[]> } {
+export function useNotasMoodle(): { estado: EstadoMoodle; porDisciplina: Map<string, NotaMoodle[]> } {
   const { banco, disciplinas } = useSemestre();
   const { fontes, versao } = useSincronizacao();
   const [cache, setCache] = useState<CacheMoodle | null | undefined>(undefined);
@@ -71,6 +71,33 @@ function useNotasMoodle(): { estado: EstadoMoodle; porDisciplina: Map<string, No
   return { estado, porDisciplina };
 }
 
+/**
+ * Notas do Moodle de cada matéria e o casamento com as avaliações do SUAP,
+ * com as escolhas do aluno (confirmar, recusar). Usado em Notas e na página
+ * da matéria.
+ */
+export function useCasamentoMoodle() {
+  const { banco, historico } = useSemestre();
+  const moodle = useNotasMoodle();
+  const [escolhas, setEscolhas] = useState<Record<string, EscolhasMoodle>>({});
+
+  // Notas do Moodle que o aluno ligou (ou recusou) a avaliações do SUAP.
+  useEffect(() => {
+    lerEscolhasMoodle(banco).then(setEscolhas).catch(() => setEscolhas({}));
+  }, [banco]);
+
+  /**
+   * Notas do Moodle de avaliações ainda sem nota no SUAP (ver
+   * `moodle/avaliacoes.ts`). Semestre anterior: o Moodle guardado é do atual.
+   */
+  const casadasDe = (d: Disciplina): NotaCasada[] =>
+    historico ? [] : casarNotasMoodle(d.suap?.detalhe, moodle.porDisciplina.get(d.id) ?? [], escolhas[d.id]);
+  const escolher = (disciplinaId: string, moodleId: number, chave: string | null | undefined) => {
+    void escolherNotaMoodle(banco, disciplinaId, moodleId, chave).then(setEscolhas).catch(() => undefined);
+  };
+  return { moodle, escolhas, casadasDe, escolher };
+}
+
 /** Tipos de tarefa da Agenda que costumam valer nota. */
 const TIPOS_AVALIADOS = new Set(["prova", "trabalho", "apresentacao"]);
 
@@ -90,12 +117,11 @@ export function Notas({ aoIrAgenda }: { aoIrAgenda: () => void }) {
   const { banco, semestre, disciplinas, instituicao, historico } = useSemestre();
   const [importando, setImportando] = useState(false);
   const [rendimento, setRendimento] = useState<RendimentoSuap | null>(null);
-  const [escolhas, setEscolhas] = useState<Record<string, EscolhasMoodle>>({});
   const [tarefas, setTarefas] = useState<Tarefa[]>([]);
   const [detalhando, setDetalhando] = useState<string | null>(null);
   // O simulador da matéria aberta no Detalhes; Voltar devolve ao Detalhes.
   const [simulando, setSimulando] = useState(false);
-  const moodle = useNotasMoodle();
+  const { moodle, escolhas, casadasDe, escolher } = useCasamentoMoodle();
   const { versao } = useSincronizacao();
   const recuperacao = textosRecuperacao(instituicao.perfil);
 
@@ -103,21 +129,6 @@ export function Notas({ aoIrAgenda }: { aoIrAgenda: () => void }) {
   useEffect(() => {
     lerRendimentoGuardado(banco).then(setRendimento).catch(() => setRendimento(null));
   }, [banco, versao]);
-
-  // Notas do Moodle que o aluno ligou (ou recusou) a avaliações do SUAP.
-  useEffect(() => {
-    lerEscolhasMoodle(banco).then(setEscolhas).catch(() => setEscolhas({}));
-  }, [banco]);
-
-  /**
-   * Notas do Moodle de avaliações ainda sem nota no SUAP (ver
-   * `moodle/avaliacoes.ts`). Semestre anterior: o Moodle guardado é do atual.
-   */
-  const casadasDe = (d: Disciplina): NotaCasada[] =>
-    historico ? [] : casarNotasMoodle(d.suap?.detalhe, moodle.porDisciplina.get(d.id) ?? [], escolhas[d.id]);
-  const escolher = (disciplinaId: string, moodleId: number, chave: string | null | undefined) => {
-    void escolherNotaMoodle(banco, disciplinaId, moodleId, chave).then(setEscolhas).catch(() => undefined);
-  };
 
   // Provas e trabalhos (inclusive os que vêm do SUAP) mudam a cada atualização.
   useEffect(() => {
@@ -366,11 +377,7 @@ function JanelaDetalhes({
   aoFechar: () => void;
 }) {
   const { t } = useTranslation();
-  const { instituicao } = useSemestre();
-  const recuperacao = textosRecuperacao(instituicao.perfil);
   const suap = disciplina.suap;
-  const detalhe = suap?.detalhe ?? null;
-  const [criteriosAbertos, setCriteriosAbertos] = useState(false);
 
   useEffect(() => {
     const tecla = (e: KeyboardEvent) => {
@@ -379,18 +386,6 @@ function JanelaDetalhes({
     window.addEventListener("keydown", tecla);
     return () => window.removeEventListener("keydown", tecla);
   }, [aoFechar]);
-
-  const notas: { rotulo: string; valor: number; destaque?: boolean; doSuap?: number | null }[] = [];
-  for (const e of suap?.etapas ?? []) {
-    const nota = notaDaEtapa(disciplina, e.numero);
-    if (nota) notas.push({ rotulo: t("notas.etapa", { numero: e.numero }), valor: nota.valor, doSuap: nota.adiantada ? nota.doSuap : undefined });
-  }
-  const media = mediaAtual(disciplina);
-  if (suap?.media != null && suap.mfd == null && media && (suap.etapas.length !== 1 || !media.adiantada) && (suap.etapas.length !== 1 || suap.etapas[0]?.nota !== suap.media)) {
-    notas.push({ rotulo: t("notas.media"), valor: media.valor, doSuap: media.adiantada ? media.doSuap : undefined });
-  }
-  if (suap?.naf != null) notas.push({ rotulo: t("notas.naf", recuperacao), valor: suap.naf });
-  if (suap?.mfd != null) notas.push({ rotulo: t("notas.mfd"), valor: suap.mfd, destaque: true });
 
   return (
     <div className="sobreposto" role="presentation" onClick={(e) => e.target === e.currentTarget && aoFechar()}>
@@ -411,41 +406,14 @@ function JanelaDetalhes({
           </button>
         </header>
 
-        {notas.length > 0 ? (
-          <ListaNotas notas={notas} />
-        ) : (
-          <p className="pequeno suave">{suap ? t("notas.semNotaSuap") : t("notas.semSuap")}</p>
-        )}
-
-        {/* Semestre anterior ou matéria com média final: não há o que precisar tirar. */}
-        {aoSimular && suap?.mfd == null && (
-          <button type="button" className="recolhivel-botao" onClick={aoSimular}>
-            <span>{t("notas.precisa.titulo")}</span>
-            <span className="recolhivel-seta recolhivel-seta-ir" aria-hidden="true" />
-          </button>
-        )}
-
-        {/* Fechado por padrão: o texto do professor é longo. Um clique abre, outro fecha. */}
-        <button
-          type="button"
-          className="recolhivel-botao"
-          aria-expanded={criteriosAbertos}
-          onClick={() => setCriteriosAbertos(!criteriosAbertos)}
-        >
-          <span>{t("notas.criterios.ver")}</span>
-          <span className="recolhivel-seta" aria-hidden="true" />
-        </button>
-        {criteriosAbertos && <ComoCalcula disciplina={disciplina} />}
-        {detalhe && (
-          <>
-            <h4 className="pequeno suave notas-subtitulo">{t("notas.boletim.avaliacoes")}</h4>
-            <DetalheDaNota detalhe={detalhe} casadas={casadas} aoEscolher={aoEscolher} />
-          </>
-        )}
-
-        {notasMoodle.length > 0 && (
-          <NotasDoMoodle notas={notasMoodle} detalhe={detalhe} casadas={casadas} escolhas={escolhas} aoEscolher={aoEscolher} />
-        )}
+        <ConteudoNotas
+          disciplina={disciplina}
+          notasMoodle={notasMoodle}
+          casadas={casadas}
+          escolhas={escolhas}
+          aoEscolher={aoEscolher}
+          aoSimular={aoSimular}
+        />
 
         {pendentes && <h3 className="notas-subtitulo">{t("notas.proximas")}</h3>}
         {!pendentes ? null : pendentes.length > 0 ? (
@@ -473,8 +441,90 @@ function JanelaDetalhes({
   );
 }
 
+
+/**
+ * O que se sabe da nota de uma matéria: as notas do SUAP, o simulador, como a
+ * nota é calculada, as avaliações do "Detalhar" e as notas do Moodle. Na
+ * janela de Detalhes e na página da matéria.
+ */
+export function ConteudoNotas({
+  disciplina,
+  notasMoodle,
+  casadas,
+  escolhas,
+  aoEscolher,
+  aoSimular,
+}: {
+  disciplina: Disciplina;
+  notasMoodle: NotaMoodle[];
+  casadas: NotaCasada[];
+  escolhas: EscolhasMoodle;
+  aoEscolher: (moodleId: number, chave: string | null | undefined) => void;
+  /** Abre o simulador em tela inteira; ausente no semestre anterior. */
+  aoSimular?: () => void;
+}) {
+  const { t } = useTranslation();
+  const { instituicao } = useSemestre();
+  const recuperacao = textosRecuperacao(instituicao.perfil);
+  const suap = disciplina.suap;
+  const detalhe = suap?.detalhe ?? null;
+  const [criteriosAbertos, setCriteriosAbertos] = useState(false);
+
+  const notas: { rotulo: string; valor: number; destaque?: boolean; doSuap?: number | null }[] = [];
+  for (const e of suap?.etapas ?? []) {
+    const nota = notaDaEtapa(disciplina, e.numero);
+    if (nota) notas.push({ rotulo: t("notas.etapa", { numero: e.numero }), valor: nota.valor, doSuap: nota.adiantada ? nota.doSuap : undefined });
+  }
+  const media = mediaAtual(disciplina);
+  if (suap?.media != null && suap.mfd == null && media && (suap.etapas.length !== 1 || !media.adiantada) && (suap.etapas.length !== 1 || suap.etapas[0]?.nota !== suap.media)) {
+    notas.push({ rotulo: t("notas.media"), valor: media.valor, doSuap: media.adiantada ? media.doSuap : undefined });
+  }
+  if (suap?.naf != null) notas.push({ rotulo: t("notas.naf", recuperacao), valor: suap.naf });
+  if (suap?.mfd != null) notas.push({ rotulo: t("notas.mfd"), valor: suap.mfd, destaque: true });
+
+  return (
+    <>
+      {notas.length > 0 ? (
+        <ListaNotas notas={notas} />
+      ) : (
+        <p className="pequeno suave">{suap ? t("notas.semNotaSuap") : t("notas.semSuap")}</p>
+      )}
+
+      {/* Semestre anterior ou matéria com média final: não há o que precisar tirar. */}
+      {aoSimular && suap?.mfd == null && (
+        <button type="button" className="recolhivel-botao" onClick={aoSimular}>
+          <span>{t("notas.precisa.titulo")}</span>
+          <span className="recolhivel-seta recolhivel-seta-ir" aria-hidden="true" />
+        </button>
+      )}
+
+      {/* Fechado por padrão: o texto do professor é longo. Um clique abre, outro fecha. */}
+      <button
+        type="button"
+        className="recolhivel-botao"
+        aria-expanded={criteriosAbertos}
+        onClick={() => setCriteriosAbertos(!criteriosAbertos)}
+      >
+        <span>{t("notas.criterios.ver")}</span>
+        <span className="recolhivel-seta" aria-hidden="true" />
+      </button>
+      {criteriosAbertos && <ComoCalcula disciplina={disciplina} />}
+      {detalhe && (
+        <>
+          <h4 className="pequeno suave notas-subtitulo">{t("notas.boletim.avaliacoes")}</h4>
+          <DetalheDaNota detalhe={detalhe} casadas={casadas} aoEscolher={aoEscolher} />
+        </>
+      )}
+
+      {notasMoodle.length > 0 && (
+        <NotasDoMoodle notas={notasMoodle} detalhe={detalhe} casadas={casadas} escolhas={escolhas} aoEscolher={aoEscolher} />
+      )}
+    </>
+  );
+}
+
 /** A nota, com a marca de quando o boletim do SUAP ainda não a mostra. */
-function NotaComMarca({ nota }: { nota: NotaAtual }) {
+export function NotaComMarca({ nota }: { nota: NotaAtual }) {
   const { t } = useTranslation();
   if (!nota.adiantada) return <>{formatarNota(nota.valor)}</>;
   const dica = t("notas.adiantada", { suap: nota.doSuap !== null ? formatarNota(nota.doSuap) : "-" });

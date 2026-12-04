@@ -17,6 +17,7 @@ import { Faltas } from "./telas/Faltas";
 import { Grade } from "./telas/Grade";
 import { Inicio } from "./telas/Inicio";
 import { Materiais } from "./telas/Materiais";
+import { Materias } from "./telas/Materias";
 import { ChatMoodle } from "./telas/ChatMoodle";
 import { Mensagens } from "./telas/Mensagens";
 import { Moodle } from "./telas/Moodle";
@@ -28,7 +29,8 @@ import { precisaPerguntarInicio } from "./inicioWindows";
 import { ProvedorSincronizacao } from "./sincronizacao";
 
 // Ordem do menu, por importância no dia a dia (escolhida pelo Antonio em 01/12/2026).
-const SECOES = ["inicio", "moodle", "materiais", "mensagens", "chat", "email", "faltas", "notas", "agenda", "grade", "suap", "configuracoes"] as const;
+// "materias" logo abaixo de Atividades (pedido do Antonio em 04/12/2026).
+const SECOES = ["inicio", "moodle", "materias", "materiais", "mensagens", "chat", "email", "faltas", "notas", "agenda", "grade", "suap", "configuracoes"] as const;
 type Secao = (typeof SECOES)[number];
 
 export function App() {
@@ -71,6 +73,8 @@ function Layout() {
   const [mensagemAlvo, setMensagemAlvo] = useState<string | null>(null);
   // Matéria a mostrar em Atividades quando um "Abrir" (Agenda, Início) leva para lá.
   const [atividadesAlvo, setAtividadesAlvo] = useState<string | null>(null);
+  // Matéria cuja página abre em Matérias (busca, Início).
+  const [materiaAlvo, setMateriaAlvo] = useState<string | null>(null);
   // Matéria cuja pasta abre em Materiais (um arquivo novo dela, no Início).
   const [materiaisAlvo, setMateriaisAlvo] = useState<string | null>(null);
   // O que a busca mandou abrir, com um número que muda a cada vez (para abrir de novo o mesmo).
@@ -81,6 +85,7 @@ function Layout() {
     setEmailAlvo(destino === "email" ? (alvo ?? null) : null);
     setAtividadesAlvo(destino === "moodle" ? (alvo ?? null) : null);
     setMateriaisAlvo(destino === "materiais" ? (alvo ?? null) : null);
+    setMateriaAlvo(destino === "materias" ? (alvo ?? null) : null);
     setDaBusca(null);
     setSecao(destino);
     if (destaque) destacar(destaque);
@@ -201,6 +206,10 @@ function Layout() {
         ) : secaoAtiva === "notas" ? (
           <NoSemestreVisto>
             <Notas aoIrAgenda={() => setSecao("agenda")} />
+          </NoSemestreVisto>
+        ) : secaoAtiva === "materias" ? (
+          <NoSemestreVisto>
+            <Materias disciplinaId={materiaAlvo} aoAbrir={abrirDaBusca} key={`${vistos?.semestre.id}${materiaAlvo ?? "materias"}${vez}`} />
           </NoSemestreVisto>
         ) : secaoAtiva === "materiais" ? (
           <NoSemestreVisto>

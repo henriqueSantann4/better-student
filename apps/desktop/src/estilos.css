@@ -3318,3 +3318,78 @@ textarea {
   margin-left: 1px;
   color: var(--destaque);
 }
+
+/* ---------- Matérias ---------- */
+
+.materias-lista {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 12px;
+}
+
+/* O cartão inteiro é o botão que abre a página da matéria. */
+.materia-cartao {
+  width: 100%;
+  height: 100%;
+  text-align: left;
+  font: inherit;
+  color: inherit;
+  background: var(--painel);
+  cursor: pointer;
+}
+
+.materia-cartao:hover,
+.materia-cartao:focus-visible {
+  border-color: var(--destaque);
+}
+
+.materia-cartao-nota {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.materia-cartao-nota strong {
+  font-size: 1.3em;
+}
+
+.materia-titulo {
+  border-left: 4px solid var(--destaque);
+  padding-left: 10px;
+}
+
+.materia-bloco {
+  margin-bottom: 16px;
+}
+
+.materia-bloco > h2 {
+  margin-top: 0;
+}
+
+.materia-resumo {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 32px;
+  margin: 0;
+}
+
+.materia-resumo dd {
+  margin: 0;
+  font-weight: 600;
+}
+
+.materia-horarios {
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 20px;
+  margin: 12px 0 0;
+  padding: 0;
+}
+
+.materia-bloco .negrito {
+  font-weight: 600;
+}

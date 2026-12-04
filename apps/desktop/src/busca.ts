@@ -38,7 +38,7 @@ import type { Aba } from "./telas/Configuracoes";
 
 /** Para onde um resultado leva. */
 export interface DestinoBusca {
-  secao: "inicio" | "moodle" | "materiais" | "mensagens" | "chat" | "email" | "faltas" | "notas" | "agenda" | "grade" | "suap" | "configuracoes";
+  secao: "inicio" | "moodle" | "materias" | "materiais" | "mensagens" | "chat" | "email" | "faltas" | "notas" | "agenda" | "grade" | "suap" | "configuracoes";
   /** Matéria, e-mail ou mensagem a abrir. */
   alvo?: string;
   /** Item a pulsar ao chegar. */
@@ -54,7 +54,7 @@ export interface DestinoBusca {
 
 export type ItemApp = ItemBusca<DestinoBusca>;
 
-const TELAS: DestinoBusca["secao"][] = ["inicio", "moodle", "materiais", "mensagens", "chat", "email", "faltas", "notas", "agenda", "grade", "suap", "configuracoes"];
+const TELAS: DestinoBusca["secao"][] = ["inicio", "moodle", "materias", "materiais", "mensagens", "chat", "email", "faltas", "notas", "agenda", "grade", "suap", "configuracoes"];
 
 /** As opções de Configurações, pelos textos que já estão na tela. */
 const OPCOES: { aba: Aba; titulo: string; dica?: string }[] = [
@@ -112,7 +112,7 @@ function daMateria(t: TFunction, d: Disciplina): ItemApp[] {
   // Dias com falta, só os que já aconteceram (o app conta em dias).
   const faltou = (d.suap?.aulas ?? []).filter((a) => !a.prevista && a.faltas > 0);
   return [
-    { id: `m:${d.id}`, grupo: "materias", titulo: d.nome, detalhe: junto(d.suap?.codigo, d.professor), materia, texto: criterios, destino: { secao: "notas", destaque } },
+    { id: `m:${d.id}`, grupo: "materias", titulo: d.nome, detalhe: junto(d.suap?.codigo, d.professor), materia, texto: criterios, destino: { secao: "materias", alvo: d.id } },
     { id: `ma:${d.id}`, grupo: "materias", titulo: t("busca.atividadesDe", { nome: d.nome }), materia, destino: { secao: "moodle", alvo: d.id } },
     { id: `mm:${d.id}`, grupo: "materiais", titulo: t("busca.materiaisDe", { nome: d.nome }), materia, destino: { secao: "materiais", alvo: d.id, destaque: [`pasta:${d.id}`] } },
     { id: `mn:${d.id}`, grupo: "notas", titulo: t("busca.notasDe", { nome: d.nome }), detalhe: junto(media !== null ? t("busca.media", { nota: formatarNota(media) }) : null, d.suap?.situacao), materia, destino: { secao: "notas", destaque } },
@@ -308,7 +308,7 @@ async function doAnterior(banco: Banco, t: TFunction, s: Semestre): Promise<Item
         titulo: d.nome,
         detalhe: junto(s.nome, d.professor, media !== null ? t("busca.media", { nota: formatarNota(media) }) : null, d.suap?.situacao),
         materia,
-        destino: { secao: "notas", semestreId: s.id, destaque: [`disciplina:${d.id}`] },
+        destino: { secao: "materias", semestreId: s.id, alvo: d.id },
       },
       ...(d.suap?.materiais ?? []).map(
         (m): ItemApp => ({

@@ -2,6 +2,12 @@
 
 O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), e as versões seguem o [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
+## [1.3.3] (em elaboração)
+
+### Novo
+
+- **Matérias:** a nova aba, logo abaixo de Atividades, mostra um cartão por matéria com a nota, as faltas em dias e a próxima prova ou entrega. Clique numa matéria para ver tudo dela numa página só: nota, situação, professor e horários, provas e entregas, notas (com o "Quanto preciso tirar"), faltas por dia, materiais e as mensagens do professor no SUAP, com um botão para conversar com ele no Chat. Os semestres anteriores aparecem na caixa de semestre. Na busca e nas aulas do Início, o nome da matéria abre a página dela.
+
 ## [1.3.2] (04/12/2026)
 
 ### Novo

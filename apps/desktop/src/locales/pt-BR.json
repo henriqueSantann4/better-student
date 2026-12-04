@@ -17,6 +17,7 @@
     "chat": "Chat",
     "email": "E-mail",
     "moodle": "Atividades",
+    "materias": "Matérias",
     "configuracoes": "Configurações",
     "suap": "Horas complementares"
   },
@@ -549,6 +550,22 @@
       "regra_other": "{{count}} lembretes, começando {{dias}} dia(s) antes, a cada {{horas}} h",
       "semNenhum": "nenhum lembrete"
     }
+  },
+  "materias": {
+    "titulo": "Matérias",
+    "voltar": "Voltar",
+    "nota": "Nota",
+    "codigo": "Código",
+    "professor_one": "Professor",
+    "professor_other": "Professores",
+    "proximas": "Próximas provas e entregas",
+    "nadaMarcado": "Nada marcado.",
+    "atrasada": "atrasada",
+    "notas": "Notas",
+    "faltas": "Faltas",
+    "materiais": "Materiais",
+    "mensagens": "Mensagens no SUAP",
+    "conversar": "Conversar com {{nome}} no Chat"
   },
   "notas": {
     "titulo": "Notas",

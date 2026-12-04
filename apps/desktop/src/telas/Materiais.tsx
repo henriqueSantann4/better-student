@@ -7,6 +7,7 @@ import {
   pastaDaDisciplina,
   tamanhoLegivel,
   type ArquivoMoodle,
+  type Disciplina,
   type MaterialSuap,
 } from "@better-student/shared";
 import { useSemestre } from "../contexto";
@@ -54,21 +55,14 @@ interface Contexto {
 }
 
 /**
- * Materiais: uma pasta por disciplina no disco, mais a "_Sem disciplina".
- * A lista vem do próprio disco (o banco não guarda os arquivos), então o que
- * o aluno colocar pela pasta, no Explorer, também aparece aqui.
+ * A pasta de materiais, as pastas lidas do disco (de novo quando a janela
+ * volta ao foco) e o que dá para baixar do Moodle e do SUAP. Usado em
+ * Materiais e na página da matéria.
  */
-export function Materiais({ disciplinaId = null }: { disciplinaId?: string | null }) {
-  const { t } = useTranslation();
+function useMateriais() {
   const { banco, disciplinas, historico } = useSemestre();
   const [ctx, setCtx] = useState<Contexto | null>(null);
   const [pastas, setPastas] = useState<PastaMaterial[] | null>(null);
-  // Vindo do Início (um arquivo novo), já abre a pasta da matéria dele.
-  const [selecionada, setSelecionada] = useState<string | null>(() => {
-    const d = disciplinas.find((x) => x.id === disciplinaId);
-    return d ? pastaDaDisciplina(d.nome) : null;
-  });
-  const [busca, setBusca] = useState("");
   const [erro, setErro] = useState<string | null>(null);
   const { fontes, versao } = useSincronizacao();
   const [cache, setCache] = useState<CacheMoodle | null>(null);
@@ -140,6 +134,25 @@ export function Materiais({ disciplinaId = null }: { disciplinaId?: string | nul
     window.addEventListener("focus", aoFocar);
     return () => window.removeEventListener("focus", aoFocar);
   }, [recarregar]);
+  return { ctx, pastas, erro, setErro, fontes, cache, site, servidorSuap, aviso, setAviso, fecharAviso, doMoodle, doSuap, paraBaixar, recarregar };
+}
+
+/**
+ * Materiais: uma pasta por disciplina no disco, mais a "_Sem disciplina".
+ * A lista vem do próprio disco (o banco não guarda os arquivos), então o que
+ * o aluno colocar pela pasta, no Explorer, também aparece aqui.
+ */
+export function Materiais({ disciplinaId = null }: { disciplinaId?: string | null }) {
+  const { t } = useTranslation();
+  const { disciplinas } = useSemestre();
+  const { ctx, pastas, erro, setErro, fontes, cache, site, servidorSuap, aviso, setAviso, fecharAviso, doMoodle, doSuap, paraBaixar, recarregar } =
+    useMateriais();
+  // Vindo do Início (um arquivo novo), já abre a pasta da matéria dele.
+  const [selecionada, setSelecionada] = useState<string | null>(() => {
+    const d = disciplinas.find((x) => x.id === disciplinaId);
+    return d ? pastaDaDisciplina(d.nome) : null;
+  });
+  const [busca, setBusca] = useState("");
 
   if (!arquivos.materiaisDisponivel() && !import.meta.env.DEV) {
     return <p className="cartao suave">{t("materiais.soNoApp")}</p>;
@@ -220,6 +233,40 @@ export function Materiais({ disciplinaId = null }: { disciplinaId?: string | nul
         </div>
       )}
       {aviso && <AvisoFlutuante aviso={aviso} aoFechar={fecharAviso} />}
+    </>
+  );
+}
+
+/** Os materiais de uma matéria só, na página dela. */
+export function MateriaisDaDisciplina({ disciplina }: { disciplina: Disciplina }) {
+  const { t } = useTranslation();
+  const m = useMateriais();
+  if (!arquivos.materiaisDisponivel() && !import.meta.env.DEV) {
+    return <p className="cartao suave">{t("materiais.soNoApp")}</p>;
+  }
+  const nome = pastaDaDisciplina(disciplina.nome);
+  const pasta = m.pastas?.find((p) => p.pasta === nome) ?? null;
+  return (
+    <>
+      {m.erro && <p className="aviso">{m.erro}</p>}
+      {pasta && m.ctx ? (
+        <PainelPasta
+          pasta={pasta}
+          titulo={t("materias.materiais")}
+          ctx={m.ctx}
+          moodle={m.doMoodle(nome)}
+          suap={m.doSuap(nome)}
+          servidorSuap={m.servidorSuap}
+          site={m.site}
+          fonte={m.cache ? null : m.fontes.moodle}
+          aoMudar={m.recarregar}
+          aoErro={m.setErro}
+          aoAviso={m.setAviso}
+        />
+      ) : (
+        <p className="cartao suave">{t("app.carregando")}</p>
+      )}
+      {m.aviso && <AvisoFlutuante aviso={m.aviso} aoFechar={m.fecharAviso} />}
     </>
   );
 }

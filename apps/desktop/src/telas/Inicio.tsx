@@ -126,7 +126,11 @@ function ProximasAulas({
                   <span className="inicio-hora">{a.inicio}</span>
                   <span className="bolinha" style={{ background: d?.cor ?? undefined }} />
                   <div className="item-texto">
-                    <strong>{d?.nome}</strong>
+                    {d ? (
+                      <button type="button" className="link-titulo" onClick={() => aoIr("materias", d.id)}>
+                        {d.nome}
+                      </button>
+                    ) : null}
                     <span className="pequeno suave">
                       {a.inicio}–{a.fim}
                       {a.sala && ` · ${a.sala}`}

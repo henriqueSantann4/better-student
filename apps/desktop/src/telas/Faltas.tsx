@@ -135,7 +135,7 @@ function AulasDeHoje() {
   );
 }
 
-function ResumoDisciplina({ disciplina }: { disciplina: Disciplina }) {
+export function ResumoDisciplina({ disciplina }: { disciplina: Disciplina }) {
   const { t } = useTranslation();
   const [relatorio, setRelatorio] = useState(false);
   const aulasSuap = disciplina.suap?.aulas ?? [];
