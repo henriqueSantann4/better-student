@@ -552,6 +552,8 @@
   },
   "notas": {
     "titulo": "Notas",
+    "adiantada": "Conta do app com as avaliações já lançadas. O boletim do SUAP ainda mostra {{suap}}.",
+    "adiantadaLegenda": "* O SUAP já lançou uma avaliação, mas o boletim ainda não refez a nota. O app mostra a conta com as avaliações lançadas.",
     "precisa": {
       "titulo": "Quanto preciso tirar",
       "voltar": "Voltar",

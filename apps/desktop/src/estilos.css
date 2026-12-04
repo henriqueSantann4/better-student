@@ -3312,3 +3312,9 @@ textarea {
 .busca-teclas {
   margin: 10px 0 0;
 }
+
+/* Nota refeita pelo app: o boletim do SUAP ainda não acompanhou. */
+.nota-adiantada > span[aria-hidden] {
+  margin-left: 1px;
+  color: var(--destaque);
+}

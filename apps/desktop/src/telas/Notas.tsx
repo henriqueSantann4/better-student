@@ -8,6 +8,9 @@ import {
   escolherNotaMoodle,
   lerEscolhasMoodle,
   explicarEtapa,
+  mediaAtual,
+  notaDaEtapa,
+  type NotaAtual,
   gravarAjustesIra,
   iraDoPeriodo,
   iraPonderado,
@@ -150,6 +153,7 @@ export function Notas({ aoIrAgenda }: { aoIrAgenda: () => void }) {
   const etapas = Math.max(1, ...disciplinas.map((d) => d.suap?.etapas.length ?? 0));
   const temRecuperacao = disciplinas.some((d) => d.suap?.naf != null);
   const aberta = disciplinas.find((d) => d.id === detalhando) ?? null;
+  const algumaAdiantada = disciplinas.some((d) => mediaAtual(d)?.adiantada || d.suap?.etapas.some((e) => notaDaEtapa(d, e.numero)?.adiantada));
 
   if (aberta && simulando && !historico) {
     return (
@@ -221,6 +225,7 @@ export function Notas({ aoIrAgenda }: { aoIrAgenda: () => void }) {
                 </tbody>
               </table>
             </div>
+          {algumaAdiantada && <p className="pequeno suave">{t("notas.adiantadaLegenda")}</p>}
           </div>
         </>
       )}
@@ -267,7 +272,7 @@ function LinhaBoletim({
 }) {
   const { t } = useTranslation();
   const suap = disciplina.suap;
-  const final = suap?.mfd ?? suap?.media ?? null;
+  const final = mediaAtual(disciplina);
 
   return (
     <tr data-destaque={`disciplina:${disciplina.id}`}>
@@ -276,7 +281,7 @@ function LinhaBoletim({
       </td>
       {Array.from({ length: etapas }, (_, i) => {
         const numero = i + 1;
-        const nota = suap?.etapas.find((e) => e.numero === numero)?.nota ?? null;
+        const nota = notaDaEtapa(disciplina, numero);
         // Etapa sem nota fechada, mas com avaliações já corrigidas no "Detalhar".
         const lancadas =
           suap?.detalhe?.etapas.find((e) => e.numero === numero)?.avaliacoes.filter((a) => a.nota !== null).length ?? 0;
@@ -285,7 +290,7 @@ function LinhaBoletim({
         return (
           <td key={i} className="numero">
             {nota !== null ? (
-              formatarNota(nota)
+              <NotaComMarca nota={nota} />
             ) : lancadas > 0 || doMoodle > 0 ? (
               <span className="pequeno suave">
                 {lancadas > 0 && t("notas.boletim.parcial", { count: lancadas })}
@@ -305,7 +310,7 @@ function LinhaBoletim({
       {temRecuperacao && (
         <td className="numero">{suap?.naf != null ? formatarNota(suap.naf) : <span className="suave">-</span>}</td>
       )}
-      <td className="numero boletim-final">{final !== null ? formatarNota(final) : <span className="suave">-</span>}</td>
+      <td className="numero boletim-final">{final !== null ? <NotaComMarca nota={final} /> : <span className="suave">-</span>}</td>
       <td className="pequeno">{suap?.situacao ?? <span className="suave">{t("notas.boletim.semSuap")}</span>}</td>
       {proxima !== undefined && (
       <td className="pequeno">
@@ -375,12 +380,14 @@ function JanelaDetalhes({
     return () => window.removeEventListener("keydown", tecla);
   }, [aoFechar]);
 
-  const notas: { rotulo: string; valor: number; destaque?: boolean }[] = [];
+  const notas: { rotulo: string; valor: number; destaque?: boolean; doSuap?: number | null }[] = [];
   for (const e of suap?.etapas ?? []) {
-    if (e.nota !== null) notas.push({ rotulo: t("notas.etapa", { numero: e.numero }), valor: e.nota });
+    const nota = notaDaEtapa(disciplina, e.numero);
+    if (nota) notas.push({ rotulo: t("notas.etapa", { numero: e.numero }), valor: nota.valor, doSuap: nota.adiantada ? nota.doSuap : undefined });
   }
-  if (suap?.media != null && (suap.etapas.length !== 1 || suap.etapas[0]?.nota !== suap.media)) {
-    notas.push({ rotulo: t("notas.media"), valor: suap.media });
+  const media = mediaAtual(disciplina);
+  if (suap?.media != null && suap.mfd == null && media && (suap.etapas.length !== 1 || !media.adiantada) && (suap.etapas.length !== 1 || suap.etapas[0]?.nota !== suap.media)) {
+    notas.push({ rotulo: t("notas.media"), valor: media.valor, doSuap: media.adiantada ? media.doSuap : undefined });
   }
   if (suap?.naf != null) notas.push({ rotulo: t("notas.naf", recuperacao), valor: suap.naf });
   if (suap?.mfd != null) notas.push({ rotulo: t("notas.mfd"), valor: suap.mfd, destaque: true });
@@ -466,13 +473,29 @@ function JanelaDetalhes({
   );
 }
 
-function ListaNotas({ notas }: { notas: { rotulo: string; valor: number; destaque?: boolean }[] }) {
+/** A nota, com a marca de quando o boletim do SUAP ainda não a mostra. */
+function NotaComMarca({ nota }: { nota: NotaAtual }) {
+  const { t } = useTranslation();
+  if (!nota.adiantada) return <>{formatarNota(nota.valor)}</>;
+  const dica = t("notas.adiantada", { suap: nota.doSuap !== null ? formatarNota(nota.doSuap) : "-" });
+  return (
+    <span className="nota-adiantada" title={dica}>
+      {formatarNota(nota.valor)}
+      <span aria-hidden="true">*</span>
+      <span className="so-leitor">{dica}</span>
+    </span>
+  );
+}
+
+function ListaNotas({ notas }: { notas: { rotulo: string; valor: number; destaque?: boolean; doSuap?: number | null }[] }) {
   return (
     <dl className="notas-suap">
       {notas.map((n) => (
         <div key={n.rotulo} className={n.destaque ? "destaque" : undefined}>
           <dt className="pequeno suave">{n.rotulo}</dt>
-          <dd>{formatarNota(n.valor)}</dd>
+          <dd>
+            {n.doSuap !== undefined ? <NotaComMarca nota={{ valor: n.valor, adiantada: true, doSuap: n.doSuap }} /> : formatarNota(n.valor)}
+          </dd>
         </div>
       ))}
     </dl>

@@ -13,3 +13,4 @@ export * from "./notificacoes.ts";
 export * from "./ira.ts";
 export * from "./atualizacao.ts";
 export * from "./notaNecessaria.ts";
+export * from "./notaAtual.ts";

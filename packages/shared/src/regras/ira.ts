@@ -12,6 +12,7 @@
  * nota de cada uma. Nada disso muda as notas do SUAP guardadas no app.
  */
 import type { Banco } from "../banco/banco.ts";
+import { mediaAtual } from "./notaAtual.ts";
 import { configuracao } from "../banco/configuracao.ts";
 import type { Disciplina } from "../tipos.ts";
 
@@ -39,9 +40,9 @@ export interface ItemIra {
   ajustada: boolean;
 }
 
-/** Nota do SUAP que conta para o I.R.A.: a média final; sem ela, a média até agora. */
+/** Nota que conta para o I.R.A.: a média final; sem ela, a média até agora (com o boletim em dia, ver notaAtual). */
 export function notaParaIra(disciplina: Disciplina): number | null {
-  return disciplina.suap?.mfd ?? disciplina.suap?.media ?? null;
+  return mediaAtual(disciplina)?.valor ?? null;
 }
 
 export function itensDoIra(disciplinas: readonly Disciplina[], ajustes: AjustesIra = {}): ItemIra[] {

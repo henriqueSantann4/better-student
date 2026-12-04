@@ -18,6 +18,7 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), e
 
 ### Corrigido
 
+- **Notas:** quando o professor lança uma avaliação, o boletim do SUAP demora a refazer a nota da etapa. Agora a tela de Notas já mostra a conta com a avaliação nova, marcada com *.
 - Mensagem nova do SUAP não virava notificação do Windows quando o semestre tinha mudado, nem quando era a primeira da caixa.
 
 ## [1.3.1] (02/12/2026)
