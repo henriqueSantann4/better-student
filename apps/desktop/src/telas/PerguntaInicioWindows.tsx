@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useApp } from "../contexto";
 import { responderInicio } from "../inicioWindows";
+import { Janela, TituloJanela } from "./Janela";
 
 /**
  * Pergunta, uma vez só (na primeira abertura depois de instalar ou
@@ -27,9 +28,11 @@ export function PerguntaInicioWindows({ aoResponder }: { aoResponder: () => void
   }
 
   return (
-    <div className="sobreposto" role="presentation">
-      <section className="caixa-novidades cartao" role="dialog" aria-modal="true" aria-labelledby="titulo-inicio-windows">
-        <h2 id="titulo-inicio-windows">{t("inicioWindows.titulo")}</h2>
+    // Obrigatória: só fecha respondendo sim ou não.
+    <Janela className="caixa-novidades" obrigatoria aoFechar={() => undefined}>
+        <TituloJanela asChild>
+          <h2>{t("inicioWindows.titulo")}</h2>
+        </TituloJanela>
         <p>{t("inicioWindows.texto")}</p>
         <p className="pequeno suave">{t("inicioWindows.dica")}</p>
         {erro && <p className="aviso">{erro}</p>}
@@ -41,7 +44,6 @@ export function PerguntaInicioWindows({ aoResponder }: { aoResponder: () => void
             {t("inicioWindows.nao")}
           </button>
         </div>
-      </section>
-    </div>
+    </Janela>
   );
 }

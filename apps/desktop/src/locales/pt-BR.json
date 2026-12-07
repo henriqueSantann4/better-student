@@ -265,6 +265,7 @@
     "doMoodle": "Conversas do Moodle",
     "abas": { "conversas": "Conversas", "pessoas": "Pessoas" },
     "mensagem": {
+      "menu": "Mensagem",
       "selecionar": "Selecionar",
       "copiar": "Copiar",
       "copiado": "Copiado.",

@@ -17,6 +17,7 @@ import { useSemestre } from "../contexto";
 import { destinoDaNovidade, destinoDoAviso, nomeDaDisciplina, textoDaNovidade, textoDoAviso, type Destino } from "../avisos";
 import { formatarDataEmail } from "../formatos";
 import { useSincronizacao, type Fonte } from "../sincronizacao";
+import { Janela, TituloJanela } from "./Janela";
 
 /**
  * Avisos de agora (faltas, atrasadas, evento na semana), sem os que o aluno
@@ -77,20 +78,15 @@ export function CaixaNovidades({ aoFechar, aoIr }: { aoFechar: () => void; aoIr:
     aoIr(destino);
   };
 
-  useEffect(() => {
-    const aoTeclar = (e: KeyboardEvent) => e.key === "Escape" && void fechar();
-    window.addEventListener("keydown", aoTeclar);
-    return () => window.removeEventListener("keydown", aoTeclar);
-  }, [fechar]);
-
   const buscando = FONTES.filter((f) => fontes[f].estado === "buscando");
   const nada = lista.length === 0 && avisos.length === 0;
 
   return (
-    <div className="sobreposto" role="presentation" onClick={(e) => e.target === e.currentTarget && void fechar()}>
-      <section className="caixa-novidades cartao" role="dialog" aria-modal="true" aria-labelledby="titulo-novidades">
+    <Janela className="caixa-novidades" aoFechar={() => void fechar()}>
         <div className="resumo-topo">
-          <h2 id="titulo-novidades">{t("novidades.titulo")}</h2>
+          <TituloJanela asChild>
+            <h2>{t("novidades.titulo")}</h2>
+          </TituloJanela>
           <button type="button" className="botao-icone" onClick={() => void fechar()} aria-label={t("comum.fechar")}>
             ×
           </button>
@@ -164,8 +160,7 @@ export function CaixaNovidades({ aoFechar, aoIr }: { aoFechar: () => void; aoIr:
             {t("novidades.ok")}
           </button>
         </div>
-      </section>
-    </div>
+    </Janela>
   );
 }
 

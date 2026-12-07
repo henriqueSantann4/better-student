@@ -35,6 +35,7 @@ import { ImportarSuap } from "./ImportarSuap";
 import { CampoNota } from "./CampoNota";
 import { SeletorSemestre } from "./SeletorSemestre";
 import { SimuladorNotas } from "./SimuladorNotas";
+import { Janela, TituloJanela } from "./Janela";
 import { abrirNoNavegador } from "../moodle/api";
 import { lerCacheMoodle, type CacheMoodle } from "../moodle/cache";
 import { useSincronizacao } from "../sincronizacao";
@@ -379,29 +380,16 @@ function JanelaDetalhes({
   const { t } = useTranslation();
   const suap = disciplina.suap;
 
-  useEffect(() => {
-    const tecla = (e: KeyboardEvent) => {
-      if (e.key === "Escape") aoFechar();
-    };
-    window.addEventListener("keydown", tecla);
-    return () => window.removeEventListener("keydown", tecla);
-  }, [aoFechar]);
-
   return (
-    <div className="sobreposto" role="presentation" onClick={(e) => e.target === e.currentTarget && aoFechar()}>
-      <section
-        className="cartao janela-notas"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="titulo-detalhes-notas"
-        style={{ borderTopColor: disciplina.cor ?? undefined }}
-      >
+    <Janela className="janela-notas" aoFechar={aoFechar}>
         <header className="janela-notas-topo">
           <div>
-            <h2 id="titulo-detalhes-notas">{disciplina.nome}</h2>
+            <TituloJanela asChild>
+              <h2>{disciplina.nome}</h2>
+            </TituloJanela>
             {suap?.situacao && <div className="pequeno suave">{suap.situacao}</div>}
           </div>
-          <button type="button" className="botao pequeno" onClick={aoFechar} autoFocus>
+          <button type="button" className="botao pequeno" onClick={aoFechar}>
             {t("notas.boletim.fechar")}
           </button>
         </header>
@@ -436,8 +424,7 @@ function JanelaDetalhes({
             </button>
           </p>
         )}
-      </section>
-    </div>
+    </Janela>
   );
 }
 
@@ -873,14 +860,6 @@ function JanelaIra({
   const itens = itensDoIra(disciplinas, ajustes);
   const parcial = iraPonderado(itens);
 
-  useEffect(() => {
-    const tecla = (e: KeyboardEvent) => {
-      if (e.key === "Escape") aoFechar();
-    };
-    window.addEventListener("keydown", tecla);
-    return () => window.removeEventListener("keydown", tecla);
-  }, [aoFechar]);
-
   /** Muda um campo do ajuste; `undefined` = volta a valer o do SUAP. */
   const ajustar = (id: string, campo: "incluida" | "nota", valor: boolean | number | null | undefined) => {
     const atual: Record<string, unknown> = { ...ajustes[id] };
@@ -893,14 +872,15 @@ function JanelaIra({
   };
 
   return (
-    <div className="sobreposto" role="presentation" onClick={(e) => e.target === e.currentTarget && aoFechar()}>
-      <section className="cartao janela-notas" role="dialog" aria-modal="true" aria-labelledby="titulo-ira">
+    <Janela className="janela-notas" aoFechar={aoFechar}>
         <header className="janela-notas-topo">
           <div>
-            <h2 id="titulo-ira">{t("notas.ira.janelaTitulo", { nome: semestre.nome })}</h2>
+            <TituloJanela asChild>
+              <h2>{t("notas.ira.janelaTitulo", { nome: semestre.nome })}</h2>
+            </TituloJanela>
             <div className="pequeno suave">{t("notas.ira.janelaDica")}</div>
           </div>
-          <button type="button" className="botao pequeno" onClick={aoFechar} autoFocus>
+          <button type="button" className="botao pequeno" onClick={aoFechar}>
             {t("notas.boletim.fechar")}
           </button>
         </header>
@@ -963,8 +943,7 @@ function JanelaIra({
             </button>
           </p>
         )}
-      </section>
-    </div>
+    </Janela>
   );
 }
 

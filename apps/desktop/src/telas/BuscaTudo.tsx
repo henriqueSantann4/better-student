@@ -5,6 +5,7 @@ import { chatParaBusca, montarItens, pessoasEConversas, procurarNoChat, type Des
 import { useApp } from "../contexto";
 import type { Chat } from "../moodle/chat";
 import { useSincronizacao } from "../sincronizacao";
+import { Janela, TituloJanela } from "./Janela";
 
 /** Quantos de cada grupo aparecem antes do "Ver mais". */
 const POR_GRUPO = 5;
@@ -100,10 +101,7 @@ export function BuscaTudo({ aoIr, aoFechar }: { aoIr: (d: DestinoBusca) => void;
   }, [marcado?.id]);
 
   function aoTeclar(e: React.KeyboardEvent) {
-    if (e.key === "Escape") {
-      e.preventDefault();
-      aoFechar();
-    } else if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+    if (e.key === "ArrowDown" || e.key === "ArrowUp") {
       e.preventDefault();
       const n = visiveis.length;
       if (n > 0) setAtual((a) => (Math.min(a, n - 1) + (e.key === "ArrowDown" ? 1 : n - 1)) % n);
@@ -114,10 +112,10 @@ export function BuscaTudo({ aoIr, aoFechar }: { aoIr: (d: DestinoBusca) => void;
   }
 
   return (
-    <div className="sobreposto" role="presentation" onMouseDown={(e) => e.target === e.currentTarget && aoFechar()}>
-      <section className="busca-tudo cartao" role="dialog" aria-modal="true" aria-label={t("busca.titulo")} onKeyDown={aoTeclar}>
+    <Janela className="busca-tudo" aoFechar={aoFechar} onKeyDown={aoTeclar}>
+        <TituloJanela className="so-leitor">{t("busca.titulo")}</TituloJanela>
+        {/* O Radix põe o foco no primeiro campo da janela (sem autoFocus, para ele devolver o foco a quem abriu). */}
         <input
-          autoFocus
           type="search"
           role="combobox"
           aria-expanded={visiveis.length > 0}
@@ -166,7 +164,6 @@ export function BuscaTudo({ aoIr, aoFechar }: { aoIr: (d: DestinoBusca) => void;
           {procurando && <p className="pequeno suave">{t("busca.noChat")}</p>}
         </div>
         <p className="pequeno suave busca-teclas">{t("busca.teclas")}</p>
-      </section>
-    </div>
+    </Janela>
   );
 }

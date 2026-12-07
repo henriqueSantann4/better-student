@@ -22,7 +22,6 @@
   max-width: 640px;
   max-height: 80vh;
   margin: 0;
-  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.35);
 }
 
 .busca-tudo > input {

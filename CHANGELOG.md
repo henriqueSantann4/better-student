@@ -12,6 +12,7 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), e
 ### Mudado
 
 - **Visual novo, no estilo do shadcn/ui:** cinzas neutros, bordas finas, cantos arredondados, sombras discretas e letra de 14 px. Botões, campos, cartões, abas, etiquetas, tabelas e janelas foram refeitos; Claro e Escuro ganharam os cinzas novos. A cor de destaque padrão agora é **Neutro** (botão principal preto no claro e branco no escuro); a azul de antes continua em Configurações, Aparência.
+- **Janelas e menus com o Radix** (as peças que o shadcn/ui usa): Detalhes das notas, I.R.A., Busca, "Enquanto você estava fora" e a pergunta do Windows abrem com uma animação curta, prendem o teclado dentro da janela e devolvem o foco ao botão que as abriu. O menu do botão direito do Chat e o da conta do E-mail andam com as setas e fecham com Esc ou com um clique fora.
 - No tema claro, o verde, o amarelo e o vermelho ficaram um pouco mais escuros, para ler melhor sobre o fundo. No escuro, o texto dos botões coloridos ficou escuro, pelo mesmo motivo.
 
 ## [1.3.2] (04/12/2026)

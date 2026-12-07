@@ -394,40 +394,6 @@
 
 /* ---------- Chat: menu da mensagem e escolha de várias ---------- */
 
-.chat-menu-fundo {
-  position: fixed;
-  inset: 0;
-  z-index: 60;
-}
-
-.chat-menu {
-  position: absolute;
-  display: flex;
-  flex-direction: column;
-  min-width: 160px;
-  padding: 4px;
-  border: 1px solid var(--borda-forte);
-  border-radius: 8px;
-  background: var(--painel);
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
-}
-
-.chat-menu button {
-  padding: 8px 12px;
-  border: 0;
-  border-radius: 6px;
-  background: none;
-  color: inherit;
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-}
-
-.chat-menu button:hover,
-.chat-menu button:focus-visible {
-  background: color-mix(in srgb, var(--destaque) 16%, transparent);
-}
-
 .chat-acoes {
   flex-wrap: wrap;
 }

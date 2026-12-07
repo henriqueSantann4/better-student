@@ -9,6 +9,7 @@ import { useIrPara } from "../navegacao";
 import { Avatar } from "./AvatarChat";
 import { EscreverChat } from "./EscreverChat";
 import { PessoasChat } from "./PessoasChat";
+import { ItemMenu, MenuNoPonto } from "./Menu";
 import { TextoFormatado } from "./TextoFormatado";
 
 /** Com o chat aberto na tela, procura mensagem nova neste intervalo. */
@@ -212,6 +213,9 @@ function Conversa({
   const primeira = useRef(true);
   const ultimaVista = useRef(0);
   const [menu, setMenu] = useState<{ x: number; y: number; id: number } | null>(null);
+  // A mensagem do último menu: ao fechar, o foco volta para ela (o `menu` já é null).
+  const menuDe = useRef<number | null>(null);
+  if (menu) menuDe.current = menu.id;
   // Escolhidas para copiar; null = fora do modo de escolher.
   const [escolhidas, setEscolhidas] = useState<Set<number> | null>(null);
   const [copiado, setCopiado] = useState(false);
@@ -249,11 +253,10 @@ function Conversa({
   }, [copiado]);
 
   useEffect(() => {
-    if (!menu && !escolhidas) return;
+    // O Esc do menu fica com o próprio menu (Radix); aqui, o de sair da escolha.
+    if (menu || !escolhidas) return;
     const aoTeclar = (e: KeyboardEvent) => {
-      if (e.key !== "Escape") return;
-      if (menu) setMenu(null);
-      else setEscolhidas(null);
+      if (e.key === "Escape") setEscolhidas(null);
     };
     window.addEventListener("keydown", aoTeclar);
     return () => window.removeEventListener("keydown", aoTeclar);
@@ -341,29 +344,17 @@ function Conversa({
           )}
         </header>
       )}
-      {menu && (
-        <div
-          className="chat-menu-fundo"
-          onClick={() => setMenu(null)}
-          onContextMenu={(e) => {
-            e.preventDefault();
-            setMenu(null);
-          }}
-        >
-          <div
-            className="chat-menu"
-            role="menu"
-            style={{ left: Math.max(8, Math.min(menu.x, window.innerWidth - 180)), top: Math.max(8, Math.min(menu.y, window.innerHeight - 100)) }}
-          >
-            <button type="button" role="menuitem" autoFocus onClick={() => setEscolhidas(new Set([menu.id]))}>
-              {t("chat.mensagem.selecionar")}
-            </button>
-            <button type="button" role="menuitem" onClick={() => void copiar([menu.id])}>
-              {t("chat.mensagem.copiar")}
-            </button>
-          </div>
-        </div>
-      )}
+      <MenuNoPonto
+        ponto={menu}
+        rotulo={t("chat.mensagem.menu")}
+        aoFechar={() => setMenu(null)}
+        aoDevolverFoco={() => {
+          rolagem.current?.querySelector<HTMLElement>(`[data-mensagem="${menuDe.current}"]`)?.focus();
+        }}
+      >
+        <ItemMenu onSelect={() => menu && setEscolhidas(new Set([menu.id]))}>{t("chat.mensagem.selecionar")}</ItemMenu>
+        <ItemMenu onSelect={() => menu && void copiar([menu.id])}>{t("chat.mensagem.copiar")}</ItemMenu>
+      </MenuNoPonto>
       <div
         className={`chat-mensagens ${escolhidas ? "escolhendo" : ""}`}
         ref={rolagem}
@@ -408,6 +399,7 @@ function Conversa({
                   {!minha && <Avatar chat={chat} nome={pessoas.get(m.de)?.nome ?? aberta.nome} foto={pessoas.get(m.de)?.foto ?? null} online={null} />}
                   <div
                     className={`chat-balao ${minha ? "minha" : ""} ${m.html ? "formatado" : ""}`}
+                    data-mensagem={m.id}
                     tabIndex={0}
                     onContextMenu={(e) => {
                       e.preventDefault();

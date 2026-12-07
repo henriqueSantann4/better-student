@@ -600,3 +600,93 @@ input[type="radio"]:focus-visible {
 .recolhivel-seta-ir {
   transform: rotate(-45deg);
 }
+
+/* ---------- Janelas (Dialog do Radix, em telas/Janela.tsx) ---------- */
+
+/* O fundo escuro fica em `.sobreposto` (inicio.css); aqui, a caixa. */
+.cartao.janela {
+  margin: 0;
+  border-radius: var(--raio-cartao);
+  box-shadow: var(--sombra-janela);
+}
+
+.cartao.janela:focus {
+  outline: none;
+}
+
+/* Entrada suave, como no shadcn/ui: o fundo aparece e a caixa cresce um pouco. */
+@keyframes janela-fundo {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes janela-caixa {
+  from {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+}
+
+.sobreposto[data-state="open"] {
+  animation: janela-fundo 0.15s ease-out;
+}
+
+.sobreposto[data-state="open"] > .janela {
+  animation: janela-caixa 0.15s ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sobreposto[data-state="open"],
+  .sobreposto[data-state="open"] > .janela {
+    animation: none;
+  }
+}
+
+/* ---------- Menus (DropdownMenu do Radix, em telas/Menu.tsx) ---------- */
+
+.menu-flutuante {
+  z-index: 70;
+  min-width: 10rem;
+  padding: 4px;
+  border: 1px solid var(--borda);
+  border-radius: var(--raio);
+  background: var(--cartao);
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.16);
+  color: var(--texto);
+  font-size: 0.875rem;
+}
+
+.menu-flutuante[data-state="open"] {
+  animation: janela-caixa 0.12s ease-out;
+}
+
+.menu-flutuante-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  border-radius: calc(var(--raio) - 2px);
+  outline: none;
+  cursor: default;
+  user-select: none;
+}
+
+/* Item sob o mouse ou escolhido pelas setas. */
+.menu-flutuante-item[data-highlighted] {
+  background: var(--apagado);
+}
+
+.menu-flutuante-item.perigo {
+  color: var(--perigo);
+}
+
+.menu-flutuante-item.perigo[data-highlighted] {
+  background: color-mix(in srgb, var(--perigo) 10%, transparent);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .menu-flutuante[data-state="open"] {
+    animation: none;
+  }
+}

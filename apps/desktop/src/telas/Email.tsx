@@ -1,4 +1,5 @@
 import { abrirNoNavegador } from "../moodle/api";
+import { BotaoMenu, ConteudoMenu, ItemMenu, Menu } from "./Menu";
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 import {
@@ -560,8 +561,8 @@ function IconeEstrela({ cheia }: { cheia: boolean }) {
 
 /**
  * A conta conectada: um botão com o avatar e o endereço numa linha só; ao
- * clicar, abre um menu com "Trocar e-mail" e "Desconectar". Fecha ao clicar
- * fora ou com Esc.
+ * clicar, abre um menu com "Trocar e-mail" e "Desconectar" (Radix: fecha ao
+ * clicar fora ou com Esc, e anda com as setas).
  */
 function MenuConta({
   endereco,
@@ -573,66 +574,26 @@ function MenuConta({
   aoDesconectar?: () => void;
 }) {
   const { t } = useTranslation();
-  const [aberto, setAberto] = useState(false);
-  const caixa = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    if (!aberto) return;
-    const fora = (e: MouseEvent) => {
-      if (!caixa.current?.contains(e.target as Node)) setAberto(false);
-    };
-    const tecla = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setAberto(false);
-    };
-    document.addEventListener("mousedown", fora);
-    document.addEventListener("keydown", tecla);
-    return () => {
-      document.removeEventListener("mousedown", fora);
-      document.removeEventListener("keydown", tecla);
-    };
-  }, [aberto]);
-
   return (
-    <div className="email-conta" ref={caixa}>
-      <button
-        type="button"
-        className="email-conta-botao"
-        aria-haspopup="menu"
-        aria-expanded={aberto}
-        title={endereco}
-        onClick={() => setAberto(!aberto)}
-      >
-        <span className="avatar">{iniciais(endereco.split("@")[0]!.replace(/[._]/g, " "))}</span>
-        <span className="email-conta-endereco">{endereco}</span>
-        <span className="email-conta-seta" aria-hidden="true" />
-      </button>
-      {aberto && (
-        <div className="email-conta-menu" role="menu">
-          <button
-            type="button"
-            role="menuitem"
-            onClick={() => {
-              setAberto(false);
-              aoTrocar();
-            }}
-          >
-            {t("email.trocar")}
+    <div className="email-conta">
+      <Menu>
+        <BotaoMenu asChild>
+          <button type="button" className="email-conta-botao" title={endereco}>
+            <span className="avatar">{iniciais(endereco.split("@")[0]!.replace(/[._]/g, " "))}</span>
+            <span className="email-conta-endereco">{endereco}</span>
+            <span className="email-conta-seta" aria-hidden="true" />
           </button>
+        </BotaoMenu>
+        {/* Da mesma largura do botão (a variável vem do Radix). */}
+        <ConteudoMenu style={{ width: "var(--radix-dropdown-menu-trigger-width)" }}>
+          <ItemMenu onSelect={aoTrocar}>{t("email.trocar")}</ItemMenu>
           {aoDesconectar && (
-            <button
-              type="button"
-              role="menuitem"
-              className="texto-perigo"
-              onClick={() => {
-                setAberto(false);
-                if (window.confirm(t("email.confirmarDesconectar"))) aoDesconectar();
-              }}
-            >
+            <ItemMenu perigo onSelect={() => window.confirm(t("email.confirmarDesconectar")) && aoDesconectar()}>
               {t("email.desconectar")}
-            </button>
+            </ItemMenu>
           )}
-        </div>
-      )}
+        </ConteudoMenu>
+      </Menu>
     </div>
   );
 }
