@@ -39,6 +39,8 @@ import { Janela, TituloJanela } from "./Janela";
 import { abrirNoNavegador } from "../moodle/api";
 import { lerCacheMoodle, type CacheMoodle } from "../moodle/cache";
 import { useSincronizacao } from "../sincronizacao";
+import { Escolha } from "./Escolha";
+import { CaixaMarcar } from "./CaixaMarcar";
 
 type EstadoMoodle = "sem_conexao" | "carregando" | "ok" | "erro";
 
@@ -678,26 +680,23 @@ function NotasDoMoodle({
                 {n.maxima !== null && <span className="pequeno suave"> {t("notas.moodle.de", { maxima: formatarNota(n.maxima) })}</span>}
               </span>
               {pendentes.length > 0 && (
-                <select
+                <Escolha
                   className="pequeno nota-moodle-escolha"
-                  aria-label={t("notas.moodle.qualAvaliacao", { nome: n.nome })}
-                  value={escolhas[String(n.id)] === undefined ? "" : (escolhas[String(n.id)] ?? "nenhuma")}
-                  onChange={(e) => aoEscolher(n.id, e.target.value === "" ? undefined : e.target.value === "nenhuma" ? null : e.target.value)}
-                >
-                  <option value="">
-                    {(() => {
-                      const c = casadas.find((x) => x.moodleId === n.id && x.confianca !== "aluno");
-                      return c ? t("notas.moodle.appAcha", { sigla: c.sigla }) : t("notas.moodle.appNaoSabe");
-                    })()}
-                  </option>
-                  <option value="nenhuma">{t("notas.moodle.nenhuma")}</option>
-                  {pendentes.map((a) => (
-                    <option key={a.chave} value={a.chave}>
-                      {a.sigla}
-                      {a.descricao ? ` - ${a.descricao}` : ""}
-                    </option>
-                  ))}
-                </select>
+                  rotulo={t("notas.moodle.qualAvaliacao", { nome: n.nome })}
+                  valor={escolhas[String(n.id)] === undefined ? "" : (escolhas[String(n.id)] ?? "nenhuma")}
+                  aoMudar={(v) => aoEscolher(n.id, v === "" ? undefined : v === "nenhuma" ? null : v)}
+                  opcoes={[
+                    {
+                      valor: "",
+                      texto: (() => {
+                        const c = casadas.find((x) => x.moodleId === n.id && x.confianca !== "aluno");
+                        return c ? t("notas.moodle.appAcha", { sigla: c.sigla }) : t("notas.moodle.appNaoSabe");
+                      })(),
+                    },
+                    { valor: "nenhuma", texto: t("notas.moodle.nenhuma") },
+                    ...pendentes.map((a) => ({ valor: a.chave, texto: `${a.sigla}${a.descricao ? ` - ${a.descricao}` : ""}` })),
+                  ]}
+                />
               )}
             </li>
           ))}
@@ -901,14 +900,13 @@ function JanelaIra({
             {itens.map((item) => (
               <tr key={item.disciplinaId}>
                 <td>
-                  <input
-                    type="checkbox"
+                  <CaixaMarcar
                     aria-label={t("notas.ira.entraEm", { nome: item.nome })}
-                    checked={item.incluida}
+                    marcada={item.incluida}
                     disabled={item.nota === null}
-                    onChange={(e) =>
+                    aoMudar={(marcada) =>
                       // Igual ao padrão (entra quem tem nota no SUAP): deixa de ser ajuste.
-                      ajustar(item.disciplinaId, "incluida", e.target.checked === (item.notaSuap !== null) ? undefined : e.target.checked)
+                      ajustar(item.disciplinaId, "incluida", marcada === (item.notaSuap !== null) ? undefined : marcada)
                     }
                   />
                 </td>

@@ -32,6 +32,7 @@ import { caminhoCompleto, materiaisDisponivel, pastaPadrao } from "../materiais"
 import { aplicarDestaque, aplicarTema, destaqueSalvo, DESTAQUES, temaSalvo, TEMAS, type Destaque, type Tema } from "../tema";
 import { inicioDisponivel, inicioLigado, ligarInicio } from "../inicioWindows";
 import { SeletorInstituicao } from "./EscolherInstituicao";
+import { CaixaMarcar } from "./CaixaMarcar";
 
 /** Pasta sugerida para os materiais (o caminho real é resolvido no Windows). */
 const PASTA_PADRAO = "Documentos\\Better Student\\Materiais";
@@ -159,7 +160,7 @@ function Instituicao() {
       />
       {mudou && (
         <label className="pequeno caixa-marcar">
-          <input type="checkbox" checked={aplicarRegras} onChange={(e) => setAplicarRegras(e.target.checked)} />
+          <CaixaMarcar marcada={aplicarRegras} aoMudar={(marcada) => setAplicarRegras(marcada)} />
           {t("config.instituicao.aplicarRegras")}
         </label>
       )}
@@ -386,7 +387,7 @@ function AtualizacaoAutomatica() {
   return (
     <Secao titulo={t("config.atualizacao.titulo")} dica={t("config.atualizacao.dica")}>
       <label className="linha-marcar">
-        <input type="checkbox" checked={prefs.ativa} onChange={(e) => mudar({ ...prefs, ativa: e.target.checked })} />
+        <CaixaMarcar marcada={prefs.ativa} aoMudar={(marcada) => mudar({ ...prefs, ativa: marcada })} />
         <strong>{t("config.atualizacao.ligar")}</strong>
       </label>
       <ul className="lista-marcar">
@@ -408,11 +409,10 @@ function AtualizacaoAutomatica() {
         </li>
         <li>
           <label className="linha-marcar">
-            <input
-              type="checkbox"
+            <CaixaMarcar
               disabled={!prefs.ativa}
-              checked={prefs.aoVoltar}
-              onChange={(e) => mudar({ ...prefs, aoVoltar: e.target.checked })}
+              marcada={prefs.aoVoltar}
+              aoMudar={(marcada) => mudar({ ...prefs, aoVoltar: marcada })}
             />
             <span>
               {t("config.atualizacao.aoVoltar")}
@@ -495,7 +495,7 @@ function InicioComWindows() {
   return (
     <Secao titulo={t("config.inicio.titulo")} dica={t("config.inicio.dica")}>
       <label className="linha-marcar">
-        <input type="checkbox" disabled={!inicioDisponivel() || ligado === null} checked={!!ligado} onChange={(e) => void mudar(e.target.checked)} />
+        <CaixaMarcar disabled={!inicioDisponivel() || ligado === null} marcada={!!ligado} aoMudar={(marcada) => void mudar(marcada)} />
         <strong>{t("config.inicio.ligar")}</strong>
       </label>
       {erro && <p className="aviso">{erro}</p>}
@@ -538,14 +538,14 @@ function NotificacoesWindows() {
   return (
     <Secao titulo={t("config.windows.titulo")} dica={t("config.windows.dica")}>
       <label className="linha-marcar">
-        <input type="checkbox" checked={prefs.windows} onChange={(e) => void mudar("windows", e.target.checked)} />
+        <CaixaMarcar marcada={prefs.windows} aoMudar={(marcada) => void mudar("windows", marcada)} />
         <strong>{t("config.windows.geral")}</strong>
       </label>
       <ul className="lista-marcar">
         {grupos.map((g) => (
           <li key={g}>
             <label className="linha-marcar">
-              <input type="checkbox" disabled={!prefs.windows} checked={prefs[g]} onChange={(e) => void mudar(g, e.target.checked)} />
+              <CaixaMarcar disabled={!prefs.windows} marcada={prefs[g]} aoMudar={(marcada) => void mudar(g, marcada)} />
               <span>
                 {t(`config.windows.grupos.${g}`)}
                 <span className="pequeno suave"> · {t(`config.windows.dicas.${g}`)}</span>
@@ -588,7 +588,7 @@ function NotificacoesMensagens() {
         {(["mensagens", "chat"] as const).map((c) => (
           <li key={c}>
             <label className="linha-marcar">
-              <input type="checkbox" checked={prefs[c]} onChange={(e) => void mudar(c, e.target.checked)} />
+              <CaixaMarcar marcada={prefs[c]} aoMudar={(marcada) => void mudar(c, marcada)} />
               <span>
                 {t(`config.mensagens.${c}`)}
                 <span className="pequeno suave"> · {t(`config.mensagens.${c}Dica`)}</span>
@@ -650,11 +650,10 @@ function Notificacoes() {
                 <tr key={tipo}>
                   <td>{t(`agenda.tipos.${tipo}`)}</td>
                   <td>
-                    <input
-                      type="checkbox"
+                    <CaixaMarcar
                       aria-label={t("config.notificacoes.avisarDe", { tipo: t(`agenda.tipos.${tipo}`) })}
-                      checked={r !== null}
-                      onChange={(e) => mudar(tipo, "ativo", e.target.checked)}
+                      marcada={r !== null}
+                      aoMudar={(marcada) => mudar(tipo, "ativo", marcada)}
                     />
                   </td>
                   <td className="numero">

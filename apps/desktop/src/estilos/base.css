@@ -167,9 +167,9 @@ h1 {
   gap: 8px;
 }
 
-.seletor-semestre select {
-  padding: 4px 8px;
-  font-size: 0.9rem;
+.seletor-semestre .escolha {
+  min-height: 32px;
+  padding: 4px 10px;
 }
 
 h2 {
@@ -242,7 +242,8 @@ h3 {
    `:where` deixa a regra fraca, para cada tela poder ajustar. */
 input:where(:not([type="checkbox"], [type="radio"], [type="color"], [type="range"], [type="file"])),
 select,
-textarea {
+textarea,
+.escolha {
   min-height: 36px;
   padding: 6px 12px;
   border: 1px solid var(--borda-campo);
@@ -280,7 +281,8 @@ input[type="color"] {
 input:focus-visible,
 select:focus-visible,
 textarea:focus-visible,
-button:focus-visible {
+button:focus-visible,
+.escolha[data-state="open"] {
   outline: none;
   border-color: var(--suave);
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--suave) 40%, transparent);
@@ -498,6 +500,13 @@ input[type="radio"]:focus-visible {
   cursor: pointer;
 }
 
+/* A caixa não tem texto (não tem linha de base): fica alinhada à primeira linha. */
+.linha-marcar > .caixa,
+.caixa-marcar > .caixa {
+  align-self: flex-start;
+  margin-top: 2.5px;
+}
+
 /* Minutos da atualização automática, em Configurações. */
 .linha-minutos {
   display: flex;
@@ -687,6 +696,166 @@ input[type="radio"]:focus-visible {
 
 @media (prefers-reduced-motion: reduce) {
   .menu-flutuante[data-state="open"] {
+    animation: none;
+  }
+}
+
+/* ---------- Lista de escolha (Select do Radix, em telas/Escolha.tsx) ---------- */
+
+/* O botão usa o estilo dos campos (regra dos campos, acima). */
+.escolha {
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  max-width: 100%;
+  text-align: left;
+  cursor: pointer;
+}
+
+.escolha > span:first-child {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.escolha:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+/* Setinha para baixo feita com bordas (para cima nos botões de rolar). */
+.escolha-seta {
+  flex: none;
+  width: 7px;
+  height: 7px;
+  margin: 0 2px 3px;
+  border-right: 1.5px solid var(--suave);
+  border-bottom: 1.5px solid var(--suave);
+  transform: rotate(45deg);
+}
+
+.escolha-seta.para-cima {
+  margin: 3px 2px 0;
+  transform: rotate(-135deg);
+}
+
+.escolha-lista {
+  z-index: 70;
+  min-width: var(--radix-select-trigger-width);
+  max-height: min(360px, var(--radix-select-content-available-height));
+  overflow: hidden;
+  padding: 4px;
+  border: 1px solid var(--borda);
+  border-radius: var(--raio);
+  background: var(--cartao);
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.16);
+  color: var(--texto);
+  font-size: 0.875rem;
+}
+
+.escolha-lista[data-state="open"] {
+  animation: janela-caixa 0.12s ease-out;
+}
+
+.escolha-opcao {
+  position: relative;
+  display: flex;
+  align-items: center;
+  padding: 6px 28px 6px 8px;
+  border-radius: calc(var(--raio) - 2px);
+  outline: none;
+  cursor: default;
+  user-select: none;
+}
+
+.escolha-opcao[data-highlighted] {
+  background: var(--apagado);
+}
+
+.escolha-opcao[data-state="checked"] {
+  font-weight: 500;
+}
+
+/* Visto na opção escolhida. */
+.escolha-marca {
+  position: absolute;
+  right: 10px;
+  width: 5px;
+  height: 9px;
+  margin-top: -2px;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: rotate(45deg);
+}
+
+.escolha-rolar {
+  display: flex;
+  justify-content: center;
+  padding: 4px 0;
+  cursor: default;
+}
+
+/* ---------- Caixa de marcar (Checkbox do Radix, em telas/CaixaMarcar.tsx) ---------- */
+
+.caixa {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  padding: 0;
+  border: 1px solid var(--borda-forte);
+  border-radius: 4px;
+  background: transparent;
+  box-shadow: var(--sombra);
+  color: var(--sobre-destaque);
+  cursor: pointer;
+  vertical-align: middle;
+}
+
+.caixa[data-state="checked"] {
+  border-color: var(--destaque);
+  background: var(--destaque);
+}
+
+.caixa:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.caixa:focus-visible {
+  border-color: var(--suave);
+}
+
+/* Visto feito com bordas. */
+.caixa-marca {
+  width: 5px;
+  height: 9px;
+  margin-top: -2px;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: rotate(45deg);
+}
+
+/* ---------- Dica (Tooltip do Radix, em telas/Dica.tsx) ---------- */
+
+.dica {
+  z-index: 80;
+  max-width: 280px;
+  padding: 5px 10px;
+  border-radius: calc(var(--raio) - 2px);
+  background: var(--texto);
+  color: var(--fundo);
+  font-size: 0.8rem;
+  line-height: 1.4;
+  animation: janela-fundo 0.12s ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .escolha-lista[data-state="open"],
+  .dica {
     animation: none;
   }
 }

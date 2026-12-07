@@ -4,6 +4,7 @@ import { casarDisciplinaMoodle, filtrarPessoas, juntarPessoas, type DisciplinaMo
 import { useSemestre } from "../contexto";
 import type { Chat } from "../moodle/chat";
 import { Avatar } from "./AvatarChat";
+import { Escolha } from "./Escolha";
 
 /** Quantas pessoas aparecem de cada vez (as fotos só são buscadas para elas). */
 const POR_VEZ = 30;
@@ -105,22 +106,16 @@ export function PessoasChat({ chat, conversaCom, aoEscolher }: { chat: Chat; con
           setMostrar(POR_VEZ);
         }}
       />
-      <select
+      <Escolha
         className="chat-sala"
-        aria-label={t("chat.pessoas.materia")}
-        value={filtro}
-        onChange={(e) => {
-          setFiltro(e.target.value);
+        rotulo={t("chat.pessoas.materia")}
+        valor={String(filtro)}
+        aoMudar={(v) => {
+          setFiltro(v);
           setMostrar(POR_VEZ);
         }}
-      >
-        <option value="">{t("chat.pessoas.todas")}</option>
-        {(salas ?? []).map((s) => (
-          <option key={s.id} value={s.id}>
-            {nomeDaSala(s.id)}
-          </option>
-        ))}
-      </select>
+        opcoes={[{ valor: "", texto: t("chat.pessoas.todas") }, ...(salas ?? []).map((s) => ({ valor: String(s.id), texto: nomeDaSala(s.id) }))]}
+      />
       {erro && <p className="pequeno texto-perigo">{t("chat.erro", { mensagem: erro })}</p>}
       {carregando && <p className="pequeno suave">{t("chat.pessoas.carregando")}</p>}
       {!carregando && falharam > 0 && <p className="pequeno texto-atencao">{t("chat.pessoas.semAcesso", { count: falharam })}</p>}

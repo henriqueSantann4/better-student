@@ -17,6 +17,7 @@ import { useSemestre } from "../contexto";
 import { formatarData, formatarDataHora, formatarPercentual } from "../formatos";
 import { ImportarSuap } from "./ImportarSuap";
 import { SeletorSemestre } from "./SeletorSemestre";
+import { Escolha } from "./Escolha";
 
 export function Faltas() {
   const { t } = useTranslation();
@@ -327,19 +328,14 @@ function FormFalta() {
         <div className="linha">
           <label className="largo">
             {t("faltas.disciplina")}
-            <select
-              value={escolhida}
-              onChange={(e) => {
-                mudou(setDisciplinaId)(e.target.value);
+            <Escolha
+              valor={escolhida}
+              aoMudar={(v) => {
+                mudou(setDisciplinaId)(v);
                 setHorarioId(null);
               }}
-            >
-              {disciplinas.map((d) => (
-                <option key={d.id} value={d.id}>
-                  {d.nome}
-                </option>
-              ))}
-            </select>
+              opcoes={disciplinas.map((d) => ({ valor: d.id, texto: d.nome }))}
+            />
           </label>
           <label>
             {t("faltas.data")}
@@ -357,14 +353,14 @@ function FormFalta() {
         <div className="linha">
           <label className="largo">
             {t("faltas.encontro")}
-            <select value={encontro?.id ?? ""} onChange={(e) => mudou(setHorarioId)(e.target.value)}>
-              {encontros.map((h) => (
-                <option key={h.id} value={h.id}>
-                  {h.inicio}–{h.fim} · {t("grade.aulas", { count: h.quantidadeAulas })}
-                </option>
-              ))}
-              <option value="">{t("faltas.avulsa")}</option>
-            </select>
+            <Escolha
+              valor={encontro?.id ?? ""}
+              aoMudar={mudou(setHorarioId)}
+              opcoes={[
+                ...encontros.map((h) => ({ valor: h.id, texto: `${h.inicio}–${h.fim} · ${t("grade.aulas", { count: h.quantidadeAulas })}` })),
+                { valor: "", texto: t("faltas.avulsa") },
+              ]}
+            />
           </label>
           <label title={t("faltas.quantidadeDica")}>
             {t("faltas.quantidade")}

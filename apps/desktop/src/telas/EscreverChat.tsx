@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "rea
 import { useTranslation } from "react-i18next";
 import { CORES_BOTAO, enderecoSeguro, formatarTexto, montarMensagem, nomeDoArquivo, TAMANHO_MAXIMO_CHAT, type AnexoChat } from "@better-student/shared";
 import { TextoFormatado } from "./TextoFormatado";
+import { Dica } from "./Dica";
 
 /**
  * Emojis do seletor, por código (o Windows desenha cada um). Faixas do
@@ -145,9 +146,11 @@ export function EscreverChat({ aoEnviar }: { aoEnviar: (html: string) => Promise
             <strong>{anexo.tipo === "arquivo" ? anexo.rotulo : t(`chat.midia.${anexo.tipo}`)}</strong>
           )}
           <span className="pequeno suave chat-anexo-endereco">{anexo.endereco}</span>
-          <button type="button" className="botao-icone" aria-label={t("chat.tirarAnexo")} title={t("chat.tirarAnexo")} onClick={() => setAnexo(null)}>
-            ×
-          </button>
+          <Dica texto={t("chat.tirarAnexo")}>
+            <button type="button" className="botao-icone" aria-label={t("chat.tirarAnexo")} onClick={() => setAnexo(null)}>
+              ×
+            </button>
+          </Dica>
         </div>
       )}
 
@@ -202,11 +205,13 @@ export function EscreverChat({ aoEnviar }: { aoEnviar: (html: string) => Promise
 
 function Ferramenta({ nome, ativa, aoClicar, children }: { nome: string; ativa: boolean; aoClicar: () => void; children: ReactNode }) {
   return (
-    <button type="button" className={`chat-ferramenta ${ativa ? "ativa" : ""}`} title={nome} aria-label={nome} aria-expanded={ativa} onClick={aoClicar}>
-      <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-        {children}
-      </svg>
-    </button>
+    <Dica texto={nome}>
+      <button type="button" className={`chat-ferramenta ${ativa ? "ativa" : ""}`} aria-label={nome} aria-expanded={ativa} onClick={aoClicar}>
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          {children}
+        </svg>
+      </button>
+    </Dica>
   );
 }
 

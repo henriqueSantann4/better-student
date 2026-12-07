@@ -19,6 +19,7 @@ import {
 import { useSemestre } from "../contexto";
 import i18n from "../i18n";
 import { formatarData, formatarDataCompleta, nomeDia } from "../formatos";
+import { Dica } from "./Dica";
 
 /**
  * Pacotes de calendário que já vêm com o app: os arquivos JSON da pasta
@@ -102,14 +103,11 @@ export function MiniCalendario({
         <button type="button" className="botao-icone" onClick={() => aoMudarMes(somarMes(mes, -1))} aria-label={t("calendario.mesAnterior")}>
           ‹
         </button>
-        <button
-          type="button"
-          className="mini-titulo"
-          onClick={() => (setAno(Number(mes.slice(0, 4))), setNivel("meses"))}
-          title={t("calendario.escolherMes")}
-        >
-          {nomeMes(mes)}
-        </button>
+        <Dica texto={t("calendario.escolherMes")}>
+          <button type="button" className="mini-titulo" onClick={() => (setAno(Number(mes.slice(0, 4))), setNivel("meses"))}>
+            {nomeMes(mes)}
+          </button>
+        </Dica>
         <button type="button" className="botao-icone" onClick={() => aoMudarMes(somarMes(mes, 1))} aria-label={t("calendario.mesSeguinte")}>
           ›
         </button>
@@ -136,14 +134,12 @@ export function MiniCalendario({
                 const titulos = [...marcacao.eventos.map((e) => e.titulo), ...doDia.map((x) => x.titulo)];
                 const escolhido = data === diaEscolhido;
                 return (
-                  <td
-                    key={data}
-                    className={`dia-${marcacao.tipo}${data === hoje ? " dia-hoje" : ""}${escolhido ? " dia-escolhido" : ""}`}
-                    title={titulos.join(" · ") || undefined}
-                  >
-                    <button type="button" onClick={() => aoEscolherDia(escolhido ? null : data)} aria-pressed={escolhido}>
-                      {Number(data.slice(8))}
-                    </button>
+                  <td key={data} className={`dia-${marcacao.tipo}${data === hoje ? " dia-hoje" : ""}${escolhido ? " dia-escolhido" : ""}`}>
+                    <Dica texto={titulos.join(" · ")}>
+                      <button type="button" onClick={() => aoEscolherDia(escolhido ? null : data)} aria-pressed={escolhido}>
+                        {Number(data.slice(8))}
+                      </button>
+                    </Dica>
                     {marcacao.eventos.length > 0 && <i className="ponto" />}
                     {doDia.length > 0 && <i className={`marca-tarefa ${temProva ? "prova" : ""} ${pendentes.length === 0 ? "feita" : ""}`} />}
                   </td>
@@ -214,9 +210,11 @@ function SeletorMesAno({
           ‹
         </button>
         {nivel === "meses" ? (
-          <button type="button" className="mini-titulo" onClick={aoSubir} title={t("calendario.escolherAno")}>
-            {ano}
-          </button>
+          <Dica texto={t("calendario.escolherAno")}>
+            <button type="button" className="mini-titulo" onClick={aoSubir}>
+              {ano}
+            </button>
+          </Dica>
         ) : (
           <h2>
             {inicioDecada} – {inicioDecada + 9}

@@ -10,6 +10,7 @@ import {
 } from "@better-student/shared";
 import { useApp } from "../contexto";
 import { INSTITUICAO_PADRAO, PERFIS } from "../instituicoes";
+import { Escolha } from "./Escolha";
 
 /**
  * Primeiro acesso: a única pergunta é a faculdade e o campus. Dali o app
@@ -73,25 +74,20 @@ export function SeletorInstituicao({
     <div className="formulario">
       <label>
         {t("instituicao.faculdade")}
-        <select value={perfil.id} onChange={(e) => aoMudar({ instituicaoId: e.target.value, campusId: null })}>
-          {PERFIS.map((p) => (
-            <option key={p.id} value={p.id}>
-              {p.id === "outra" ? t("instituicao.outra") : `${p.sigla} – ${p.nome}`}
-            </option>
-          ))}
-        </select>
+        <Escolha
+          valor={perfil.id}
+          aoMudar={(v) => aoMudar({ instituicaoId: v, campusId: null })}
+          opcoes={PERFIS.map((p) => ({ valor: p.id, texto: p.id === "outra" ? t("instituicao.outra") : `${p.sigla} – ${p.nome}` }))}
+        />
       </label>
       {perfil.campi.length > 0 && (
         <label>
           {t("instituicao.campus")}
-          <select value={escolha.campusId ?? ""} onChange={(e) => aoMudar({ ...escolha, campusId: e.target.value || null })}>
-            <option value="">{t("instituicao.escolhaCampus")}</option>
-            {perfil.campi.map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.nome}
-              </option>
-            ))}
-          </select>
+          <Escolha
+            valor={escolha.campusId ?? ""}
+            aoMudar={(v) => aoMudar({ ...escolha, campusId: v || null })}
+            opcoes={[{ valor: "", texto: t("instituicao.escolhaCampus") }, ...perfil.campi.map((c) => ({ valor: c.id, texto: c.nome }))]}
+          />
         </label>
       )}
       <ul className="instituicao-resumo pequeno">

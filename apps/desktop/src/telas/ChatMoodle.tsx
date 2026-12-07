@@ -11,6 +11,7 @@ import { EscreverChat } from "./EscreverChat";
 import { PessoasChat } from "./PessoasChat";
 import { ItemMenu, MenuNoPonto } from "./Menu";
 import { TextoFormatado } from "./TextoFormatado";
+import { CaixaMarcar } from "./CaixaMarcar";
 
 /** Com o chat aberto na tela, procura mensagem nova neste intervalo. */
 const CONVERSA_MS = 8_000;
@@ -387,13 +388,12 @@ function Conversa({
                   onClick={escolhidas ? () => alternar(m.id) : undefined}
                 >
                   {escolhidas && (
-                    <input
-                      type="checkbox"
+                    <CaixaMarcar
                       className="chat-marca"
-                      checked={escolhidas.has(m.id)}
+                      marcada={escolhidas.has(m.id)}
                       aria-label={t("chat.mensagem.escolher", { texto: m.texto })}
                       onClick={(e) => e.stopPropagation()}
-                      onChange={() => alternar(m.id)}
+                      aoMudar={() => alternar(m.id)}
                     />
                   )}
                   {!minha && <Avatar chat={chat} nome={pessoas.get(m.de)?.nome ?? aberta.nome} foto={pessoas.get(m.de)?.foto ?? null} online={null} />}

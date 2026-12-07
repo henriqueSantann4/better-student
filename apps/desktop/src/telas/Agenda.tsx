@@ -26,6 +26,9 @@ import { abrirNoNavegador } from "../moodle/api";
 import { useSincronizacao } from "../sincronizacao";
 import { reprogramarLembretes } from "../notificacoes";
 import { diaDoPrazo, EscolherCalendario, eventosDoPeriodo, ItemEvento, MiniCalendario, nomeMes } from "./Calendario";
+import { Escolha } from "./Escolha";
+import { CaixaMarcar } from "./CaixaMarcar";
+import { Dica } from "./Dica";
 
 const TIPOS: TipoTarefa[] = ["prova", "trabalho", "lista", "apresentacao", "atividade_moodle", "outro"];
 const PRIORIDADES: Prioridade[] = ["baixa", "media", "alta"];
@@ -317,12 +320,11 @@ function ItemTarefa({
       style={{ borderLeftColor: disciplina?.cor ?? undefined }}
     >
       <div className="tarefa-linha">
-        <input
-          type="checkbox"
+        <CaixaMarcar
           className="marcar"
-          checked={concluida}
+          marcada={concluida}
           aria-label={concluida ? t("agenda.reabrir") : t("agenda.concluir")}
-          onChange={() => alterar(() => repoTarefas.concluir(banco, tarefa.id, !concluida))}
+          aoMudar={() => alterar(() => repoTarefas.concluir(banco, tarefa.id, !concluida))}
         />
         <button type="button" className="tarefa-resumo" onClick={() => setAberta(!aberta)} aria-expanded={aberta}>
           <span className="tarefa-titulo">
@@ -350,7 +352,7 @@ function ItemTarefa({
             {subtarefas.map((s) => (
               <li key={s.id}>
                 <label>
-                  <input type="checkbox" checked={s.concluida} onChange={() => alterar(() => repoSubtarefas.marcar(banco, s.id, !s.concluida))} />
+                  <CaixaMarcar marcada={s.concluida} aoMudar={() => alterar(() => repoSubtarefas.marcar(banco, s.id, !s.concluida))} />
                   <span className={s.concluida ? "riscado" : ""}>{s.titulo}</span>
                 </label>
                 <button
@@ -371,14 +373,11 @@ function ItemTarefa({
             </button>
           </form>
           <div className="acoes">
-            <button
-              type="button"
-              className="botao"
-              title={tarefa.url ? t("agenda.abrirMoodleDica") : t("agenda.abrirAtividadesDica")}
-              onClick={() => abrirTarefa(tarefa, ir)}
-            >
-              {t("agenda.abrir")}
-            </button>
+            <Dica texto={tarefa.url ? t("agenda.abrirMoodleDica") : t("agenda.abrirAtividadesDica")}>
+              <button type="button" className="botao" onClick={() => abrirTarefa(tarefa, ir)}>
+                {t("agenda.abrir")}
+              </button>
+            </Dica>
             <button type="button" className="botao" onClick={() => setEditando(true)}>
               {t("comum.editar")}
             </button>
@@ -494,24 +493,15 @@ function FormTarefa({
         <div className="linha">
           <label>
             {t("agenda.campos.tipo")}
-            <select value={tipo} onChange={(e) => setTipo(e.target.value as TipoTarefa)}>
-              {TIPOS.map((x) => (
-                <option key={x} value={x}>
-                  {t(`agenda.tipos.${x}`)}
-                </option>
-              ))}
-            </select>
+            <Escolha valor={tipo} aoMudar={(v) => setTipo(v as TipoTarefa)} opcoes={TIPOS.map((x) => ({ valor: x, texto: t(`agenda.tipos.${x}`) }))} />
           </label>
           <label className="largo">
             {t("agenda.campos.disciplina")}
-            <select value={disciplinaId} onChange={(e) => setDisciplinaId(e.target.value)}>
-              <option value="">{t("agenda.semDisciplina")}</option>
-              {disciplinas.map((d) => (
-                <option key={d.id} value={d.id}>
-                  {d.nome}
-                </option>
-              ))}
-            </select>
+            <Escolha
+              valor={disciplinaId}
+              aoMudar={setDisciplinaId}
+              opcoes={[{ valor: "", texto: t("agenda.semDisciplina") }, ...disciplinas.map((d) => ({ valor: d.id, texto: d.nome }))]}
+            />
           </label>
         </div>
         <div className="linha">
@@ -525,13 +515,11 @@ function FormTarefa({
           </label>
           <label>
             {t("agenda.campos.prioridade")}
-            <select value={prioridade} onChange={(e) => setPrioridade(e.target.value as Prioridade)}>
-              {PRIORIDADES.map((p) => (
-                <option key={p} value={p}>
-                  {t(`agenda.prioridades.${p}`)}
-                </option>
-              ))}
-            </select>
+            <Escolha
+              valor={prioridade}
+              aoMudar={(v) => setPrioridade(v as Prioridade)}
+              opcoes={PRIORIDADES.map((p) => ({ valor: p, texto: t(`agenda.prioridades.${p}`) }))}
+            />
           </label>
         </div>
         <fieldset className="grupo-lembretes">

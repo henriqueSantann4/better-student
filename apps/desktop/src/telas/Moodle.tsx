@@ -22,6 +22,7 @@ import {
   moodleDisponivel,
   type PainelMoodle,
 } from "../moodle/api";
+import { Escolha } from "./Escolha";
 
 const FILAS: FilaPrazo[] = ["provas", "trabalhos", "tarefas"];
 
@@ -51,17 +52,14 @@ export function Moodle({ disciplinaId = null }: { disciplinaId?: string | null }
     <>
       <header className="cabecalho">
         <h1>{t("moodle.tituloAtividades")}</h1>
-        <label className="atividades-filtro empurrar-direita">
-          <span className="so-leitor">{t("moodle.filtro")}</span>
-          <select value={filtro} onChange={(e) => setFiltro(e.target.value)}>
-            <option value="">{t("moodle.todas")}</option>
-            {disciplinas.map((d) => (
-              <option key={d.id} value={d.id}>
-                {d.nome}
-              </option>
-            ))}
-          </select>
-        </label>
+        <div className="atividades-filtro empurrar-direita">
+          <Escolha
+            rotulo={t("moodle.filtro")}
+            valor={filtro}
+            aoMudar={setFiltro}
+            opcoes={[{ valor: "", texto: t("moodle.todas") }, ...disciplinas.map((d) => ({ valor: d.id, texto: d.nome }))]}
+          />
+        </div>
       </header>
       {tarefas && <ListaPendentes tarefas={tarefas} filtro={filtro} aoFiltrar={setFiltro} />}
       <SecaoMoodle />

@@ -1,5 +1,6 @@
 import { useTranslation } from "react-i18next";
 import { useApp } from "../contexto";
+import { Escolha } from "./Escolha";
 
 /**
  * Caixa pequena no topo das telas (Notas, Faltas, Grade, Materiais) para ver
@@ -15,16 +16,12 @@ export function SeletorSemestre() {
 
   return (
     <span className="seletor-semestre">
-      <label>
-        <span className="so-leitor">{t("semestre.ver")}</span>
-        <select value={escolhido} onChange={(e) => verSemestre(e.target.value === atual ? null : e.target.value)}>
-          {semestres.map((s) => (
-            <option key={s.id} value={s.id}>
-              {s.id === atual ? t("semestre.opcaoAtual", { nome: s.nome }) : s.nome}
-            </option>
-          ))}
-        </select>
-      </label>
+      <Escolha
+        rotulo={t("semestre.ver")}
+        valor={escolhido}
+        aoMudar={(v) => verSemestre(v === atual ? null : v)}
+        opcoes={semestres.map((s) => ({ valor: s.id, texto: s.id === atual ? t("semestre.opcaoAtual", { nome: s.nome }) : s.nome }))}
+      />
       {escolhido !== atual && (
         <>
           <span className="etiqueta">{t("semestre.anterior")}</span>

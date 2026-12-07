@@ -1,7 +1,6 @@
 /* Atividades. */
 
 /* Filtro por matéria na aba Atividades. */
-.atividades-filtro select {
-  padding: 4px 8px;
-  font-size: 0.9rem;
+.atividades-filtro .escolha {
+  min-width: 220px;
 }

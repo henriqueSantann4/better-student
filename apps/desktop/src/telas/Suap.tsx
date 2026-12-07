@@ -18,6 +18,7 @@ import {
   suapAutomaticoDisponivel,
   type FormularioAtividade,
 } from "../suap";
+import { Escolha } from "./Escolha";
 
 /** O SUAP aceita anexo de até 5 MB, em pdf, png ou jpg. */
 const TAMANHO_MAXIMO = 5 * 1024 * 1024;
@@ -432,14 +433,7 @@ function FormularioAtividadeComplementar({
   }
 
   const selecionar = (valor: string, mudar: (v: string) => void, lista: { valor: string; texto: string }[]) => (
-    <select value={valor} onChange={(e) => mudar(e.target.value)}>
-      <option value="">{t("suap.atividade.escolha")}</option>
-      {lista.map((o) => (
-        <option key={o.valor} value={o.valor}>
-          {o.texto}
-        </option>
-      ))}
-    </select>
+    <Escolha valor={valor} aoMudar={mudar} opcoes={[{ valor: "", texto: t("suap.atividade.escolha") }, ...lista]} />
   );
 
   return (

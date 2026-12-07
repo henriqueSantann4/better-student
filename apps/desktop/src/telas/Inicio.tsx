@@ -21,6 +21,7 @@ import { alvoDaNovidade, destaqueDaNovidade, destaqueDoAviso, destinoDaNovidade,
 import { useSincronizacao } from "../sincronizacao";
 import { useAvisos } from "./Novidades";
 import { formatarDataEmail, formatarDiaMes, formatarPrazo, nomeDia } from "../formatos";
+import { Dica } from "./Dica";
 
 /** O relógio da tela, atualizado a cada minuto (só enquanto ela está aberta). */
 function useAgora(): Date {
@@ -192,14 +193,11 @@ function Prazos({
                     {d && <span className="pequeno suave">{d.nome}</span>}
                   </div>
                   <span className={`pequeno inicio-quando ${proximo ? "texto-atencao" : "suave"}`}>{quando}</span>
-                  <button
-                    type="button"
-                    className="botao primario inicio-abrir"
-                    title={tarefa.url ? t("agenda.abrirMoodleDica") : t("agenda.abrirAtividadesDica")}
-                    onClick={() => abrirTarefa(tarefa, ir)}
-                  >
-                    {t("agenda.abrir")}
-                  </button>
+                  <Dica texto={tarefa.url ? t("agenda.abrirMoodleDica") : t("agenda.abrirAtividadesDica")}>
+                    <button type="button" className="botao primario inicio-abrir" onClick={() => abrirTarefa(tarefa, ir)}>
+                      {t("agenda.abrir")}
+                    </button>
+                  </Dica>
                 </li>
               );
             })}
@@ -236,9 +234,11 @@ function ListaNotificacoes({ linhas, rotuloCheck }: { linhas: Linha[]; rotuloChe
             )}
           </button>
           {!l.lida ? (
-            <button type="button" className="notificacao-check" onClick={l.marcar} title={rotuloCheck} aria-label={`${rotuloCheck}: ${l.titulo}`}>
-              ✓
-            </button>
+            <Dica texto={rotuloCheck}>
+              <button type="button" className="notificacao-check" onClick={l.marcar} aria-label={`${rotuloCheck}: ${l.titulo}`}>
+                ✓
+              </button>
+            </Dica>
           ) : (
             <span className="pequeno suave">{t("inicio.notificacoes.lida")}</span>
           )}

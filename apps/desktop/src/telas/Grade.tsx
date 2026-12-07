@@ -15,6 +15,8 @@ import { CORES } from "../cores";
 import { formatarDataCompleta, formatarNota, nomeDia } from "../formatos";
 import { ImportarSuap } from "./ImportarSuap";
 import { SeletorSemestre } from "./SeletorSemestre";
+import { Escolha } from "./Escolha";
+import { Dica } from "./Dica";
 
 /** Segunda a sábado; domingo só aparece se tiver aula. */
 const DIAS_UTEIS: DiaSemana[] = [1, 2, 3, 4, 5, 6];
@@ -103,15 +105,16 @@ function Semana() {
                       {[h.sala, t("grade.aulas", { count: h.quantidadeAulas })].filter(Boolean).join(" · ")}
                     </span>
                     {!historico && (
-                    <button
-                      type="button"
-                      className="botao-icone"
-                      title={t("grade.removerHorario")}
-                      aria-label={t("grade.removerHorario")}
-                      onClick={() => acao(() => repoHorarios.excluir(banco, h.id))}
-                    >
-                      ×
-                    </button>
+                    <Dica texto={t("grade.removerHorario")}>
+                      <button
+                        type="button"
+                        className="botao-icone"
+                        aria-label={t("grade.removerHorario")}
+                        onClick={() => acao(() => repoHorarios.excluir(banco, h.id))}
+                      >
+                        ×
+                      </button>
+                    </Dica>
                     )}
                   </div>
                 );
@@ -179,35 +182,25 @@ function FormHorario() {
         <div className="linha">
           <label className="largo">
             {t("grade.disciplina")}
-            <select
-              value={escolhida}
-              onChange={(e) => {
-                setDisciplinaId(e.target.value);
+            <Escolha
+              valor={escolhida}
+              aoMudar={(v) => {
+                setDisciplinaId(v);
                 setQuantidadeManual(null);
               }}
-            >
-              {disciplinas.map((d) => (
-                <option key={d.id} value={d.id}>
-                  {d.nome}
-                </option>
-              ))}
-            </select>
+              opcoes={disciplinas.map((d) => ({ valor: d.id, texto: d.nome }))}
+            />
           </label>
           <label>
             {t("grade.dia")}
-            <select
-              value={dia}
-              onChange={(e) => {
-                setDia(Number(e.target.value) as DiaSemana);
+            <Escolha
+              valor={String(dia)}
+              aoMudar={(v) => {
+                setDia(Number(v) as DiaSemana);
                 setQuantidadeManual(null);
               }}
-            >
-              {TODOS_DIAS.map((d) => (
-                <option key={d} value={d}>
-                  {nomeDia(d)}
-                </option>
-              ))}
-            </select>
+              opcoes={TODOS_DIAS.map((d) => ({ valor: String(d), texto: nomeDia(d) }))}
+            />
           </label>
           <label>
             {t("grade.inicio")}

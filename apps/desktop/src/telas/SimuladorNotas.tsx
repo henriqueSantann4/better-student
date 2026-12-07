@@ -19,6 +19,7 @@ import {
 } from "@better-student/shared";
 import { useSemestre } from "../contexto";
 import { formatarNota } from "../formatos";
+import { CaixaMarcar } from "./CaixaMarcar";
 
 interface Props {
   disciplina: Disciplina;
@@ -250,13 +251,12 @@ function Simulador({ disciplina, casadas, notasMoodle, aoVoltar, iniciais }: Pro
                       {abertas.length > 1 && (
                         <td>
                           {!i.fechada && !i.extra && (
-                            <input
-                              type="checkbox"
+                            <CaixaMarcar
                               aria-label={t("notas.precisa.manterNota", { nome: i.nome })}
-                              checked={estado.mantidas.has(i.sigla)}
-                              onChange={(e) => {
+                              marcada={estado.mantidas.has(i.sigla)}
+                              aoMudar={(marcada) => {
                                 const mantidas = new Set(estado.mantidas);
-                                if (e.target.checked) mantidas.add(i.sigla);
+                                if (marcada) mantidas.add(i.sigla);
                                 else mantidas.delete(i.sigla);
                                 setEstado({ ...estado, mantidas });
                               }}
