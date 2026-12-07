@@ -9,7 +9,7 @@
 export const TEMAS = ["sistema", "claro", "escuro", "bege", "azul", "verde", "preto", "contraste"] as const;
 export type Tema = (typeof TEMAS)[number];
 
-export const DESTAQUES = ["neutro", "azul", "verde", "roxo", "laranja", "rosa", "ciano"] as const;
+export const DESTAQUES = ["azul", "neutro", "verde", "roxo", "laranja", "rosa", "ciano"] as const;
 export type Destaque = (typeof DESTAQUES)[number];
 
 const CHAVE = "better-student:tema";
@@ -38,7 +38,7 @@ export function temaSalvo(): Tema {
 
 export function destaqueSalvo(): Destaque {
   const valor = ler(CHAVE_DESTAQUE);
-  return (DESTAQUES as readonly string[]).includes(valor ?? "") ? (valor as Destaque) : "neutro";
+  return (DESTAQUES as readonly string[]).includes(valor ?? "") ? (valor as Destaque) : "azul";
 }
 
 /** Aplica no <html> (o CSS lê `data-tema`) e salva. */
@@ -50,7 +50,7 @@ export function aplicarTema(tema: Tema, salvar = true): void {
 
 /** Aplica no <html> (o CSS lê `data-destaque`) e salva. */
 export function aplicarDestaque(destaque: Destaque, salvar = true): void {
-  if (destaque === "neutro") delete document.documentElement.dataset.destaque;
+  if (destaque === "azul") delete document.documentElement.dataset.destaque;
   else document.documentElement.dataset.destaque = destaque;
   if (salvar) gravar(CHAVE_DESTAQUE, destaque);
 }

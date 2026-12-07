@@ -42,6 +42,9 @@ h1 {
 }
 
 .menu-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
   padding: 7px 10px;
   border: 0;
   border-radius: var(--raio);
@@ -55,6 +58,16 @@ h1 {
 
 .menu-item:hover {
   background: var(--apagado);
+}
+
+/* Ícone do item: apagado como o texto secundário; no item aberto, na cor de destaque. */
+.menu-icone {
+  flex: none;
+  color: var(--suave);
+}
+
+.menu-item.ativo .menu-icone {
+  color: var(--destaque);
 }
 
 .conteudo {
@@ -488,8 +501,11 @@ input[type="radio"]:focus-visible {
   width: 100%;
   max-width: 900px;
   border: 1px solid var(--borda);
-  border-radius: 8px;
-  background: #fff;
+  border-radius: var(--raio);
+  background: var(--cartao);
+  color: var(--texto);
+  /* Sem isso, com o tema escuro herdado, o navegador pinta o quadro de branco. */
+  color-scheme: normal;
 }
 
 /* Caixas de marcar das Configurações (notificações do Windows). */

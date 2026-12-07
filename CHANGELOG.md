@@ -7,13 +7,15 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), e
 ### Novo
 
 - **Matérias:** a nova aba, logo abaixo de Atividades, mostra um cartão por matéria com a nota, as faltas em dias e a próxima prova ou entrega. Clique numa matéria para ver tudo dela numa página só: nota, situação, professor e horários, provas e entregas, notas (com o "Quanto preciso tirar"), faltas por dia, materiais e as mensagens do professor no SUAP, com um botão para conversar com ele no Chat. Os semestres anteriores aparecem na caixa de semestre. Na busca e nas aulas do Início, o nome da matéria abre a página dela.
-- **Temas e cor de destaque:** em Configurações, Aparência, além de claro, escuro e igual ao do sistema, há os temas bege, azul escuro, verde escuro, preto e alto contraste, cada um com uma prévia. A cor de destaque (botões, aba escolhida e links) pode ser azul, verde, roxo, laranja, rosa ou ciano, com qualquer tema.
+- **Temas e cor de destaque:** em Configurações, Aparência, além de claro, escuro e igual ao do sistema, há os temas bege, azul escuro, verde escuro, preto e alto contraste, cada um com uma prévia. A cor de destaque (botões, aba escolhida e links) pode ser azul (a padrão), neutro, verde, roxo, laranja, rosa ou ciano, com qualquer tema.
 
 ### Mudado
 
-- **Visual novo, no estilo do shadcn/ui:** cinzas neutros, bordas finas, cantos arredondados, sombras discretas e letra de 14 px. Botões, campos, cartões, abas, etiquetas, tabelas e janelas foram refeitos; Claro e Escuro ganharam os cinzas novos. A cor de destaque padrão agora é **Neutro** (botão principal preto no claro e branco no escuro); a azul de antes continua em Configurações, Aparência.
+- **Visual novo, no estilo do shadcn/ui:** cinzas neutros, bordas finas, cantos arredondados, sombras discretas e letra de 14 px. Botões, campos, cartões, abas, etiquetas, tabelas e janelas foram refeitos; Claro e Escuro ganharam os cinzas novos. A cor de destaque padrão continua azul; **Neutro** (botão principal preto no claro e branco no escuro) é uma das opções em Configurações, Aparência.
 - **Janelas e menus com o Radix** (as peças que o shadcn/ui usa): Detalhes das notas, I.R.A., Busca, "Enquanto você estava fora" e a pergunta do Windows abrem com uma animação curta, prendem o teclado dentro da janela e devolvem o foco ao botão que as abriu. O menu do botão direito do Chat e o da conta do E-mail andam com as setas e fecham com Esc ou com um clique fora.
 - **Listas de escolha, caixas de marcar e dicas no mesmo estilo:** as listas (matéria, tipo, semestre, campus...) abrem logo abaixo do botão, seguem o tema e acham a opção digitando o começo do nome; as caixas de marcar seguem a cor de destaque; as dicas dos botões aparecem mais rápido e também ao chegar pelo Tab.
+- **Ícones no menu lateral:** cada aba tem um ícone de traço simples, na cor do texto; o da aba aberta fica na cor de destaque.
+- **Mensagens do SUAP e e-mails seguem o tema:** o texto não aparece mais numa caixa branca no tema escuro. O fundo é o do app, o texto e os links pegam as cores do tema, e caixas com fundo claro do próprio e-mail continuam legíveis. Trocar o tema com a mensagem aberta já pinta de novo.
 - No tema claro, o verde, o amarelo e o vermelho ficaram um pouco mais escuros, para ler melhor sobre o fundo. No escuro, o texto dos botões coloridos ficou escuro, pelo mesmo motivo.
 
 ## [1.3.2] (04/12/2026)

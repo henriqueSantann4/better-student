@@ -1,4 +1,5 @@
 import { abrirNoNavegador } from "../moodle/api";
+import { claridade, clarearTextos } from "./TextoFormatado";
 import { BotaoMenu, ConteudoMenu, ItemMenu, Menu } from "./Menu";
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
@@ -500,24 +501,43 @@ function LeituraEmail({ email, aoVoltar, aoEstrela }: { email: EmailT; aoVoltar:
  *   cliques nos links, que abrem no navegador do sistema (não dentro do app);
  * - as imagens da internet carregam ao abrir (escolha do Antonio); as
  *   anexadas já vêm embutidas.
- * Fundo branco: os e-mails são feitos para fundo claro.
+ * - nas cores do tema do app (fundo e texto); texto escuro que sumiria no
+ *   fundo escuro passa a usar a cor do app, e o que está numa caixa de fundo
+ *   claro do próprio e-mail fica escuro, para continuar legível.
  */
 export function CorpoHtml({ html, titulo }: { html: string; titulo: string }) {
   const quadro = useRef<HTMLIFrameElement>(null);
   const [altura, setAltura] = useState(240);
+  // As cores são aplicadas ao carregar; trocar o tema (ou o Windows mudar de
+  // claro para escuro, no tema "sistema") recarrega o quadro para pintar de novo.
+  const [vezTema, setVezTema] = useState(0);
+  useEffect(() => {
+    const recarregar = () => setVezTema((v) => v + 1);
+    const observador = new MutationObserver(recarregar);
+    observador.observe(document.documentElement, { attributes: true, attributeFilter: ["data-tema", "data-destaque"] });
+    const escuro = window.matchMedia("(prefers-color-scheme: dark)");
+    escuro.addEventListener("change", recarregar);
+    return () => {
+      observador.disconnect();
+      escuro.removeEventListener("change", recarregar);
+    };
+  }, []);
 
   // Tira o redirecionamento automático (<meta http-equiv="refresh">).
   const limpo = html.replace(/<meta\b[^>]*http-equiv[^>]*>/gi, "");
   const documento = `<!doctype html><html><head><meta charset="utf-8"><style>
     html, body { overflow: hidden; }
-    body { margin: 0; padding: 16px; background: #fff; color: #1c1f24; font: 15px/1.5 system-ui, "Segoe UI", sans-serif; overflow-wrap: anywhere; }
+    html, body { background: transparent; }
+    body { margin: 0; padding: 16px; font: 15px/1.5 "Segoe UI", system-ui, sans-serif; overflow-wrap: anywhere; }
     img { max-width: 100%; height: auto; }
     table { max-width: 100%; }
   </style></head><body>${limpo}</body></html>`;
 
   function aoCarregar() {
-    const doc = quadro.current?.contentDocument;
-    if (!doc) return;
+    const el = quadro.current;
+    const doc = el?.contentDocument;
+    if (!el || !doc) return;
+    pintarNoTema(doc, el);
     const medir = () => setAltura(Math.max(120, doc.documentElement.scrollHeight + 2));
     medir();
     // Imagens chegam depois e a largura muda com a janela: mede de novo sempre que o conteúdo muda de tamanho.
@@ -533,6 +553,7 @@ export function CorpoHtml({ html, titulo }: { html: string; titulo: string }) {
 
   return (
     <iframe
+      key={vezTema}
       ref={quadro}
       className="email-html"
       title={titulo}
@@ -542,6 +563,36 @@ export function CorpoHtml({ html, titulo }: { html: string; titulo: string }) {
       style={{ height: altura }}
     />
   );
+}
+
+/** Texto escuro de sobra, para o que fica sobre um fundo claro do próprio e-mail. */
+const TEXTO_SOBRE_CLARO = "#1c1f24";
+
+/**
+ * Passa as cores do tema do app para dentro do quadro: a cor do texto e a dos
+ * links (o fundo é o do próprio quadro, que é transparente por dentro).
+ */
+function pintarNoTema(doc: Document, quadro: HTMLElement) {
+  const janela = doc.defaultView;
+  const estilo = getComputedStyle(quadro);
+  doc.body.style.color = estilo.color;
+  const destaque = getComputedStyle(document.documentElement).getPropertyValue("--destaque").trim();
+  if (destaque) {
+    const regra = doc.createElement("style");
+    regra.textContent = `a { color: ${destaque}; }`;
+    doc.head.append(regra);
+  }
+  // Escuro no tema claro? Nada a fazer: as caixas claras do e-mail já combinam.
+  const textoClaro = (claridade(estilo.color) ?? 0) > 0.5;
+  if (textoClaro && janela) {
+    for (const caixa of doc.body.querySelectorAll<HTMLElement>("*")) {
+      const fundo = claridade(janela.getComputedStyle(caixa).backgroundColor);
+      if (fundo !== null && fundo > 0.7 && (claridade(janela.getComputedStyle(caixa).color) ?? 0) > 0.5) {
+        caixa.style.setProperty("color", TEXTO_SOBRE_CLARO);
+      }
+    }
+  }
+  clarearTextos(doc, quadro);
 }
 
 /** Estrela desenhada (cheia ou só o contorno), na cor do texto do botão. */

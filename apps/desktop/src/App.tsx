@@ -27,6 +27,7 @@ import { CaixaNovidades, PainelAtualizar } from "./telas/Novidades";
 import { PerguntaInicioWindows } from "./telas/PerguntaInicioWindows";
 import { precisaPerguntarInicio } from "./inicioWindows";
 import { ProvedorSincronizacao } from "./sincronizacao";
+import { IconeMenu } from "./telas/IconeMenu";
 
 // Ordem do menu, por importância no dia a dia (escolhida pelo Antonio em 01/12/2026).
 // "materias" logo abaixo de Atividades (pedido do Antonio em 04/12/2026).
@@ -172,7 +173,8 @@ function Layout() {
             aria-current={s === secaoAtiva ? "page" : undefined}
             onClick={() => irPara(s)}
           >
-            {t(`menu.${s}`)}
+            <IconeMenu nome={s} />
+            <span>{t(`menu.${s}`)}</span>
           </button>
         ))}
         <span className="menu-rodape suave">

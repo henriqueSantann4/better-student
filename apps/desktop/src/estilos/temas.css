@@ -33,14 +33,15 @@
 }
 
 /*
- * Cor de destaque. Padrão: neutro, como o shadcn/ui (botão principal preto no
- * fundo claro e branco no escuro). Trocada por `data-destaque` no <html>.
+ * Cor de destaque. Padrão: azul (escolha do Antonio); "neutro" é a do
+ * shadcn/ui (preto no fundo claro, branco no escuro). Trocada por
+ * `data-destaque` no <html>.
  */
 :root {
-  --destaque-claro: #18181b;
-  --destaque-escuro: #fafafa;
+  --destaque-claro: #3b5bdb;
+  --destaque-escuro: #748ffc;
   --sobre-destaque-claro: #ffffff;
-  --sobre-destaque-escuro: #18181b;
+  --sobre-destaque-escuro: #11131a;
 }
 
 [data-destaque="neutro"] { --destaque-claro: #18181b; --destaque-escuro: #fafafa; }

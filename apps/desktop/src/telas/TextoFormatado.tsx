@@ -6,7 +6,7 @@ import { abrirNoNavegador } from "../moodle/api";
 const LARGURA_FORMATADO = 520;
 
 /** Claridade de uma cor "rgb(r, g, b)", de 0 (preto) a 1 (branco). */
-function claridade(cor: string): number | null {
+export function claridade(cor: string): number | null {
   const [r, g, b, a] = (cor.match(/[\d.]+/g) ?? []).map(Number);
   if (r === undefined || g === undefined || b === undefined || a === 0) return null;
   return (0.299 * r + 0.587 * g + 0.114 * b) / 255;
@@ -17,7 +17,7 @@ function claridade(cor: string): number | null {
  * Texto que sumiria no fundo do balão perde a cor e usa a do app; o que tem
  * fundo próprio (um botão) fica como está.
  */
-function clarearTextos(doc: Document, quadro: HTMLElement) {
+export function clarearTextos(doc: Document, quadro: HTMLElement) {
   const janela = doc.defaultView;
   const texto = claridade(getComputedStyle(quadro).color);
   if (!janela || texto === null) return;
