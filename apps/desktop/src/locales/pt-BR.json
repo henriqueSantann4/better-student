@@ -822,6 +822,7 @@
       "destaque": "Cor de destaque",
       "destaqueDica": "Cor dos botões, da aba escolhida e dos links. Vale com qualquer tema.",
       "destaques": {
+        "neutro": "Neutro",
         "azul": "Azul",
         "verde": "Verde",
         "roxo": "Roxo",

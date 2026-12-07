@@ -148,30 +148,34 @@
   align-items: center;
 }
 
+/* Abas no estilo do shadcn/ui: um trilho cinza e a aba escolhida em relevo. */
 .abas-config {
-  display: flex;
+  display: inline-flex;
   flex-wrap: wrap;
-  gap: 6px;
+  gap: 2px;
+  padding: 3px;
+  border-radius: calc(var(--raio) + 2px);
+  background: var(--apagado);
 }
 
 .abas-config button {
-  padding: 8px 18px;
-  border: 1px solid var(--borda);
-  border-radius: 8px;
+  padding: 5px 14px;
+  border: 1px solid transparent;
+  border-radius: var(--raio);
   background: none;
   color: var(--suave);
   font: inherit;
-  font-weight: 600;
+  font-weight: 500;
   cursor: pointer;
 }
 
 .abas-config button:hover {
   color: var(--texto);
-  border-color: var(--suave);
 }
 
 .abas-config button.ativo {
   color: var(--texto);
-  border-color: var(--destaque);
-  background: color-mix(in srgb, var(--destaque) 15%, transparent);
+  border-color: var(--borda);
+  background: var(--cartao);
+  box-shadow: var(--sombra);
 }

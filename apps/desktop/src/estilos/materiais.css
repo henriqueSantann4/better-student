@@ -110,7 +110,7 @@
 }
 
 .abas-materiais button.ativo {
-  border-bottom-color: var(--destaque);
+  border-bottom-color: var(--texto);
   color: var(--texto);
   font-weight: 600;
 }

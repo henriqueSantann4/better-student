@@ -4,10 +4,20 @@
   box-sizing: border-box;
 }
 
+/* Letra de 14 px, como no shadcn/ui (e nos programas do Windows). */
 body {
   margin: 0;
   background: var(--fundo);
   color: var(--texto);
+  font-size: 0.875rem;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+
+h1 {
+  font-size: 1.6rem;
+  font-weight: 600;
+  letter-spacing: -0.015em;
 }
 
 .layout {
@@ -21,28 +31,30 @@ body {
   flex-direction: column;
   gap: 4px;
   padding: 20px 12px;
-  background: var(--painel);
-  border-right: 1px solid color-mix(in srgb, var(--suave) 25%, transparent);
+  background: var(--menu);
+  border-right: 1px solid var(--borda);
 }
 
 .logo {
   padding: 0 10px 16px;
-  font-size: 1.1rem;
+  font-size: 1.05rem;
+  letter-spacing: -0.01em;
 }
 
 .menu-item {
-  padding: 8px 10px;
+  padding: 7px 10px;
   border: 0;
-  border-radius: 6px;
+  border-radius: var(--raio);
   background: transparent;
   color: inherit;
   font: inherit;
   text-align: left;
   cursor: pointer;
+  transition: background-color 0.12s;
 }
 
 .menu-item:hover {
-  background: color-mix(in srgb, var(--destaque) 12%, transparent);
+  background: var(--apagado);
 }
 
 .conteudo {
@@ -64,8 +76,7 @@ body {
 }
 
 .menu-item.ativo {
-  background: color-mix(in srgb, var(--destaque) 18%, transparent);
-  color: var(--destaque);
+  background: color-mix(in srgb, var(--destaque) 10%, transparent);
   font-weight: 600;
 }
 
@@ -164,19 +175,23 @@ body {
 h2 {
   margin: 0 0 12px;
   font-size: 1.05rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
 }
 
 h3 {
   margin: 0;
   font-size: 0.95rem;
+  font-weight: 600;
 }
 
 .cartao {
   margin: 0 0 16px;
-  padding: 18px 20px;
-  border-radius: 10px;
+  padding: 20px 24px;
+  border-radius: var(--raio-cartao);
   background: var(--painel);
   border: 1px solid var(--borda);
+  box-shadow: var(--sombra);
 }
 
 .cartao.estreito {
@@ -214,24 +229,45 @@ h3 {
 .formulario label {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 6px;
   font-size: 0.85rem;
-  font-weight: 600;
+  font-weight: 500;
 }
 
 .formulario label.largo {
   flex: 1 1 220px;
 }
 
-input,
-select {
-  padding: 7px 9px;
-  border: 1px solid var(--borda-forte);
-  border-radius: 6px;
-  background: var(--fundo);
+/* Campos: os de texto e as listas de escolha (caixas de marcar ficam de fora).
+   `:where` deixa a regra fraca, para cada tela poder ajustar. */
+input:where(:not([type="checkbox"], [type="radio"], [type="color"], [type="range"], [type="file"])),
+select,
+textarea {
+  min-height: 36px;
+  padding: 6px 12px;
+  border: 1px solid var(--borda-campo);
+  border-radius: var(--raio);
+  background: transparent;
+  box-shadow: var(--sombra);
   color: inherit;
   font: inherit;
   font-weight: 400;
+  transition: border-color 0.12s, box-shadow 0.12s;
+}
+
+/* O menu aberto da lista de escolha usa o fundo do tema. */
+select option {
+  background: var(--cartao);
+}
+
+::placeholder {
+  color: var(--suave);
+  opacity: 1;
+}
+
+input[type="checkbox"],
+input[type="radio"] {
+  accent-color: var(--destaque);
 }
 
 input[type="color"] {
@@ -240,11 +276,21 @@ input[type="color"] {
   padding: 2px;
 }
 
+/* Foco do teclado: anel largo e suave em volta, como no shadcn/ui. */
 input:focus-visible,
 select:focus-visible,
+textarea:focus-visible,
 button:focus-visible {
-  outline: 2px solid var(--destaque);
-  outline-offset: 1px;
+  outline: none;
+  border-color: var(--suave);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--suave) 40%, transparent);
+}
+
+input[type="checkbox"]:focus-visible,
+input[type="radio"]:focus-visible {
+  outline: 2px solid var(--suave);
+  outline-offset: 2px;
+  box-shadow: none;
 }
 
 .acoes {
@@ -258,33 +304,51 @@ button:focus-visible {
 
 /* ---------- Botões ---------- */
 
+/* Botões no estilo do shadcn/ui: contorno (padrão), principal e perigo. */
 .botao {
-  padding: 7px 14px;
-  border: 1px solid var(--borda-forte);
-  border-radius: 6px;
-  background: transparent;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 36px;
+  padding: 6px 16px;
+  border: 1px solid var(--borda-campo);
+  border-radius: var(--raio);
+  background: var(--painel);
+  box-shadow: var(--sombra);
   color: inherit;
   font: inherit;
+  font-weight: 500;
   cursor: pointer;
   white-space: nowrap;
+  transition: background-color 0.12s, border-color 0.12s, opacity 0.12s;
 }
 
 .botao:hover {
-  background: color-mix(in srgb, var(--texto) 6%, transparent);
+  background: var(--apagado);
+}
+
+.botao:disabled {
+  opacity: 0.5;
+  cursor: default;
 }
 
 .botao.primario {
-  border-color: var(--destaque);
+  border-color: transparent;
   background: var(--destaque);
   color: var(--sobre-destaque);
 }
 
 .botao.primario:hover {
-  background: color-mix(in srgb, var(--destaque) 85%, #000);
+  background: color-mix(in srgb, var(--destaque) 88%, var(--fundo));
 }
 
 .botao.perigo {
   color: var(--perigo);
+}
+
+.botao.perigo:hover {
+  background: color-mix(in srgb, var(--perigo) 10%, transparent);
 }
 
 .botao-icone {
@@ -353,9 +417,10 @@ button:focus-visible {
   gap: 12px;
   margin-bottom: 16px;
   padding: 10px 14px;
-  border-radius: 8px;
-  background: color-mix(in srgb, var(--perigo) 14%, var(--painel));
-  box-shadow: 0 2px 8px rgb(0 0 0 / 0.15);
+  border: 1px solid color-mix(in srgb, var(--perigo) 35%, transparent);
+  border-radius: var(--raio);
+  background: color-mix(in srgb, var(--perigo) 8%, var(--painel));
+  box-shadow: 0 4px 12px rgb(0 0 0 / 0.1);
 }
 
 /* ---------- Atualizar (menu) ---------- */
@@ -499,24 +564,21 @@ button:focus-visible {
   justify-content: space-between;
   width: 100%;
   margin-top: 12px;
-  padding: 12px 14px;
-  border: 1px solid var(--borda-forte);
-  border-radius: 8px;
-  background: color-mix(in srgb, var(--texto) 3%, transparent);
+  padding: 12px 16px;
+  border: 1px solid var(--borda);
+  border-radius: var(--raio);
+  background: var(--painel);
+  box-shadow: var(--sombra);
   color: inherit;
   font: inherit;
   font-weight: 600;
-  letter-spacing: 0.04em;
   text-align: left;
-  text-transform: uppercase;
   cursor: pointer;
   transition: background-color 0.12s, border-color 0.12s;
 }
 
-.recolhivel-botao:hover,
-.recolhivel-botao:focus-visible {
-  border-color: var(--destaque);
-  background: color-mix(in srgb, var(--destaque) 14%, transparent);
+.recolhivel-botao:hover {
+  background: var(--apagado);
 }
 
 /* Setinha feita com bordas: para baixo fechada, para cima aberta. */

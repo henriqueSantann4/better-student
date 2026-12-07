@@ -36,9 +36,9 @@
 
 .inicio-fila h3 {
   margin: 0 0 2px;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
+  color: var(--suave);
+  font-size: 0.8rem;
+  font-weight: 500;
 }
 
 .inicio-quando {
@@ -90,7 +90,7 @@
   align-items: flex-start;
   justify-content: center;
   padding: 8vh 16px 16px;
-  background: rgba(0, 0, 0, 0.45);
+  background: rgb(0 0 0 / 0.5);
   overflow-y: auto;
 }
 
@@ -98,7 +98,7 @@
   width: 100%;
   max-width: 560px;
   margin: 0;
-  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.35);
+  box-shadow: var(--sombra-janela);
 }
 
 .novidades-lista .novidade {

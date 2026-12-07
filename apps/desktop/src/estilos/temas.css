@@ -9,15 +9,19 @@
  * os temas: só o tom muda, para continuar legível sobre o fundo.
  */
 :root,
-[data-tema="claro"] {
+[data-tema="claro"],
+[data-tema="bege"] {
   color-scheme: light dark;
   font-family: "Segoe UI", system-ui, sans-serif;
-  --fundo: #f6f7f9;
+  /* Cinzas no estilo do shadcn/ui (paleta "zinc"). */
+  --fundo: #ffffff;
   --painel: #ffffff;
   /* Fundo dos cartões que precisam se destacar do fundo da tela. */
   --cartao: #ffffff;
-  --texto: #1c1f24;
-  --suave: #6b7280;
+  /* Menu lateral. */
+  --menu: #fafafa;
+  --texto: #09090b;
+  --suave: #71717a;
   --ok: #257a37;
   --atencao: #f59f00;
   --atencao-texto: #925c00;
@@ -28,14 +32,18 @@
   --sobre-destaque: var(--sobre-destaque-claro);
 }
 
-/* Cor de destaque (padrão: azul). Trocada por `data-destaque` no <html>. */
+/*
+ * Cor de destaque. Padrão: neutro, como o shadcn/ui (botão principal preto no
+ * fundo claro e branco no escuro). Trocada por `data-destaque` no <html>.
+ */
 :root {
-  --destaque-claro: #3b5bdb;
-  --destaque-escuro: #748ffc;
+  --destaque-claro: #18181b;
+  --destaque-escuro: #fafafa;
   --sobre-destaque-claro: #ffffff;
-  --sobre-destaque-escuro: #11131a;
+  --sobre-destaque-escuro: #18181b;
 }
 
+[data-destaque="neutro"] { --destaque-claro: #18181b; --destaque-escuro: #fafafa; }
 [data-destaque="azul"] { --destaque-claro: #3b5bdb; --destaque-escuro: #748ffc; }
 [data-destaque="verde"] { --destaque-claro: #1b7a55; --destaque-escuro: #4fd1a0; }
 [data-destaque="roxo"] { --destaque-claro: #6741d9; --destaque-escuro: #9f86ff; }
@@ -48,6 +56,14 @@
 [data-tema] {
   --borda: color-mix(in srgb, var(--suave) 22%, transparent);
   --borda-forte: color-mix(in srgb, var(--suave) 45%, transparent);
+  /* Borda de campos e botões de contorno: entre as duas. */
+  --borda-campo: color-mix(in srgb, var(--suave) 32%, transparent);
+  /* Fundo de item sob o mouse e de abas (o "muted" do shadcn). */
+  --apagado: color-mix(in srgb, var(--texto) 5%, transparent);
+  --sombra: 0 1px 2px rgb(0 0 0 / 0.06);
+  --sombra-janela: 0 16px 48px rgb(0 0 0 / 0.3);
+  --raio: 8px;
+  --raio-cartao: 12px;
 }
 
 [data-tema="claro"],
@@ -58,11 +74,12 @@
 /* Base dos temas escuros: pelo sistema (sem tema escolhido) ou escolhido em Configurações. */
 @media (prefers-color-scheme: dark) {
   :root:not([data-tema]) {
-    --fundo: #15171c;
-    --painel: #1d2027;
-    --cartao: #252932;
-    --texto: #e8eaed;
-    --suave: #9aa0a6;
+    --fundo: #09090b;
+    --painel: #111113;
+    --cartao: #18181b;
+    --menu: #111113;
+    --texto: #fafafa;
+    --suave: #a1a1aa;
     --ok: #51cf66;
     --atencao-texto: #ffc94d;
     --perigo: #ff6b6b;
@@ -77,11 +94,12 @@
 [data-tema="preto"],
 [data-tema="contraste"] {
   color-scheme: dark;
-  --fundo: #15171c;
-  --painel: #1d2027;
-  --cartao: #252932;
-  --texto: #e8eaed;
-  --suave: #9aa0a6;
+  --fundo: #09090b;
+  --painel: #111113;
+  --cartao: #18181b;
+  --menu: #111113;
+  --texto: #fafafa;
+  --suave: #a1a1aa;
   --ok: #51cf66;
   --atencao: #f59f00;
   --atencao-texto: #ffc94d;
@@ -93,6 +111,7 @@
 [data-tema="azul"] {
   --fundo: #0f1729;
   --painel: #151f38;
+  --menu: #151f38;
   --cartao: #1d2946;
   --texto: #e6ebf5;
   --suave: #9ba8c2;
@@ -101,6 +120,7 @@
 [data-tema="verde"] {
   --fundo: #0f1a15;
   --painel: #15231c;
+  --menu: #15231c;
   --cartao: #1c2e25;
   --texto: #e5eee9;
   --suave: #9bb0a4;
@@ -109,6 +129,7 @@
 [data-tema="preto"] {
   --fundo: #000000;
   --painel: #0b0b0c;
+  --menu: #0b0b0c;
   --cartao: #161618;
   --texto: #e8e8ea;
   --suave: #9a9ba0;
@@ -117,6 +138,7 @@
 [data-tema="bege"] {
   --fundo: #f3ecdf;
   --painel: #faf6ee;
+  --menu: #faf6ee;
   --cartao: #fffbf3;
   --texto: #2b2418;
   --suave: #6e6353;
@@ -129,6 +151,7 @@
 [data-tema="contraste"] {
   --fundo: #000000;
   --painel: #000000;
+  --menu: #000000;
   --cartao: #0e0e0e;
   --texto: #ffffff;
   --suave: #d4d4d4;

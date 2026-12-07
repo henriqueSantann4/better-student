@@ -11,6 +11,7 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), e
 
 ### Mudado
 
+- **Visual novo, no estilo do shadcn/ui:** cinzas neutros, bordas finas, cantos arredondados, sombras discretas e letra de 14 px. Botões, campos, cartões, abas, etiquetas, tabelas e janelas foram refeitos; Claro e Escuro ganharam os cinzas novos. A cor de destaque padrão agora é **Neutro** (botão principal preto no claro e branco no escuro); a azul de antes continua em Configurações, Aparência.
 - No tema claro, o verde, o amarelo e o vermelho ficaram um pouco mais escuros, para ler melhor sobre o fundo. No escuro, o texto dos botões coloridos ficou escuro, pelo mesmo motivo.
 
 ## [1.3.2] (04/12/2026)
