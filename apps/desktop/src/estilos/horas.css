@@ -1,0 +1,89 @@
+/* Horas complementares e envio de atividade. */
+
+/* ---------- Enviar atividade complementar ---------- */
+
+.formulario-suap {
+  max-width: 900px;
+}
+
+.grupo-radio {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px 18px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.grupo-radio legend {
+  width: 100%;
+  margin-bottom: 4px;
+  padding: 0;
+}
+
+.lista-problemas {
+  margin: 0;
+  padding-left: 20px;
+}
+
+
+.formulario .grupo-radio label.linha-marcar {
+  flex-direction: row;
+  align-items: center;
+  gap: 6px;
+}
+
+/* Aviso da vinculação: escolher errado faz as horas não contarem. */
+.destaque-vinculacao {
+  width: 100%;
+  margin: 2px 0 6px;
+  padding: 10px 12px;
+  border-left: 4px solid var(--atencao);
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--atencao) 16%, transparent);
+  color: var(--atencao-texto);
+  font-weight: 600;
+}
+
+/* Horas complementares (aba SUAP). */
+.horas-numeros {
+  margin: 4px 0 8px;
+  font-size: 1.1rem;
+}
+
+.horas-numeros strong {
+  font-size: 1.8rem;
+}
+
+.barra.horas-barra {
+  height: 12px;
+  border-radius: 6px;
+  margin-bottom: 10px;
+}
+
+.horas-tipos .barra {
+  margin-top: 6px;
+}
+
+.horas-valor {
+  flex: none;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Situação de cada atividade complementar (vence o cinza das etiquetas em listas). */
+.item .etiqueta.situacao-deferida {
+  color: var(--ok);
+  background: color-mix(in srgb, var(--ok) 15%, transparent);
+}
+
+.item .etiqueta.situacao-indeferida {
+  color: var(--perigo);
+  background: color-mix(in srgb, var(--perigo) 15%, transparent);
+}
+
+.item .etiqueta.situacao-aguardando {
+  color: var(--atencao-texto);
+  background: color-mix(in srgb, var(--atencao) 20%, transparent);
+}

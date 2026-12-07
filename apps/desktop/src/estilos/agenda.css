@@ -1,0 +1,607 @@
+/* Agenda, calendário e lembretes de tarefa. */
+
+/* ---------- Calendário ---------- */
+
+.mes + .mes {
+  margin-top: 16px;
+}
+
+.mes-nome {
+  margin: 0 0 4px;
+  color: var(--suave);
+  font-size: 0.85rem;
+}
+
+.item.passado {
+  opacity: 0.5;
+}
+
+.item .etiqueta {
+  min-width: 92px;
+  text-align: center;
+  color: var(--suave);
+  background: color-mix(in srgb, var(--suave) 14%, transparent);
+}
+
+.etiqueta.tipo-feriado,
+.etiqueta.tipo-recesso {
+  color: var(--perigo);
+  background: color-mix(in srgb, var(--perigo) 14%, transparent);
+}
+
+.etiqueta.tipo-sabado_letivo,
+.etiqueta.tipo-inicio_aulas,
+.etiqueta.tipo-fim_aulas {
+  color: var(--destaque);
+  background: color-mix(in srgb, var(--destaque) 14%, transparent);
+}
+
+.etiqueta.tipo-prazo,
+.etiqueta.tipo-prova_final {
+  color: var(--atencao-texto);
+  background: color-mix(in srgb, var(--atencao) 20%, transparent);
+}
+
+.botao:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* ---------- Calendário: visão de mês ---------- */
+
+:root {
+  --dia-letivo: color-mix(in srgb, var(--ok) 16%, transparent);
+  --dia-sem-aula: color-mix(in srgb, var(--perigo) 22%, transparent);
+  --dia-sabado: color-mix(in srgb, var(--destaque) 24%, transparent);
+  --dia-prova: color-mix(in srgb, var(--atencao) 38%, transparent);
+  --dia-fechamento: color-mix(in srgb, #e8590c 60%, transparent);
+}
+
+.alternador {
+  display: inline-flex;
+  border: 1px solid var(--borda-forte);
+  border-radius: 6px;
+  overflow: hidden;
+}
+
+.alternador button {
+  padding: 6px 14px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.alternador button + button {
+  border-left: 1px solid var(--borda-forte);
+}
+
+.alternador button.ativo {
+  background: var(--destaque);
+  color: var(--sobre-destaque);
+}
+
+.legenda-calendario {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  margin-bottom: 12px;
+  color: var(--suave);
+}
+
+.legenda-calendario span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.amostra {
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  border: 1px solid var(--borda);
+  border-radius: 3px;
+}
+
+.mes-cartao {
+  display: grid;
+  grid-template-columns: minmax(280px, 380px) 1fr;
+  gap: 28px;
+  align-items: start;
+  scroll-margin-top: 12px;
+}
+
+@media (max-width: 900px) {
+  .mes-cartao {
+    grid-template-columns: 1fr;
+  }
+}
+
+.grade-mes {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 3px;
+  table-layout: fixed;
+}
+
+.grade-mes th {
+  padding-bottom: 4px;
+  color: var(--suave);
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.grade-mes td {
+  position: relative;
+  height: 40px;
+  border-radius: 6px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.grade-mes td[title] {
+  cursor: help;
+}
+
+.ponto {
+  position: absolute;
+  bottom: 4px;
+  left: 50%;
+  width: 5px;
+  height: 5px;
+  margin-left: -2.5px;
+  border-radius: 50%;
+  background: currentColor;
+  opacity: 0.7;
+}
+
+.dia-letivo { background: var(--dia-letivo); }
+.dia-sem_aula { background: var(--dia-sem-aula); }
+.dia-sabado_letivo { background: var(--dia-sabado); }
+.dia-prova_final { background: var(--dia-prova); }
+.dia-fechamento { background: var(--dia-fechamento); }
+.grade-mes td.dia-fora { color: var(--suave); }
+
+.dia-hoje {
+  outline: 2px solid var(--texto);
+  outline-offset: -2px;
+  font-weight: 700;
+}
+
+.mes-eventos .item {
+  padding: 8px 0;
+}
+
+/* ---------- Agenda ---------- */
+
+.contagem {
+  margin-left: 6px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--suave) 18%, transparent);
+  color: var(--suave);
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.grupo-atrasadas h2 { color: var(--perigo); }
+.grupo-hoje h2 { color: var(--atencao-texto); }
+
+.tarefa {
+  margin: 0 0 8px;
+  padding: 10px 12px;
+  border: 1px solid var(--borda);
+  border-left: 4px solid var(--borda-forte);
+  border-radius: 8px;
+  list-style: none;
+}
+
+.tarefa.concluida {
+  opacity: 0.6;
+}
+
+.tarefa.concluida .tarefa-titulo {
+  text-decoration: line-through;
+}
+
+.tarefa-linha {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.marcar {
+  width: 18px;
+  height: 18px;
+  margin-top: 3px;
+  accent-color: var(--destaque);
+  cursor: pointer;
+}
+
+.tarefa-resumo {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.tarefa-titulo {
+  font-weight: 600;
+}
+
+.prioridade-alta {
+  display: inline-block;
+  margin-right: 6px;
+  padding: 0 6px;
+  border-radius: 4px;
+  background: var(--perigo);
+  color: #fff;
+  font-size: 0.8rem;
+}
+
+.tarefa-detalhes {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 10px 0 2px 30px;
+}
+
+.tarefa-descricao {
+  margin: 0;
+  white-space: pre-wrap;
+}
+
+.subtarefas {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.subtarefas li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 4px 0;
+}
+
+.subtarefas label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+}
+
+.riscado {
+  color: var(--suave);
+  text-decoration: line-through;
+}
+
+.nova-subtarefa {
+  display: flex;
+  gap: 8px;
+}
+
+.nova-subtarefa input {
+  flex: 1;
+}
+
+textarea {
+  padding: 7px 9px;
+  border: 1px solid var(--borda-forte);
+  border-radius: 6px;
+  background: var(--fundo);
+  color: inherit;
+  font: inherit;
+  font-weight: 400;
+  resize: vertical;
+}
+
+/* ---------- Entrada rápida da Agenda ---------- */
+
+.entrada-rapida {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.campo-frase {
+  flex: 1 1 320px;
+  padding: 10px 12px;
+  font-size: 1rem;
+}
+
+.previa-frase {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.chip {
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--destaque) 16%, transparent);
+}
+
+.chip.vazio {
+  background: color-mix(in srgb, var(--suave) 14%, transparent);
+  color: var(--suave);
+}
+
+.da-grade {
+  color: var(--suave);
+  font-size: 0.75rem;
+}
+
+.opcoes-disciplina {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.botao.pequeno {
+  padding: 3px 10px;
+  font-size: 0.85rem;
+}
+
+.aviso-frase {
+  color: var(--atencao-texto);
+}
+
+/* Tarefas no calendário */
+
+.marca-tarefa {
+  position: absolute;
+  top: 3px;
+  right: 3px;
+  width: 7px;
+  height: 7px;
+  border-radius: 2px;
+  background: var(--destaque);
+}
+
+.marca-tarefa.prova {
+  background: var(--perigo);
+}
+
+.etiqueta.tarefa-prova {
+  color: var(--perigo);
+  background: color-mix(in srgb, var(--perigo) 14%, transparent);
+}
+
+.etiqueta.tarefa-entrega {
+  color: var(--destaque);
+  background: color-mix(in srgb, var(--destaque) 14%, transparent);
+}
+
+.amostra-tarefa {
+  width: 9px;
+  height: 9px;
+  border: 0;
+  border-radius: 2px;
+  background: var(--perigo);
+}
+
+/* ---------- Agenda com calendário ---------- */
+
+/* O mês grande à esquerda (mais fácil de ler) e as atividades à direita. */
+.agenda-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.3fr) minmax(320px, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+
+@media (max-width: 1000px) {
+  .agenda-layout {
+    grid-template-columns: 1fr;
+  }
+}
+
+.agenda-lado {
+  position: sticky;
+  top: 0;
+}
+
+.agenda-lista > .cartao:first-child {
+  margin-top: 0;
+}
+
+.mini-calendario {
+  margin-top: 0;
+}
+
+.mini-topo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 4px;
+}
+
+.mini-topo h2 {
+  margin: 0;
+  font-size: 1.25rem;
+}
+
+.mini-topo .botao-icone {
+  font-size: 1.5rem;
+}
+
+.mini-calendario .grade-mes {
+  width: 100%;
+}
+
+.mini-calendario .grade-mes th {
+  font-size: 0.9rem;
+}
+
+.mini-calendario .grade-mes td {
+  position: relative;
+  height: 64px;
+  padding: 1px;
+  cursor: default;
+}
+
+.mini-calendario .grade-mes td button {
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: 1.1rem;
+  cursor: pointer;
+}
+
+.mini-calendario .grade-mes td.dia-escolhido button {
+  outline: 2px solid var(--destaque);
+  outline-offset: -2px;
+}
+
+.marca-tarefa.feita {
+  opacity: 0.35;
+}
+
+.mini-acoes {
+  display: flex;
+  justify-content: center;
+  min-height: 4px;
+}
+
+.mini-calendario .legenda-calendario {
+  margin-top: 8px;
+}
+
+.primeira-maiuscula::first-letter {
+  text-transform: uppercase;
+}
+
+
+/* Marcas proporcionais aos dias maiores da Agenda. */
+.mini-calendario .marca-tarefa {
+  top: 7px;
+  right: 7px;
+  width: 10px;
+  height: 10px;
+}
+
+.mini-calendario .ponto {
+  bottom: 8px;
+  width: 7px;
+  height: 7px;
+  margin-left: -3.5px;
+}
+
+/* Título do mês clicável e escolha de mês/ano (como no calendário do Windows). */
+.mini-titulo {
+  padding: 4px 10px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--texto);
+  font: inherit;
+  font-size: 1.25rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.mini-titulo:hover {
+  background: color-mix(in srgb, var(--destaque) 14%, transparent);
+}
+
+.seletor-grade {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.seletor-item {
+  position: relative;
+  height: 84px;
+  border: 1px solid var(--borda);
+  border-radius: 8px;
+  background: var(--painel);
+  color: var(--texto);
+  font: inherit;
+  font-size: 1.1rem;
+  cursor: pointer;
+}
+
+.seletor-item:hover {
+  border-color: var(--destaque);
+}
+
+.seletor-item.aberto {
+  border-color: var(--destaque);
+  color: var(--destaque);
+  font-weight: 700;
+}
+
+.seletor-item.atual {
+  outline: 2px solid var(--texto);
+  outline-offset: -2px;
+}
+
+.seletor-item.fora {
+  color: var(--suave);
+}
+
+.seletor-item .marca-tarefa {
+  top: 8px;
+  right: 8px;
+}
+
+/* Como a nota é calculada (texto do professor, com as quebras de linha). */
+.como-calcula {
+  margin-top: 4px;
+}
+
+.criterios-texto {
+  margin: 6px 0;
+  white-space: pre-line;
+  font-size: 0.9rem;
+  line-height: 1.45;
+}
+
+.como-calcula textarea {
+  width: 100%;
+  font: inherit;
+  font-size: 0.9rem;
+}
+
+/* Lembretes de uma tarefa (formulário da Agenda): uma opção por linha. */
+.grupo-lembretes {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.grupo-lembretes legend {
+  margin-bottom: 4px;
+  padding: 0;
+}
+
+.formulario .grupo-lembretes label.linha-marcar {
+  flex-direction: row;
+  align-items: center;
+  gap: 6px;
+}
+
+.grupo-lembretes .linha {
+  margin-left: 24px;
+}

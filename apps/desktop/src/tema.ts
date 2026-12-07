@@ -1,6 +1,6 @@
 /**
  * Tema da interface (cores de fundo e texto) e cor de destaque (botões, aba
- * escolhida, links). As cores ficam no CSS (`estilos.css`); aqui só a escolha.
+ * escolhida, links). As cores ficam no CSS (`estilos/temas.css`); aqui só a escolha.
  *
  * Fica no localStorage (deste computador), e não no banco, de propósito: o
  * tema precisa ser aplicado antes de o banco abrir, senão a tela pisca na cor

@@ -1,0 +1,140 @@
+/*
+ * Temas. Cada tema é só um conjunto de valores para as variáveis abaixo; as
+ * telas usam as variáveis e nunca uma cor fixa. Os seletores são `[data-tema]`
+ * (e não só `:root`) para a prévia em Configurações poder pintar um quadrinho
+ * com outro tema: o quadrinho recebe o mesmo atributo e as variáveis valem
+ * dentro dele.
+ *
+ * Verde, amarelo e vermelho (ok, atenção, perigo) têm o mesmo sentido em todos
+ * os temas: só o tom muda, para continuar legível sobre o fundo.
+ */
+:root,
+[data-tema="claro"] {
+  color-scheme: light dark;
+  font-family: "Segoe UI", system-ui, sans-serif;
+  --fundo: #f6f7f9;
+  --painel: #ffffff;
+  /* Fundo dos cartões que precisam se destacar do fundo da tela. */
+  --cartao: #ffffff;
+  --texto: #1c1f24;
+  --suave: #6b7280;
+  --ok: #257a37;
+  --atencao: #f59f00;
+  --atencao-texto: #925c00;
+  --perigo: #d02b2b;
+  /* A cor de destaque tem um tom para fundo claro e outro para fundo escuro. */
+  --destaque: var(--destaque-claro);
+  /* Cor do texto sobre um botão pintado com o destaque. */
+  --sobre-destaque: var(--sobre-destaque-claro);
+}
+
+/* Cor de destaque (padrão: azul). Trocada por `data-destaque` no <html>. */
+:root {
+  --destaque-claro: #3b5bdb;
+  --destaque-escuro: #748ffc;
+  --sobre-destaque-claro: #ffffff;
+  --sobre-destaque-escuro: #11131a;
+}
+
+[data-destaque="azul"] { --destaque-claro: #3b5bdb; --destaque-escuro: #748ffc; }
+[data-destaque="verde"] { --destaque-claro: #1b7a55; --destaque-escuro: #4fd1a0; }
+[data-destaque="roxo"] { --destaque-claro: #6741d9; --destaque-escuro: #9f86ff; }
+[data-destaque="laranja"] { --destaque-claro: #b03b0b; --destaque-escuro: #ff9f43; }
+[data-destaque="rosa"] { --destaque-claro: #c2255c; --destaque-escuro: #f783ac; }
+[data-destaque="ciano"] { --destaque-claro: #0b7285; --destaque-escuro: #3bc9db; }
+
+/* Bordas derivadas do texto suave de cada tema. */
+:root,
+[data-tema] {
+  --borda: color-mix(in srgb, var(--suave) 22%, transparent);
+  --borda-forte: color-mix(in srgb, var(--suave) 45%, transparent);
+}
+
+[data-tema="claro"],
+[data-tema="bege"] {
+  color-scheme: light;
+}
+
+/* Base dos temas escuros: pelo sistema (sem tema escolhido) ou escolhido em Configurações. */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-tema]) {
+    --fundo: #15171c;
+    --painel: #1d2027;
+    --cartao: #252932;
+    --texto: #e8eaed;
+    --suave: #9aa0a6;
+    --ok: #51cf66;
+    --atencao-texto: #ffc94d;
+    --perigo: #ff6b6b;
+    --destaque: var(--destaque-escuro);
+    --sobre-destaque: var(--sobre-destaque-escuro);
+  }
+}
+
+[data-tema="escuro"],
+[data-tema="azul"],
+[data-tema="verde"],
+[data-tema="preto"],
+[data-tema="contraste"] {
+  color-scheme: dark;
+  --fundo: #15171c;
+  --painel: #1d2027;
+  --cartao: #252932;
+  --texto: #e8eaed;
+  --suave: #9aa0a6;
+  --ok: #51cf66;
+  --atencao: #f59f00;
+  --atencao-texto: #ffc94d;
+  --perigo: #ff6b6b;
+  --destaque: var(--destaque-escuro);
+  --sobre-destaque: var(--sobre-destaque-escuro);
+}
+
+[data-tema="azul"] {
+  --fundo: #0f1729;
+  --painel: #151f38;
+  --cartao: #1d2946;
+  --texto: #e6ebf5;
+  --suave: #9ba8c2;
+}
+
+[data-tema="verde"] {
+  --fundo: #0f1a15;
+  --painel: #15231c;
+  --cartao: #1c2e25;
+  --texto: #e5eee9;
+  --suave: #9bb0a4;
+}
+
+[data-tema="preto"] {
+  --fundo: #000000;
+  --painel: #0b0b0c;
+  --cartao: #161618;
+  --texto: #e8e8ea;
+  --suave: #9a9ba0;
+}
+
+[data-tema="bege"] {
+  --fundo: #f3ecdf;
+  --painel: #faf6ee;
+  --cartao: #fffbf3;
+  --texto: #2b2418;
+  --suave: #6e6353;
+  --ok: #2a7a3a;
+  --atencao-texto: #8f5a00;
+  --perigo: #c92a2a;
+}
+
+/* Alto contraste: texto branco no preto, bordas fortes e tons mais vivos. */
+[data-tema="contraste"] {
+  --fundo: #000000;
+  --painel: #000000;
+  --cartao: #0e0e0e;
+  --texto: #ffffff;
+  --suave: #d4d4d4;
+  --borda: color-mix(in srgb, var(--suave) 60%, transparent);
+  --borda-forte: var(--suave);
+  --ok: #69db7c;
+  --atencao-texto: #ffd43b;
+  --perigo: #ff8787;
+}

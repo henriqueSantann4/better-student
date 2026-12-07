@@ -1,7 +1,7 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import "./i18n";
-import "./estilos.css";
+import "./estilos/index.css";
 import { App } from "./App";
 import { Atualizador } from "./atualizacao";
 import { aplicarDestaque, aplicarTema, destaqueSalvo, temaSalvo } from "./tema";

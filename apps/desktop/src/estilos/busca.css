@@ -1,0 +1,72 @@
+/* Busca em tudo (Ctrl+K). */
+
+/* ---------- Busca em tudo ---------- */
+
+.menu-buscar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  margin-top: 4px;
+  text-align: left;
+}
+
+.menu-buscar span {
+  flex: 1;
+}
+
+.busca-tudo {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: 640px;
+  max-height: 80vh;
+  margin: 0;
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.35);
+}
+
+.busca-tudo > input {
+  width: 100%;
+  padding: 10px 12px;
+  font-size: 1.05rem;
+}
+
+.busca-resultados {
+  flex: 1;
+  min-height: 0;
+  margin-top: 10px;
+  overflow-y: auto;
+}
+
+.busca-resultados h3 {
+  margin: 12px 0 4px;
+}
+
+.busca-item {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  padding: 7px 10px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+.busca-item[aria-selected="true"] {
+  background: color-mix(in srgb, var(--destaque) 18%, transparent);
+}
+
+.busca-teclas {
+  margin: 10px 0 0;
+}
+
+/* Nota refeita pelo app: o boletim do SUAP ainda não acompanhou. */
+.nota-adiantada > span[aria-hidden] {
+  margin-left: 1px;
+  color: var(--destaque);
+}

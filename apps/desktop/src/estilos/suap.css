@@ -1,0 +1,125 @@
+/* Importação e busca no SUAP. */
+
+/* ---------- Importação do SUAP ---------- */
+
+.empurrar-direita {
+  margin-left: auto;
+}
+
+.passos {
+  margin: 0 0 12px;
+  padding-left: 20px;
+  color: var(--suave);
+}
+
+.importar-entradas {
+  align-items: stretch;
+}
+
+.importar-entradas .botao {
+  display: flex;
+  align-items: center;
+}
+
+.area-colar {
+  flex: 1 1 240px;
+  padding: 8px 10px;
+  border: 1px dashed var(--borda-forte);
+  border-radius: 6px;
+  background: var(--fundo);
+  color: inherit;
+  font: inherit;
+  resize: none;
+  cursor: pointer;
+}
+
+.area-colar:focus {
+  border-color: var(--destaque);
+  outline: none;
+}
+
+.tabela-rolagem {
+  overflow-x: auto;
+  margin: 8px 0;
+}
+
+.tabela {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.9rem;
+}
+
+.tabela th,
+.tabela td {
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--borda);
+  text-align: left;
+}
+
+.tabela th {
+  color: var(--suave);
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.tabela .numero {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.sucesso {
+  margin: 0 0 12px;
+  color: var(--ok);
+}
+
+.texto-perigo {
+  color: var(--perigo);
+}
+
+.link {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--destaque);
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+/* Seção recolhível: os cartões de dentro perdem a moldura própria. */
+.recolhivel > summary {
+  cursor: pointer;
+  list-style-position: outside;
+  margin-left: 16px;
+}
+
+.recolhivel > .cartao {
+  margin: 16px 0 0;
+  padding: 16px 0 0;
+  border: 0;
+  border-top: 1px solid var(--borda);
+  border-radius: 0;
+  background: none;
+}
+
+/* ---------- Busca automática no SUAP ---------- */
+
+.automatico {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.automatico .formulario {
+  margin-top: 6px;
+  min-width: 320px;
+}
+
+.separador {
+  width: 100%;
+  margin-top: 8px;
+  padding-top: 12px;
+  border-top: 1px solid var(--borda);
+}

@@ -1,0 +1,35 @@
+/* Grade horária. */
+
+/* ---------- Grade semanal ---------- */
+
+.semana {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+  gap: 10px;
+}
+
+.dia {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.dia-nome {
+  font-size: 0.9rem;
+}
+
+.aula {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  padding: 8px 24px 8px 10px;
+  border-left: 4px solid var(--destaque);
+  border-radius: 6px;
+  background: var(--fundo);
+}
+
+.aula .botao-icone {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+}

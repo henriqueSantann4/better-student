@@ -1,0 +1,177 @@
+/* Instituição e Configurações. */
+
+/* ---------- Instituição e Configurações ---------- */
+
+.instituicao-resumo {
+  margin: 4px 0 0;
+  padding-left: 18px;
+  color: var(--suave);
+}
+
+.caixa-marcar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.config-contas {
+  margin-top: 14px;
+}
+
+.opcoes-tema {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.aparencia-rotulo {
+  margin: 4px 0 8px;
+  font-size: 0.95rem;
+}
+
+.aparencia-rotulo + .pequeno {
+  margin: -4px 0 8px;
+}
+
+.opcoes-tema + .aparencia-rotulo {
+  margin-top: 20px;
+}
+
+.opcao-tema {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 150px;
+  padding: 8px;
+  border: 1px solid var(--borda-forte);
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.opcao-tema-nome {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.opcao-tema.ativa,
+.opcao-destaque.ativa {
+  border-color: var(--destaque);
+  box-shadow: 0 0 0 1px var(--destaque);
+}
+
+.opcao-tema input,
+.opcao-destaque input {
+  accent-color: var(--destaque);
+}
+
+/* Miniatura do tema: menu à esquerda e um painel com texto e botão. */
+.previa-tema {
+  display: flex;
+  height: 64px;
+  overflow: hidden;
+  border: 1px solid var(--borda);
+  border-radius: 6px;
+}
+
+.previa-tema-parte {
+  display: flex;
+  flex: 1;
+  gap: 4px;
+  padding: 4px;
+  background: var(--fundo);
+}
+
+.previa-tema-menu {
+  width: 22%;
+  border-radius: 3px;
+  background: var(--painel);
+}
+
+.previa-tema-corpo {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 5px;
+  padding: 6px;
+  border: 1px solid var(--borda);
+  border-radius: 3px;
+  background: var(--painel);
+}
+
+.previa-tema-linha {
+  height: 5px;
+  border-radius: 3px;
+  background: var(--texto);
+}
+
+.previa-tema-linha.curta {
+  width: 60%;
+  background: var(--suave);
+}
+
+.previa-tema-botao {
+  width: 40%;
+  height: 10px;
+  margin-top: auto;
+  border-radius: 3px;
+  background: var(--destaque);
+}
+
+.opcoes-destaque {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.opcao-destaque {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  border: 1px solid var(--borda-forte);
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+/* Metade com o tom para fundo claro, metade com o tom para fundo escuro. */
+.amostra-destaque {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, var(--destaque-claro) 50%, var(--destaque-escuro) 50%);
+}
+
+/* Abas de Configurações: no topo, ao lado do título. */
+.cabecalho-config {
+  align-items: center;
+}
+
+.abas-config {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.abas-config button {
+  padding: 8px 18px;
+  border: 1px solid var(--borda);
+  border-radius: 8px;
+  background: none;
+  color: var(--suave);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.abas-config button:hover {
+  color: var(--texto);
+  border-color: var(--suave);
+}
+
+.abas-config button.ativo {
+  color: var(--texto);
+  border-color: var(--destaque);
+  background: color-mix(in srgb, var(--destaque) 15%, transparent);
+}

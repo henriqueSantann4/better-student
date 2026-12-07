@@ -1,0 +1,244 @@
+/* Notas, janela de Detalhes e simulador "Quanto preciso tirar". */
+
+/* ---------- Notas ---------- */
+
+.notas-suap {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 20px;
+  margin: 4px 0 0;
+}
+
+.notas-suap div {
+  display: flex;
+  flex-direction: column;
+}
+
+.notas-suap dd {
+  margin: 0;
+  font-size: 1.25rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.notas-suap .destaque dd {
+  color: var(--destaque);
+}
+
+.notas-detalhe {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--suave) 8%, transparent);
+}
+
+.notas-etapa {
+  margin: 0 0 4px;
+  font-size: 0.9rem;
+}
+
+.notas-legenda {
+  margin: 0 0 4px;
+  padding-left: 18px;
+}
+
+.notas-tabela td {
+  padding-top: 4px;
+  padding-bottom: 4px;
+}
+
+.notas-conta {
+  margin: 6px 0 0;
+}
+
+.notas-subtitulo {
+  margin: 10px 0 0;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+
+
+
+
+
+
+
+.sem-quebra {
+  white-space: nowrap;
+}
+
+
+.campo-nota {
+  width: 5.5em;
+  text-align: right;
+}
+
+
+
+.texto-ok {
+  color: var(--ok);
+}
+
+/* Notas como boletim: uma linha por disciplina, os detalhes numa janela. */
+.boletim-cartao {
+  padding: 4px 8px;
+  background: var(--cartao);
+}
+
+/* Linhas do boletim com o dobro da altura de uma tabela comum: é a tela principal de Notas. */
+.boletim {
+  font-size: 1rem;
+}
+
+.boletim th {
+  padding: 12px 14px;
+  font-size: 0.85rem;
+}
+
+.boletim td {
+  vertical-align: middle;
+  padding: 24px 14px;
+}
+
+.boletim td.numero {
+  font-size: 1.15rem;
+}
+
+.boletim td.pequeno {
+  font-size: 0.9rem;
+}
+
+.boletim-acao .botao {
+  padding: 8px 16px;
+}
+
+.boletim tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.boletim tbody tr:hover td {
+  background: color-mix(in srgb, var(--suave) 6%, transparent);
+}
+
+.boletim-disciplina {
+  border-left: 4px solid var(--destaque);
+  min-width: 200px;
+}
+
+.boletim-final {
+  font-weight: 700;
+}
+
+.boletim-acao {
+  text-align: right;
+  width: 1%;
+  white-space: nowrap;
+}
+
+.janela-notas {
+  width: 100%;
+  max-width: 720px;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  border-top: 4px solid var(--destaque);
+  background: var(--cartao);
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.35);
+}
+
+.janela-notas-topo {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.janela-notas-topo h2 {
+  margin: 0;
+}
+
+.janela-notas h3.notas-subtitulo {
+  margin: 12px 0 0;
+  font-size: 1rem;
+}
+
+/* Simulador "Quanto preciso tirar": média à esquerda, notas e conta à direita. */
+.simulador {
+  display: grid;
+  grid-template-columns: minmax(220px, 320px) minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+
+.simulador > .cartao {
+  margin: 0;
+}
+
+.simulador-media {
+  position: sticky;
+  top: 16px;
+  grid-row: span 2;
+  border-top: 4px solid var(--borda-forte);
+}
+
+.simulador-media.aprovado {
+  border-top-color: var(--ok);
+}
+
+.simulador-media.recuperacao {
+  border-top-color: var(--atencao);
+}
+
+.simulador-media.reprovado {
+  border-top-color: var(--perigo);
+}
+
+.simulador-media-campo {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.simulador-media-valor {
+  width: 100%;
+  font-size: 2.6rem;
+  font-weight: 700;
+  text-align: center;
+}
+
+.simulador-situacao {
+  display: block;
+  margin: 10px 0 0;
+  font-size: 1.2rem;
+  text-align: center;
+}
+
+.simulador-tabela td {
+  padding: 10px 8px;
+  vertical-align: middle;
+}
+
+.simulador-fechada {
+  opacity: 0.65;
+}
+
+.simulador-conta input {
+  width: 100%;
+  font-family: Consolas, monospace;
+}
+
+@media (max-width: 1200px) {
+  .simulador {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .simulador-media {
+    position: static;
+    grid-row: auto;
+  }
+}

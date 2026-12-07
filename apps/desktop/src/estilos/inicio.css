@@ -1,0 +1,323 @@
+/* Início e a caixa "Enquanto você estava fora". */
+
+/* ---------- Início ---------- */
+
+.inicio-cabecalho {
+  align-items: baseline;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.inicio-cabecalho .suave::first-letter {
+  text-transform: uppercase;
+}
+
+.inicio-grade {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: 16px;
+  align-items: start;
+}
+
+.inicio-cartao h2 {
+  margin-top: 0;
+}
+
+.inicio-hora {
+  flex: none;
+  width: 3.2em;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+
+.inicio-fila + .inicio-fila {
+  margin-top: 10px;
+}
+
+.inicio-fila h3 {
+  margin: 0 0 2px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.inicio-quando {
+  flex: none;
+  white-space: nowrap;
+}
+
+.inicio-avisos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0 0 16px;
+  padding: 0;
+  list-style: none;
+}
+
+.inicio-aviso {
+  padding: 6px 12px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  font: inherit;
+  font-size: 0.875rem;
+  cursor: pointer;
+  color: var(--destaque);
+  background: color-mix(in srgb, var(--destaque) 12%, transparent);
+}
+
+.inicio-aviso.atencao {
+  color: var(--atencao-texto);
+  background: color-mix(in srgb, var(--atencao) 18%, transparent);
+}
+
+.inicio-aviso.perigo {
+  color: var(--perigo);
+  background: color-mix(in srgb, var(--perigo) 14%, transparent);
+}
+
+.inicio-aviso:hover {
+  border-color: currentColor;
+}
+
+/* ---------- Caixa "Enquanto você estava fora" ---------- */
+
+.sobreposto {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding: 8vh 16px 16px;
+  background: rgba(0, 0, 0, 0.45);
+  overflow-y: auto;
+}
+
+.caixa-novidades {
+  width: 100%;
+  max-width: 560px;
+  margin: 0;
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.35);
+}
+
+.novidades-lista .novidade {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  width: 100%;
+  padding: 6px 0;
+  border: 0;
+  background: none;
+  color: var(--texto);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.novidades-lista .novidade:hover .item-texto > span:first-child {
+  text-decoration: underline;
+}
+
+.novidades-nada {
+  margin: 12px 0;
+  font-weight: 600;
+}
+
+.aviso-linha {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 4px 0;
+}
+
+.aviso-linha.perigo .aviso-texto {
+  color: var(--perigo);
+}
+
+.aviso-texto {
+  text-align: left;
+}
+
+/* ---------- Avisos do Início com check ---------- */
+
+.inicio-aviso {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 0;
+}
+
+.inicio-aviso-texto,
+.inicio-aviso-visto {
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.inicio-aviso-texto {
+  padding: 6px 4px 6px 14px;
+}
+
+.inicio-aviso-visto {
+  padding: 6px 12px 6px 6px;
+  opacity: 0.6;
+}
+
+.inicio-aviso-visto:hover {
+  opacity: 1;
+}
+
+/* ---------- Início: quatro quadros (aulas, prazos, notificações, e-mails) ---------- */
+
+.inicio-grade {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+@media (max-width: 900px) {
+  .inicio-grade {
+    grid-template-columns: 1fr;
+  }
+}
+
+.notificacoes {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.notificacao {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--borda);
+}
+
+.notificacao:last-child {
+  border-bottom: 0;
+}
+
+.notificacao-abrir {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  flex-direction: column;
+  gap: 2px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--texto);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.notificacao-abrir:hover .notificacao-titulo {
+  text-decoration: underline;
+}
+
+.notificacao-titulo {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.notificacao-linha {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.notificacao-marca {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  margin-top: 7px;
+  border-radius: 50%;
+  background: var(--destaque);
+}
+
+.notificacao.perigo .notificacao-marca {
+  background: var(--perigo);
+}
+
+.notificacao.atencao .notificacao-marca {
+  background: var(--atencao);
+}
+
+.notificacao.lida {
+  opacity: 0.5;
+}
+
+.notificacao.lida .notificacao-titulo {
+  font-weight: 400;
+}
+
+.notificacao.lida .notificacao-marca {
+  background: transparent;
+  outline: 1px solid var(--suave);
+}
+
+.notificacao-check {
+  flex: none;
+  padding: 2px 8px;
+  border: 1px solid var(--borda);
+  border-radius: 6px;
+  background: none;
+  color: var(--suave);
+  font: inherit;
+  font-size: 0.8rem;
+  cursor: pointer;
+}
+
+.notificacao-check:hover {
+  border-color: var(--destaque);
+  color: var(--destaque);
+}
+
+.inicio-quadro-lista {
+  max-height: 420px;
+  overflow-y: auto;
+}
+
+.inicio-coluna {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.inicio-coluna > .cartao {
+  margin: 0;
+}
+
+/* Próximos prazos do Início: a linha sob o mouse fica destacada, e o "Abrir"
+   (azul, o destaque do app) aparece nela. Também com o teclado (foco). */
+.inicio-fila .item {
+  margin: 0 -10px;
+  padding-right: 10px;
+  padding-left: 10px;
+  border-radius: 8px;
+  transition: background-color 0.12s;
+}
+
+.inicio-fila .item:hover,
+.inicio-fila .item:focus-within {
+  background: color-mix(in srgb, var(--destaque) 12%, transparent);
+}
+
+.inicio-abrir {
+  visibility: hidden;
+  padding: 8px 18px;
+  font-weight: 600;
+}
+
+.item:hover .inicio-abrir,
+.item:focus-within .inicio-abrir {
+  visibility: visible;
+}

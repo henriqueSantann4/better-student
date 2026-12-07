@@ -1,0 +1,25 @@
+/*
+ * Todos os estilos do app, um arquivo por tela. No build o Vite junta tudo num
+ * arquivo só, então dividir não pesa nada.
+ *
+ * A ORDEM IMPORTA: com duas regras de mesma força, vale a que vem por último.
+ * Primeiro os temas (variáveis de cor), depois a base (peças usadas por várias
+ * telas) e só então as telas, que podem ajustar a base. Cada tela mexe só nas
+ * classes dela.
+ */
+@import "./temas.css";
+@import "./base.css";
+@import "./grade.css";
+@import "./faltas.css";
+@import "./suap.css";
+@import "./agenda.css";
+@import "./email.css";
+@import "./notas.css";
+@import "./configuracoes.css";
+@import "./inicio.css";
+@import "./materiais.css";
+@import "./horas.css";
+@import "./atividades.css";
+@import "./chat.css";
+@import "./busca.css";
+@import "./materias.css";
