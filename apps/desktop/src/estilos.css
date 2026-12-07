@@ -1,4 +1,15 @@
-:root {
+/*
+ * Temas. Cada tema é só um conjunto de valores para as variáveis abaixo; as
+ * telas usam as variáveis e nunca uma cor fixa. Os seletores são `[data-tema]`
+ * (e não só `:root`) para a prévia em Configurações poder pintar um quadrinho
+ * com outro tema: o quadrinho recebe o mesmo atributo e as variáveis valem
+ * dentro dele.
+ *
+ * Verde, amarelo e vermelho (ok, atenção, perigo) têm o mesmo sentido em todos
+ * os temas: só o tom muda, para continuar legível sobre o fundo.
+ */
+:root,
+[data-tema="claro"] {
   color-scheme: light dark;
   font-family: "Segoe UI", system-ui, sans-serif;
   --fundo: #f6f7f9;
@@ -7,45 +18,125 @@
   --cartao: #ffffff;
   --texto: #1c1f24;
   --suave: #6b7280;
-  --destaque: #3b5bdb;
-  --borda: color-mix(in srgb, var(--suave) 22%, transparent);
-  --borda-forte: color-mix(in srgb, var(--suave) 45%, transparent);
-  --ok: #2b8a3e;
+  --ok: #257a37;
   --atencao: #f59f00;
-  --atencao-texto: #a86700;
-  --perigo: #e03131;
+  --atencao-texto: #925c00;
+  --perigo: #d02b2b;
+  /* A cor de destaque tem um tom para fundo claro e outro para fundo escuro. */
+  --destaque: var(--destaque-claro);
+  /* Cor do texto sobre um botão pintado com o destaque. */
+  --sobre-destaque: var(--sobre-destaque-claro);
 }
 
-/* Escuro: pelo sistema (se o usuário não escolheu "claro") ou escolhido em Configurações. */
+/* Cor de destaque (padrão: azul). Trocada por `data-destaque` no <html>. */
+:root {
+  --destaque-claro: #3b5bdb;
+  --destaque-escuro: #748ffc;
+  --sobre-destaque-claro: #ffffff;
+  --sobre-destaque-escuro: #11131a;
+}
+
+[data-destaque="azul"] { --destaque-claro: #3b5bdb; --destaque-escuro: #748ffc; }
+[data-destaque="verde"] { --destaque-claro: #1b7a55; --destaque-escuro: #4fd1a0; }
+[data-destaque="roxo"] { --destaque-claro: #6741d9; --destaque-escuro: #9f86ff; }
+[data-destaque="laranja"] { --destaque-claro: #b03b0b; --destaque-escuro: #ff9f43; }
+[data-destaque="rosa"] { --destaque-claro: #c2255c; --destaque-escuro: #f783ac; }
+[data-destaque="ciano"] { --destaque-claro: #0b7285; --destaque-escuro: #3bc9db; }
+
+/* Bordas derivadas do texto suave de cada tema. */
+:root,
+[data-tema] {
+  --borda: color-mix(in srgb, var(--suave) 22%, transparent);
+  --borda-forte: color-mix(in srgb, var(--suave) 45%, transparent);
+}
+
+[data-tema="claro"],
+[data-tema="bege"] {
+  color-scheme: light;
+}
+
+/* Base dos temas escuros: pelo sistema (sem tema escolhido) ou escolhido em Configurações. */
 @media (prefers-color-scheme: dark) {
-  :root:not([data-tema="claro"]) {
+  :root:not([data-tema]) {
     --fundo: #15171c;
     --painel: #1d2027;
     --cartao: #252932;
     --texto: #e8eaed;
     --suave: #9aa0a6;
-    --destaque: #748ffc;
     --ok: #51cf66;
     --atencao-texto: #ffc94d;
     --perigo: #ff6b6b;
+    --destaque: var(--destaque-escuro);
+    --sobre-destaque: var(--sobre-destaque-escuro);
   }
 }
 
-:root[data-tema="escuro"] {
+[data-tema="escuro"],
+[data-tema="azul"],
+[data-tema="verde"],
+[data-tema="preto"],
+[data-tema="contraste"] {
   color-scheme: dark;
   --fundo: #15171c;
   --painel: #1d2027;
   --cartao: #252932;
   --texto: #e8eaed;
   --suave: #9aa0a6;
-  --destaque: #748ffc;
   --ok: #51cf66;
+  --atencao: #f59f00;
   --atencao-texto: #ffc94d;
   --perigo: #ff6b6b;
+  --destaque: var(--destaque-escuro);
+  --sobre-destaque: var(--sobre-destaque-escuro);
 }
 
-:root[data-tema="claro"] {
-  color-scheme: light;
+[data-tema="azul"] {
+  --fundo: #0f1729;
+  --painel: #151f38;
+  --cartao: #1d2946;
+  --texto: #e6ebf5;
+  --suave: #9ba8c2;
+}
+
+[data-tema="verde"] {
+  --fundo: #0f1a15;
+  --painel: #15231c;
+  --cartao: #1c2e25;
+  --texto: #e5eee9;
+  --suave: #9bb0a4;
+}
+
+[data-tema="preto"] {
+  --fundo: #000000;
+  --painel: #0b0b0c;
+  --cartao: #161618;
+  --texto: #e8e8ea;
+  --suave: #9a9ba0;
+}
+
+[data-tema="bege"] {
+  --fundo: #f3ecdf;
+  --painel: #faf6ee;
+  --cartao: #fffbf3;
+  --texto: #2b2418;
+  --suave: #6e6353;
+  --ok: #2a7a3a;
+  --atencao-texto: #8f5a00;
+  --perigo: #c92a2a;
+}
+
+/* Alto contraste: texto branco no preto, bordas fortes e tons mais vivos. */
+[data-tema="contraste"] {
+  --fundo: #000000;
+  --painel: #000000;
+  --cartao: #0e0e0e;
+  --texto: #ffffff;
+  --suave: #d4d4d4;
+  --borda: color-mix(in srgb, var(--suave) 60%, transparent);
+  --borda-forte: var(--suave);
+  --ok: #69db7c;
+  --atencao-texto: #ffd43b;
+  --perigo: #ff8787;
 }
 
 * {
@@ -324,7 +415,7 @@ button:focus-visible {
 .botao.primario {
   border-color: var(--destaque);
   background: var(--destaque);
-  color: #fff;
+  color: var(--sobre-destaque);
 }
 
 .botao.primario:hover {
@@ -710,7 +801,7 @@ button:focus-visible {
 
 .alternador button.ativo {
   background: var(--destaque);
-  color: #fff;
+  color: var(--sobre-destaque);
 }
 
 .legenda-calendario {
@@ -921,7 +1012,7 @@ button:focus-visible {
   height: 36px;
   border-radius: 50%;
   background: var(--destaque);
-  color: #fff;
+  color: var(--sobre-destaque);
   font-size: 0.8rem;
   font-weight: 700;
 }
@@ -1022,7 +1113,7 @@ button:focus-visible {
   padding: 1px 8px;
   border-radius: 999px;
   background: var(--destaque);
-  color: #fff;
+  color: var(--sobre-destaque);
   font-size: 0.75rem;
 }
 
@@ -1549,23 +1640,122 @@ textarea {
   gap: 8px;
 }
 
+.aparencia-rotulo {
+  margin: 4px 0 8px;
+  font-size: 0.95rem;
+}
+
+.aparencia-rotulo + .pequeno {
+  margin: -4px 0 8px;
+}
+
+.opcoes-tema + .aparencia-rotulo {
+  margin-top: 20px;
+}
+
 .opcao-tema {
   display: flex;
-  align-items: center;
-  gap: 6px;
-  padding: 8px 14px;
+  flex-direction: column;
+  gap: 8px;
+  width: 150px;
+  padding: 8px;
   border: 1px solid var(--borda-forte);
   border-radius: 8px;
   cursor: pointer;
 }
 
-.opcao-tema.ativa {
-  border-color: var(--destaque);
-  color: var(--destaque);
+.opcao-tema-nome {
+  display: flex;
+  align-items: center;
+  gap: 6px;
 }
 
-.opcao-tema input {
+.opcao-tema.ativa,
+.opcao-destaque.ativa {
+  border-color: var(--destaque);
+  box-shadow: 0 0 0 1px var(--destaque);
+}
+
+.opcao-tema input,
+.opcao-destaque input {
   accent-color: var(--destaque);
+}
+
+/* Miniatura do tema: menu à esquerda e um painel com texto e botão. */
+.previa-tema {
+  display: flex;
+  height: 64px;
+  overflow: hidden;
+  border: 1px solid var(--borda);
+  border-radius: 6px;
+}
+
+.previa-tema-parte {
+  display: flex;
+  flex: 1;
+  gap: 4px;
+  padding: 4px;
+  background: var(--fundo);
+}
+
+.previa-tema-menu {
+  width: 22%;
+  border-radius: 3px;
+  background: var(--painel);
+}
+
+.previa-tema-corpo {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 5px;
+  padding: 6px;
+  border: 1px solid var(--borda);
+  border-radius: 3px;
+  background: var(--painel);
+}
+
+.previa-tema-linha {
+  height: 5px;
+  border-radius: 3px;
+  background: var(--texto);
+}
+
+.previa-tema-linha.curta {
+  width: 60%;
+  background: var(--suave);
+}
+
+.previa-tema-botao {
+  width: 40%;
+  height: 10px;
+  margin-top: auto;
+  border-radius: 3px;
+  background: var(--destaque);
+}
+
+.opcoes-destaque {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.opcao-destaque {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  border: 1px solid var(--borda-forte);
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+/* Metade com o tom para fundo claro, metade com o tom para fundo escuro. */
+.amostra-destaque {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, var(--destaque-claro) 50%, var(--destaque-escuro) 50%);
 }
 
 /* ---------- Início ---------- */

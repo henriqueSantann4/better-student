@@ -7,6 +7,11 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), e
 ### Novo
 
 - **Matérias:** a nova aba, logo abaixo de Atividades, mostra um cartão por matéria com a nota, as faltas em dias e a próxima prova ou entrega. Clique numa matéria para ver tudo dela numa página só: nota, situação, professor e horários, provas e entregas, notas (com o "Quanto preciso tirar"), faltas por dia, materiais e as mensagens do professor no SUAP, com um botão para conversar com ele no Chat. Os semestres anteriores aparecem na caixa de semestre. Na busca e nas aulas do Início, o nome da matéria abre a página dela.
+- **Temas e cor de destaque:** em Configurações, Aparência, além de claro, escuro e igual ao do sistema, há os temas bege, azul escuro, verde escuro, preto e alto contraste, cada um com uma prévia. A cor de destaque (botões, aba escolhida e links) pode ser azul, verde, roxo, laranja, rosa ou ciano, com qualquer tema.
+
+### Mudado
+
+- No tema claro, o verde, o amarelo e o vermelho ficaram um pouco mais escuros, para ler melhor sobre o fundo. No escuro, o texto dos botões coloridos ficou escuro, pelo mesmo motivo.
 
 ## [1.3.2] (04/12/2026)
 

@@ -4,9 +4,10 @@ import "./i18n";
 import "./estilos.css";
 import { App } from "./App";
 import { Atualizador } from "./atualizacao";
-import { aplicarTema, temaSalvo } from "./tema";
+import { aplicarDestaque, aplicarTema, destaqueSalvo, temaSalvo } from "./tema";
 
 aplicarTema(temaSalvo(), false);
+aplicarDestaque(destaqueSalvo(), false);
 
 const raiz = document.getElementById("root");
 if (!raiz) throw new Error("Elemento #root não encontrado");

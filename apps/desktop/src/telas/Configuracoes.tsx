@@ -29,7 +29,7 @@ import { formatarNota } from "../formatos";
 import { PERFIS } from "../instituicoes";
 import { desconectar as desconectarMoodle, estaConectado as moodleConectado, moodleDisponivel } from "../moodle/api";
 import { caminhoCompleto, materiaisDisponivel, pastaPadrao } from "../materiais";
-import { aplicarTema, temaSalvo, type Tema } from "../tema";
+import { aplicarDestaque, aplicarTema, destaqueSalvo, DESTAQUES, temaSalvo, TEMAS, type Destaque, type Tema } from "../tema";
 import { inicioDisponivel, inicioLigado, ligarInicio } from "../inicioWindows";
 import { SeletorInstituicao } from "./EscolherInstituicao";
 
@@ -692,24 +692,70 @@ function Notificacoes() {
   );
 }
 
+/**
+ * Quadrinho com as cores do tema: o atributo `data-tema` faz as variáveis do
+ * CSS valerem só dentro dele. "Igual ao do sistema" mostra claro e escuro.
+ */
+function PreviaTema({ tema }: { tema: Tema }) {
+  const partes: Tema[] = tema === "sistema" ? ["claro", "escuro"] : [tema];
+  return (
+    <span className="previa-tema" aria-hidden="true">
+      {partes.map((p) => (
+        <span key={p} className="previa-tema-parte" data-tema={p}>
+          <span className="previa-tema-menu" />
+          <span className="previa-tema-corpo">
+            <span className="previa-tema-linha" />
+            <span className="previa-tema-linha curta" />
+            <span className="previa-tema-botao" />
+          </span>
+        </span>
+      ))}
+    </span>
+  );
+}
+
 function Aparencia() {
   const { t } = useTranslation();
   const [tema, setTema] = useState<Tema>(temaSalvo);
+  const [destaque, setDestaque] = useState<Destaque>(destaqueSalvo);
   return (
     <Secao titulo={t("config.aparencia.titulo")}>
+      <h4 className="aparencia-rotulo">{t("config.aparencia.tema")}</h4>
       <div className="opcoes-tema" role="radiogroup" aria-label={t("config.aparencia.tema")}>
-        {(["sistema", "claro", "escuro"] as const).map((opcao) => (
+        {TEMAS.map((opcao) => (
           <label key={opcao} className={`opcao-tema ${tema === opcao ? "ativa" : ""}`}>
+            <PreviaTema tema={opcao} />
+            <span className="opcao-tema-nome">
+              <input
+                type="radio"
+                name="tema"
+                checked={tema === opcao}
+                onChange={() => {
+                  setTema(opcao);
+                  aplicarTema(opcao);
+                }}
+              />
+              {t(`config.aparencia.temas.${opcao}`)}
+            </span>
+          </label>
+        ))}
+      </div>
+      <h4 className="aparencia-rotulo">{t("config.aparencia.destaque")}</h4>
+      <p className="pequeno suave">{t("config.aparencia.destaqueDica")}</p>
+      <div className="opcoes-destaque" role="radiogroup" aria-label={t("config.aparencia.destaque")}>
+        {DESTAQUES.map((opcao) => (
+          <label key={opcao} className={`opcao-destaque ${destaque === opcao ? "ativa" : ""}`}>
             <input
               type="radio"
-              name="tema"
-              checked={tema === opcao}
+              name="destaque"
+              checked={destaque === opcao}
               onChange={() => {
-                setTema(opcao);
-                aplicarTema(opcao);
+                setDestaque(opcao);
+                aplicarDestaque(opcao);
               }}
             />
-            {t(`config.aparencia.${opcao}`)}
+            <span className="amostra-destaque" data-destaque={opcao} aria-hidden="true" />
+            {t(`config.aparencia.destaques.${opcao}`)}
           </label>
         ))}
       </div>

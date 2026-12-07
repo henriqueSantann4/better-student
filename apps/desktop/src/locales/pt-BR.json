@@ -809,9 +809,26 @@
     "aparencia": {
       "titulo": "Aparência",
       "tema": "Tema",
-      "sistema": "Igual ao do sistema",
-      "claro": "Claro",
-      "escuro": "Escuro"
+      "temas": {
+        "sistema": "Igual ao do sistema",
+        "claro": "Claro",
+        "escuro": "Escuro",
+        "bege": "Bege",
+        "azul": "Azul escuro",
+        "verde": "Verde escuro",
+        "preto": "Preto",
+        "contraste": "Alto contraste"
+      },
+      "destaque": "Cor de destaque",
+      "destaqueDica": "Cor dos botões, da aba escolhida e dos links. Vale com qualquer tema.",
+      "destaques": {
+        "azul": "Azul",
+        "verde": "Verde",
+        "roxo": "Roxo",
+        "laranja": "Laranja",
+        "rosa": "Rosa",
+        "ciano": "Ciano"
+      }
     },
     "materiais": {
       "titulo": "Materiais",
