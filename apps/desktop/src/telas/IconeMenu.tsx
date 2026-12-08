@@ -77,6 +77,14 @@ const TRACOS: Record<string, ReactNode> = {
       <path d="M7 21v-3a5 5 0 0 1 10 0v3" />
     </>
   ),
+  // Rematrícula: uma lista de matérias com a primeira marcada.
+  rematricula: (
+    <>
+      <rect x="3" y="3" width="18" height="18" rx="2" />
+      <path d="m7 8 1.5 1.5L11 7" />
+      <path d="M14 8h3M7 13h10M7 17h10" />
+    </>
+  ),
   configuracoes: (
     <>
       <path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0" />

@@ -36,7 +36,9 @@ export type ChaveConfiguracao =
   /** Chat: número da última mensagem já avisada, por conversa (ver moodle/chat). */
   | "chatVisto"
   /** A caixa de mensagens do SUAP já foi lida uma vez (mesmo vazia). */
-  | "caixaSuapLida";
+  | "caixaSuapLida"
+  /** Rematrícula: as turmas que o aluno marcou, na ordem em que marcou (ver regras/rematricula). */
+  | "rematricula";
 
 /** Configurações gerais, guardadas como JSON numa tabela chave/valor. */
 export const configuracao = {

@@ -1,0 +1,95 @@
+/* Rematrícula: turmas oferecidas à esquerda, a semana à direita. */
+
+.rematricula {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  align-items: start;
+}
+
+/* A semana acompanha a rolagem da lista, para ver o efeito de cada marca. */
+.rematricula-semana {
+  position: sticky;
+  top: 16px;
+}
+
+/* Na janela estreita, uma coluna só. */
+@media (max-width: 1000px) {
+  .rematricula {
+    grid-template-columns: 1fr;
+  }
+
+  .rematricula-semana {
+    position: static;
+  }
+}
+
+.rematricula-topo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 10px;
+}
+
+.rematricula-grupo h3 {
+  margin: 12px 0 6px;
+  font-weight: 600;
+}
+
+.rematricula-turma {
+  padding: 8px 10px;
+  border-left: 3px solid transparent;
+  border-radius: var(--raio);
+}
+
+.rematricula-turma:hover {
+  background: var(--apagado);
+}
+
+.rematricula-turma.marcada {
+  background: color-mix(in srgb, var(--destaque) 8%, transparent);
+}
+
+/* Bate horário com uma marcada: cinza e sem clique até a outra ser desmarcada. */
+.rematricula-turma.bloqueada {
+  opacity: 0.55;
+}
+
+.rematricula-turma.bloqueada:hover {
+  background: transparent;
+}
+
+.rematricula-turma.bloqueada .linha-marcar {
+  cursor: not-allowed;
+}
+
+.rematricula-texto {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.rematricula-motivo {
+  color: var(--texto);
+}
+
+.rematricula-semana .aula {
+  padding: 6px 8px;
+}
+
+.rematricula-semana .aula > span {
+  font-size: 0.78rem;
+  white-space: nowrap;
+}
+
+.rematricula-semana .semana {
+  gap: 6px;
+}
+
+/* Com espaço, segunda a sábado numa linha só, como uma semana de verdade. */
+@media (min-width: 1400px) {
+  .rematricula-semana .semana {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+}

@@ -19,7 +19,8 @@
     "moodle": "Atividades",
     "materias": "Matérias",
     "configuracoes": "Configurações",
-    "suap": "Horas complementares"
+    "suap": "Horas complementares",
+    "rematricula": "Rematrícula"
   },
   "comum": {
     "salvar": "Salvar",
@@ -1102,6 +1103,24 @@
       "titulo": "{{tipo}}: {{titulo}}",
       "prazo": "{{quando}}"
     }
+  },
+  "rematricula": {
+    "titulo": "Rematrícula",
+    "subtitulo": "Planeje o próximo semestre; a matrícula de verdade é feita no SUAP",
+    "exemplo": "Modo navegador: turmas de exemplo.",
+    "fechadaTitulo": "A rematrícula ainda não abriu",
+    "fechada": "Quando o SUAP abrir a rematrícula, as turmas oferecidas aparecem aqui para você montar o semestre sem choque de horário.",
+    "oferecidas": "Turmas oferecidas",
+    "escolhidas_zero": "Nenhuma escolhida",
+    "escolhidas_one": "{{count}} escolhida",
+    "escolhidas_other": "{{count}} escolhidas",
+    "limpar": "Desmarcar todas",
+    "periodo": "{{periodo}}º período",
+    "semPeriodo": "Outras",
+    "semana": "Sua semana",
+    "nadaEscolhido": "Marque as turmas à esquerda para ver a semana.",
+    "choca": "Bate horário com {{nome}} ({{quando}})",
+    "mesmaMateria": "Você já escolheu outra turma desta matéria ({{nome}})"
   },
   "suap": {
     "titulo": "Horas complementares",

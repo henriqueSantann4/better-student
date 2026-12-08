@@ -15,3 +15,4 @@ export * from "./atualizacao.ts";
 export * from "./notaNecessaria.ts";
 export * from "./notaAtual.ts";
 export * from "./materia.ts";
+export * from "./rematricula.ts";

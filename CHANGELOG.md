@@ -2,6 +2,12 @@
 
 O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), e as versões seguem o [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
+## [1.3.4] (em elaboração)
+
+### Novo
+
+- **Rematrícula:** nova aba, logo abaixo de Horas complementares, para planejar o próximo semestre. À esquerda ficam as turmas oferecidas, por período; à direita, a sua semana de segunda a sábado. Ao marcar uma turma, as que batem horário com ela (e as outras turmas da mesma matéria) ficam cinza e não podem ser marcadas, com o motivo escrito embaixo; desmarcar libera de novo. A escolha fica guardada. É só o planejamento: a matrícula de verdade continua no SUAP. As turmas vão aparecer quando o SUAP abrir a rematrícula (por enquanto, só turmas de exemplo no modo navegador).
+
 ## [1.3.3] (07/12/2026)
 
 ### Novo
