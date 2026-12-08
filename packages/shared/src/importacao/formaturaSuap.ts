@@ -19,9 +19,9 @@ import { expandirColspan, linhasDe, textoDe, trecho } from "./html.ts";
 export type GrupoHistorico = "obrigatorio" | "eletivo" | "optativo" | "extra";
 
 export interface ComponenteHistorico {
-  /** Código da matéria, ex.: "SUP.15827" (o mesmo da matriz). */
+  /** Código da matéria, ex.: "EXE.10006" (o mesmo da matriz). */
   codigo: string;
-  /** Sigla entre parênteses, ex.: "VTPBDD1". */
+  /** Sigla entre parênteses, ex.: "EXBD1". */
   sigla: string | null;
   nome: string;
   /** Período do curso na matriz (1º, 2º...). */
@@ -69,7 +69,7 @@ export interface ItemMatriz {
   corequisitos: string[];
 }
 
-/** "SUP.15827 (VTPBDD1)" → código e sigla. */
+/** "EXE.10006 (EXBD1)" → código e sigla. */
 export function separarCodigo(texto: string): { codigo: string; sigla: string | null } | null {
   const achado = /^\s*([A-Z0-9]+\.[A-Z0-9.]+)\s*(?:\(([^)]+)\))?\s*$/i.exec(texto);
   return achado ? { codigo: achado[1]!.toUpperCase(), sigla: achado[2]?.trim() || null } : null;
@@ -98,7 +98,7 @@ export function lerHistoricoSuap(html: string): ComponenteHistorico[] {
     const corpo = trecho(parte, "tbody") ?? "";
     for (const linha of linhasDe(corpo)) {
       const celulas = expandirColspan(linha);
-      // O código ("SUP.15827 (VTPBDD1)") ancora a linha: depois dele vêm nome,
+      // O código ("EXE.10006 (EXBD1)") ancora a linha: depois dele vêm nome,
       // C.H., nota, frequência e situação (o diário, antes, pode faltar).
       const i = celulas.findIndex((c) => separarCodigo(c) !== null);
       if (i < 0) continue;
