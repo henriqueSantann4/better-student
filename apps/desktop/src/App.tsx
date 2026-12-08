@@ -24,6 +24,7 @@ import { Moodle } from "./telas/Moodle";
 import { Notas } from "./telas/Notas";
 import { Suap } from "./telas/Suap";
 import { Rematricula } from "./telas/Rematricula";
+import { Formatura } from "./telas/Formatura";
 import { CaixaNovidades, PainelAtualizar } from "./telas/Novidades";
 import { PerguntaInicioWindows } from "./telas/PerguntaInicioWindows";
 import { precisaPerguntarInicio } from "./inicioWindows";
@@ -32,8 +33,8 @@ import { IconeMenu } from "./telas/IconeMenu";
 
 // Ordem do menu, por importância no dia a dia (escolhida pelo Antonio em 01/12/2026).
 // "materias" logo abaixo de Atividades (pedido do Antonio em 04/12/2026).
-// "rematricula" logo abaixo das Horas complementares (pedido do Antonio em 08/12/2026).
-const SECOES = ["inicio", "moodle", "materias", "materiais", "mensagens", "chat", "email", "faltas", "notas", "agenda", "grade", "suap", "rematricula", "configuracoes"] as const;
+// "rematricula" logo abaixo das Horas complementares (pedido do Antonio em 08/12/2026), e o caminho até a formatura depois dela.
+const SECOES = ["inicio", "moodle", "materias", "materiais", "mensagens", "chat", "email", "faltas", "notas", "agenda", "grade", "suap", "rematricula", "formatura", "configuracoes"] as const;
 type Secao = (typeof SECOES)[number];
 
 export function App() {
@@ -223,6 +224,8 @@ function Layout() {
           <Suap />
         ) : secaoAtiva === "rematricula" ? (
           <Rematricula />
+        ) : secaoAtiva === "formatura" ? (
+          <Formatura />
         ) : secaoAtiva === "mensagens" ? (
           <Mensagens abrirId={mensagemAlvo} key={`${mensagemAlvo ?? "mensagens"}${vez}`} />
         ) : secaoAtiva === "chat" ? (

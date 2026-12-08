@@ -103,6 +103,10 @@
       });
       aviso("buscando seu I.R.A.…");
       var rendimento = await buscarRendimento(matricula).catch(nada);
+      aviso("buscando seu histórico e o que falta para a formatura…");
+      var formatura = await buscarFormatura(matricula).catch(function () {
+        return {};
+      });
       aviso("buscando suas mensagens…");
       var mensagens = await buscarMensagens().catch(function () {
         return [];
@@ -123,6 +127,7 @@
       if (materiais.length) achados.push("materiais de aula");
       if (atividades) achados.push("atividades complementares");
       if (rendimento) achados.push("I.R.A.");
+      if (formatura.historico) achados.push("histórico");
       if (mensagens.length) achados.push("mensagens");
       if (anteriores.length) achados.push(anteriores.length === 1 ? "1 semestre anterior" : anteriores.length + " semestres anteriores");
       aviso(achados.join(", ").replace(/, ([^,]*)$/, " e $1") + " encontrados! Voltando para o app…", "ok");
@@ -138,6 +143,9 @@
         anteriores: anteriores,
         rendimento: rendimento,
         mensagens: mensagens,
+        historico: formatura.historico || null,
+        requisitos: formatura.requisitos || null,
+        matriz: formatura.matriz || null,
       });
     } catch (erro) {
       var mensagem = erro && erro.message ? erro.message : erro;
@@ -255,6 +263,65 @@
     });
     if (periodos) partes.push(periodos.outerHTML);
     return partes.length ? partes.join("") : null;
+  }
+
+  /**
+   * Caminho até a formatura. Da aba "Histórico", só as caixas "Componentes..."
+   * (as matérias, com nota e situação); da aba "Requisitos de Conclusão", só a
+   * tabela do progresso; e, na busca completa, o JSON da Matriz Curricular
+   * (o link fica no menu Documentos da página do aluno), que quase não muda.
+   */
+  async function buscarFormatura(matricula) {
+    var base = "/edu/aluno/" + encodeURIComponent(matricula);
+    var pedir = async function (caminho) {
+      var resposta = await fetch(caminho, { credentials: "same-origin", headers: { "HX-Request": "true" } });
+      return resposta.ok ? await resposta.text() : null;
+    };
+    var caixas = function (html, padrao) {
+      if (!html) return null;
+      var doc = new DOMParser().parseFromString(html, "text/html");
+      var partes = [];
+      doc.querySelectorAll("h3").forEach(function (h) {
+        if (padrao.test(h.textContent || "")) {
+          var caixa = h.closest(".box") || h.parentElement;
+          if (caixa) partes.push(caixa.outerHTML);
+        }
+      });
+      return partes.length ? partes.join("\n") : null;
+    };
+    var resultado = {
+      historico: caixas(await pedir(base + "/historico/"), /^\s*Componentes\b/i),
+      requisitos: caixas(await pedir(base + "/requisitos-conclusao/"), /Progresso no Curso|Requisitos/i),
+    };
+    if (COMPLETO) resultado.matriz = await buscarMatriz(base).catch(function () {
+      return null;
+    });
+    return resultado;
+  }
+
+  /** O JSON que a página da Matriz Curricular passa ao desenho (nada mais da página). */
+  async function buscarMatriz(base) {
+    var resposta = await fetch(base + "/", { credentials: "same-origin" });
+    if (!resposta.ok) return null;
+    var doc = new DOMParser().parseFromString(await resposta.text(), "text/html");
+    var link = doc.querySelector('a[href*="/edu/grade_curricular/"]');
+    if (!link) return null;
+    var pagina = await fetch(link.getAttribute("href"), { credentials: "same-origin" });
+    if (!pagina.ok) return null;
+    var html = await pagina.text();
+    var marca = "draw_rectangle('";
+    var inicio = html.indexOf(marca);
+    if (inicio < 0) return null;
+    inicio += marca.length;
+    var fim = html.indexOf("}'", inicio);
+    if (fim < 0) return null;
+    var json = html.slice(inicio, fim + 1);
+    try {
+      JSON.parse(json);
+    } catch (e) {
+      return null;
+    }
+    return json;
   }
 
   /**

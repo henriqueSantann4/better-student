@@ -52,6 +52,12 @@ export interface PacoteSuap {
   rendimento?: string | null;
   /** Caixa de mensagens: as listas de cada página (em toda busca). */
   mensagens?: string[];
+  /** Aba "Histórico": as caixas das matérias (em toda busca). */
+  historico?: string | null;
+  /** Aba "Requisitos de Conclusão": a tabela do progresso (em toda busca). */
+  requisitos?: string | null;
+  /** JSON da Matriz Curricular (só na busca completa). */
+  matriz?: string | null;
 }
 
 /** Um semestre anterior: o boletim do período e as páginas de cada disciplina. */

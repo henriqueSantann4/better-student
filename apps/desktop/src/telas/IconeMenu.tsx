@@ -85,6 +85,13 @@ const TRACOS: Record<string, ReactNode> = {
       <path d="M14 8h3M7 13h10M7 17h10" />
     </>
   ),
+  // Caminho até a formatura: uma bandeira no fim do caminho.
+  formatura: (
+    <>
+      <path d="M5 21V4" />
+      <path d="M5 4h11l-2 4 2 4H5" />
+    </>
+  ),
   configuracoes: (
     <>
       <path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0" />

@@ -261,6 +261,12 @@ struct PacoteSuap {
     rendimento: Option<String>,
     /// Caixa de mensagens: as listas de cada página (sem o texto das mensagens).
     mensagens: Vec<String>,
+    /// Aba "Histórico" (só as caixas das matérias), para o caminho até a formatura.
+    historico: Option<String>,
+    /// Aba "Requisitos de Conclusão" (só a tabela do progresso).
+    requisitos: Option<String>,
+    /// JSON da Matriz Curricular (só na busca completa).
+    matriz: Option<String>,
 }
 
 /// Recebido da janela do SUAP: repassa o boletim (e horários/calendário, se vieram)
@@ -282,6 +288,9 @@ fn entregar_suap(
     anteriores: Option<Vec<PeriodoSuap>>,
     rendimento: Option<String>,
     mensagens: Option<Vec<String>>,
+    historico: Option<String>,
+    requisitos: Option<String>,
+    matriz: Option<String>,
 ) -> Result<(), String> {
     if janela.label() != JANELA_SUAP {
         return Err("comando exclusivo da janela do SUAP".into());
@@ -307,6 +316,9 @@ fn entregar_suap(
         || mensagens.iter().any(|m| grande(m))
         || grande(&boletim)
         || rendimento.as_deref().is_some_and(grande)
+        || historico.as_deref().is_some_and(grande)
+        || requisitos.as_deref().is_some_and(grande)
+        || matriz.as_deref().is_some_and(grande)
         || horarios.as_deref().is_some_and(grande)
         || calendario.as_deref().is_some_and(grande)
         || atividades.as_deref().is_some_and(grande)
@@ -322,7 +334,7 @@ fn entregar_suap(
         return Err("página do SUAP grande demais".into());
     }
     let escondida = !janela.is_visible().unwrap_or(true);
-    app.emit_to("main", "suap:boletim", PacoteSuap { boletim, horarios, calendario, detalhes, turmas, aulas, materiais, atividades, anteriores, rendimento, mensagens })
+    app.emit_to("main", "suap:boletim", PacoteSuap { boletim, horarios, calendario, detalhes, turmas, aulas, materiais, atividades, anteriores, rendimento, mensagens, historico, requisitos, matriz })
         .map_err(|e| e.to_string())?;
     if !escondida {
         if let Some(principal) = app.get_webview_window("main") {

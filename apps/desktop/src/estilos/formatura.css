@@ -1,0 +1,153 @@
+/* Caminho até a formatura. */
+
+.formatura-resumo {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 20px;
+}
+
+.formatura-resumo > div {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.formatura-previsao {
+  font-size: 1.6rem;
+  letter-spacing: -0.01em;
+}
+
+.formatura-total .barra {
+  height: 10px;
+  margin: 4px 0 2px;
+}
+
+/* ---------- Requisitos de conclusão ---------- */
+
+.formatura-requisitos {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.formatura-requisito {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.formatura-requisito-topo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+}
+
+.formatura-horas {
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- Matérias por período ---------- */
+
+.formatura-topo {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+}
+
+.formatura-legenda {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  margin: 0 0 8px;
+  padding: 0;
+  list-style: none;
+}
+
+.formatura-legenda li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* Quadradinho da legenda: o mesmo jeito da borda de cada cartão. */
+.formatura-marca {
+  width: 12px;
+  height: 12px;
+  border: 1px solid var(--borda-forte);
+  border-left: 4px solid var(--cor-estado);
+  border-radius: 3px;
+}
+
+.formatura-periodo h3 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 18px 0 8px;
+  font-size: 0.95rem;
+}
+
+.etiqueta.formatura-atual {
+  color: var(--destaque);
+  background: color-mix(in srgb, var(--destaque) 10%, transparent);
+}
+
+.formatura-materias {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+  gap: 8px;
+}
+
+.formatura-materia {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px 10px;
+  border: 1px solid var(--borda);
+  border-left: 4px solid var(--cor-estado);
+  border-radius: var(--raio);
+  background: var(--cartao);
+}
+
+.formatura-materia strong {
+  font-size: 0.9rem;
+}
+
+/* A cor de cada estado: verde = cumprida, destaque = cursando, texto = pode cursar, cinza = depende de outra. */
+.estado-cumprida {
+  --cor-estado: var(--ok);
+}
+
+.estado-cursando {
+  --cor-estado: var(--destaque);
+}
+
+.estado-liberada,
+.estado-pendente {
+  --cor-estado: var(--texto);
+}
+
+.estado-bloqueada {
+  --cor-estado: var(--borda-forte);
+}
+
+.formatura-materia.estado-cumprida {
+  background: color-mix(in srgb, var(--ok) 6%, var(--cartao));
+}
+
+.formatura-materia.estado-cursando {
+  background: color-mix(in srgb, var(--destaque) 8%, var(--cartao));
+}
+
+.formatura-materia.estado-bloqueada {
+  border-style: dashed;
+  border-left-style: solid;
+}
+
+.formatura-materia.estado-bloqueada strong {
+  color: var(--suave);
+}
+
+.formatura-faltam {
+  color: var(--suave);
+}

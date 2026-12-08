@@ -20,7 +20,8 @@
     "materias": "Matérias",
     "configuracoes": "Configurações",
     "suap": "Horas complementares",
-    "rematricula": "Rematrícula"
+    "rematricula": "Rematrícula",
+    "formatura": "Formatura"
   },
   "comum": {
     "salvar": "Salvar",
@@ -1102,6 +1103,45 @@
     "lembrete": {
       "titulo": "{{tipo}}: {{titulo}}",
       "prazo": "{{quando}}"
+    }
+  },
+  "formatura": {
+    "titulo": "Caminho até a formatura",
+    "subtitulo": "O que você já cumpriu e o que falta, pelo SUAP",
+    "exemplo": "Modo navegador: curso de exemplo.",
+    "semDadosTitulo": "Ainda sem o histórico",
+    "semDados": "Clique em Atualizar no menu: o app busca no SUAP o seu histórico, os requisitos de conclusão e a matriz do curso.",
+    "previsao": "Matérias terminam em",
+    "esteSemestre": "Neste semestre",
+    "semestres_one": "{{count}} semestre",
+    "semestres_other": "{{count}} semestres",
+    "previsaoZero": "Só faltam as matérias que você já está cursando",
+    "previsaoDetalhe_one": "Falta {{count}} semestre depois deste, seguindo a matriz sem reprovar",
+    "previsaoDetalhe_other": "Faltam {{count}} semestres depois deste, seguindo a matriz sem reprovar",
+    "materias": "Matérias obrigatórias cumpridas",
+    "cursando_zero": "Nenhuma sendo cursada agora",
+    "cursando_one": "{{count}} sendo cursada agora",
+    "cursando_other": "{{count}} sendo cursadas agora",
+    "cargaTotal": "Progresso no curso",
+    "horasDe": "{{feito}} de {{total}}",
+    "requisitos": "Requisitos de conclusão",
+    "porPeriodo": "Matérias por período",
+    "esconderCumpridas": "Esconder as cumpridas",
+    "semMatriz": "Os pré-requisitos aparecem depois da próxima busca completa do SUAP (Configurações, \"Buscar tudo do SUAP de novo\").",
+    "periodo": "{{periodo}}º período",
+    "optativas": "Optativas e outras (não contam para a formatura)",
+    "atual": "você está aqui",
+    "nota": "nota {{nota}}",
+    "tentativas_one": "Já cursada {{count}} vez sem aprovação",
+    "tentativas_other": "Já cursada {{count}} vezes sem aprovação",
+    "depende": "Depende de {{lista}}",
+    "dependeCursando": "{{nome}} (cursando)",
+    "estado": {
+      "cumprida": "Cumprida",
+      "cursando": "Cursando",
+      "liberada": "Pode cursar",
+      "bloqueada": "Depende de outra",
+      "pendente": "Falta cursar"
     }
   },
   "rematricula": {

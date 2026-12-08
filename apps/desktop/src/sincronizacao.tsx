@@ -32,7 +32,12 @@ import {
   tarefas as repoTarefas,
   disciplinas as repoDisciplinas,
   gravarAtividadesComplementares,
+  gravarFormaturaSuap,
   gravarRendimentoSuap,
+  lerFormaturaGuardada,
+  lerHistoricoSuap,
+  lerMatrizSuap,
+  lerRequisitosSuap,
   lerMensagensSuap,
   mensagensSuap,
   lerRendimentoSuap,
@@ -140,6 +145,12 @@ export function ProvedorSincronizacao({ children }: { children: ReactNode }) {
       }
       // I.R.A.: o número oficial do SUAP; o app não calcula.
       if (pacote.rendimento) await gravarRendimentoSuap(banco, lerRendimentoSuap(pacote.rendimento)).catch(() => undefined);
+      // Caminho até a formatura: o que não veio (a matriz só vem na busca completa) fica como estava.
+      await gravarFormaturaSuap(banco, {
+        historico: pacote.historico ? lerHistoricoSuap(pacote.historico) : null,
+        requisitos: pacote.requisitos ? lerRequisitosSuap(pacote.requisitos) : null,
+        matriz: pacote.matriz ? lerMatrizSuap(pacote.matriz) : null,
+      }).catch(() => undefined);
       // Mensagens: uma página que não deu para ler não mexe no que já se tinha.
       const caixa = lerMensagensSuap(pacote.mensagens ?? []);
       const novasMensagens = caixa ? await mensagensSuap.gravar(banco, caixa).catch(() => []) : [];
@@ -175,12 +186,14 @@ export function ProvedorSincronizacao({ children }: { children: ReactNode }) {
     if (forcar) return true;
     const semestre = await semestres.atual(banco);
     if (!semestre) return true;
-    const [lista, grade, eventos] = await Promise.all([
+    const [lista, grade, eventos, formatura] = await Promise.all([
       repoDisciplinas.listar(banco, semestre.id),
       repoHorarios.listarDoSemestre(banco, semestre.id),
       repoCalendario.listar(banco, semestre.id),
+      lerFormaturaGuardada(banco),
     ]);
-    return precisaBuscaCompleta(lista, grade.length > 0, eventos.length > 0);
+    // A matriz curricular só vem na busca completa: sem ela, a próxima busca é completa.
+    return precisaBuscaCompleta(lista, grade.length > 0, eventos.length > 0) || !formatura.matriz?.length;
   }, [banco]);
 
   /**

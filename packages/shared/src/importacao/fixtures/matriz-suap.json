@@ -1,0 +1,9 @@
+{"matriz": [
+ {"componente": "ALGORITMOS DE EXEMPLO", "id": "1", "periodo": "1", "tipo": "1", "prerequisitos": [], "corequisitos": [], "ch_hora_relogio": "66.70", "sigla": "EXE.10001 (EXALG)", "optativo": false},
+ {"componente": "MATEM\u00c1TICA DE EXEMPLO", "id": "2", "periodo": "1", "tipo": "1", "prerequisitos": [], "corequisitos": [], "ch_hora_relogio": "66.70", "sigla": "EXE.10002 (EXMAT)", "optativo": false},
+ {"componente": "ESTRUTURAS DE EXEMPLO 1", "id": "3", "periodo": "2", "tipo": "1", "prerequisitos": [{"id": "1"}], "corequisitos": [], "ch_hora_relogio": "66.70", "sigla": "EXE.10003 (EXED1)", "optativo": false},
+ {"componente": "ESTRUTURAS DE EXEMPLO 2", "id": "4", "periodo": "3", "tipo": "1", "prerequisitos": [{"id": "3"}], "corequisitos": [], "ch_hora_relogio": "66.70", "sigla": "EXE.10004 (EXED2)", "optativo": false},
+ {"componente": "\u00c9TICA DE EXEMPLO", "id": "5", "periodo": "3", "tipo": "1", "prerequisitos": [], "corequisitos": [], "ch_hora_relogio": "33.30", "sigla": "EXE.10005 (EXETI)", "optativo": false},
+ {"componente": "BANCO DE EXEMPLO", "id": "6", "periodo": "4", "tipo": "1", "prerequisitos": [{"id": "4"}, {"id": "2"}], "corequisitos": [], "ch_hora_relogio": "66.70", "sigla": "EXE.10006 (EXBD1)", "optativo": false},
+ {"componente": "LIBRAS DE EXEMPLO", "id": "7", "periodo": "0", "tipo": "1", "prerequisitos": [], "corequisitos": [], "ch_hora_relogio": "33.30", "sigla": "EXE.10007 (EXLIB)", "optativo": true}
+]}

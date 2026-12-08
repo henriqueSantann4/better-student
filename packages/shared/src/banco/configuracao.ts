@@ -25,6 +25,8 @@ export type ChaveConfiguracao =
   | "atividadesComplementares"
   /** I.R.A. geral e de cada período, do SUAP (ver importacao/rendimentoSuap). */
   | "rendimentoSuap"
+  /** Caminho até a formatura: histórico, requisitos de conclusão e matriz do SUAP (ver importacao/formaturaSuap). */
+  | "formaturaSuap"
   /** I.R.A. parcial: matérias escolhidas e notas corrigidas pelo aluno, por semestre (ver regras/ira). */
   | "iraParcial"
   /** Notas do Moodle que o aluno ligou (ou recusou) a avaliações do SUAP, por disciplina (ver moodle/avaliacoes). */
