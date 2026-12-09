@@ -9,6 +9,10 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), e
 - **Rematrícula:** nova aba, logo abaixo de Horas complementares, para planejar o próximo semestre. À esquerda ficam as turmas oferecidas, por período; à direita, a sua semana de segunda a sábado. Ao marcar uma turma, as que batem horário com ela (e as outras turmas da mesma matéria) ficam cinza e não podem ser marcadas, com o motivo escrito embaixo; desmarcar libera de novo. A escolha fica guardada. É só o planejamento: a matrícula de verdade continua no SUAP. As turmas vão aparecer quando o SUAP abrir a rematrícula (por enquanto, só turmas de exemplo no modo navegador).
 - **Caminho até a formatura:** nova aba Formatura, logo abaixo de Rematrícula. Mostra quando as suas matérias terminam (seguindo a matriz, sem reprovar), quantas obrigatórias já foram cumpridas, o progresso no curso e cada requisito de conclusão do SUAP (obrigatórias, horas complementares, TCC, ENADE...). Embaixo, todas as matérias do curso por período: cumpridas (com a nota), as que você está cursando, as que já pode cursar e as que dependem de outra, com o nome do pré-requisito que falta. Dá para esconder as cumpridas. Os dados vêm do Histórico, dos Requisitos de Conclusão e da Matriz Curricular do SUAP, buscados na atualização.
 
+### Mudou
+
+- **Entrar no SUAP:** enquanto o app busca os dados, a janela do SUAP mostra uma tela inteira de carregamento, com o passo atual e uma barra com a porcentagem, no lugar da faixa azul pequena no topo. No fim, aparece "Carregado!" com o que foi encontrado por um instante, antes de voltar ao app. O aviso de login e os erros continuam na faixa do topo, para a página do SUAP ficar usável.
+
 ## [1.3.3] (07/12/2026)
 
 ### Novo

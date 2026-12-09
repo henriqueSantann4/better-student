@@ -27,7 +27,10 @@
     window.__TAURI_INTERNALS__.invoke("suap_sem_sessao", { motivo: String(motivo) }).catch(function () {});
   }
 
+  /** Faixa pequena no topo: para o login e para erros (a página continua usável embaixo). */
   function aviso(texto, tipo) {
+    var tela = document.getElementById(CARREGANDO_ID);
+    if (tela) tela.remove();
     var caixa = document.getElementById(AVISO_ID);
     if (!caixa) {
       caixa = document.createElement("div");
@@ -40,6 +43,135 @@
     }
     caixa.style.background = tipo === "erro" ? "#c92a2a" : tipo === "ok" ? "#2b8a3e" : "#3b5bdb";
     caixa.textContent = "Better Student: " + texto;
+  }
+
+  // Tela de carregamento que cobre a página inteira enquanto o app busca os
+  // dados. Tudo por estilo no próprio elemento e pela Web Animations API: uma
+  // tag <style> poderia ser barrada pela política de segurança (CSP) do SUAP.
+  var CARREGANDO_ID = "better-student-carregando";
+  var AZUL = "#2563eb";
+  var VERDE = "#16a34a";
+  var partes = null;
+  var passoFeito = 0;
+  var totalPassos = 1;
+
+  function elemento(tag, estilo, pai) {
+    var novo = document.createElement(tag);
+    novo.style.cssText = estilo;
+    if (pai) pai.appendChild(novo);
+    return novo;
+  }
+
+  function telaCarregando() {
+    if (partes && document.getElementById(CARREGANDO_ID)) return partes;
+    var faixa = document.getElementById(AVISO_ID);
+    if (faixa) faixa.remove();
+    var escuro = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+    var cores = escuro
+      ? { fundo: "#09090b", texto: "#fafafa", suave: "#a1a1aa", trilho: "#27272a" }
+      : { fundo: "#ffffff", texto: "#09090b", suave: "#71717a", trilho: "#e4e4e7" };
+    var tela = elemento(
+      "div",
+      "position:fixed;inset:0;z-index:2147483647;display:flex;flex-direction:column;" +
+        "align-items:center;justify-content:center;gap:16px;padding:24px;box-sizing:border-box;" +
+        "background:" + cores.fundo + ";color:" + cores.texto + ";" +
+        "font:15px/1.4 'Segoe UI',system-ui,sans-serif;text-align:center",
+      document.body
+    );
+    tela.id = CARREGANDO_ID;
+    tela.setAttribute("role", "status");
+    tela.setAttribute("aria-live", "polite");
+    var roda = elemento(
+      "div",
+      "width:52px;height:52px;border-radius:50%;box-sizing:border-box;" +
+        "border:5px solid " + cores.trilho + ";border-top-color:" + AZUL,
+      tela
+    );
+    var giro = roda.animate([{ transform: "rotate(0deg)" }, { transform: "rotate(360deg)" }], {
+      duration: 900,
+      iterations: Infinity,
+    });
+    var titulo = elemento("div", "font-size:20px;font-weight:600;margin-top:4px", tela);
+    titulo.textContent = "Buscando seus dados do SUAP";
+    var passo = elemento("div", "color:" + cores.suave + ";min-height:21px;max-width:520px", tela);
+    var linha = elemento("div", "display:flex;align-items:center;gap:12px;width:min(460px,80vw)", tela);
+    var trilho = elemento(
+      "div",
+      "flex:1;height:10px;border-radius:999px;overflow:hidden;background:" + cores.trilho,
+      linha
+    );
+    var barra = elemento(
+      "div",
+      "height:100%;width:0%;border-radius:999px;background:" + AZUL + ";transition:width .35s ease",
+      trilho
+    );
+    var porcento = elemento(
+      "div",
+      "min-width:44px;text-align:right;font-weight:600;font-variant-numeric:tabular-nums",
+      linha
+    );
+    porcento.textContent = "0%";
+    var nota = elemento("div", "color:" + cores.suave + ";font-size:13px", tela);
+    nota.textContent = "Better Student. Não feche esta janela: ela volta sozinha para o app.";
+    partes = { tela: tela, roda: roda, giro: giro, titulo: titulo, passo: passo, barra: barra, porcento: porcento, nota: nota };
+    return partes;
+  }
+
+  function mostrarPorcento(valor) {
+    var p = telaCarregando();
+    var inteiro = Math.max(0, Math.min(100, Math.round(valor)));
+    p.barra.style.width = inteiro + "%";
+    p.porcento.textContent = inteiro + "%";
+  }
+
+  /** Começa um passo da busca: a barra mostra quantos passos já terminaram. */
+  function passo(texto) {
+    var p = telaCarregando();
+    p.passo.textContent = texto;
+    mostrarPorcento((passoFeito / totalPassos) * 100);
+    passoFeito = Math.min(passoFeito + 1, totalPassos);
+  }
+
+  /** Troca só o texto do passo atual, sem andar a barra (ex.: cada semestre anterior). */
+  function detalhe(texto) {
+    telaCarregando().passo.textContent = texto;
+  }
+
+  /** Fim: barra cheia e um sinal de pronto, que fica um instante antes de voltar ao app. */
+  function concluido(texto) {
+    var p = telaCarregando();
+    p.giro.cancel();
+    p.roda.style.cssText =
+      "width:52px;height:52px;border-radius:50%;display:flex;align-items:center;" +
+      "justify-content:center;background:" + VERDE;
+    var svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    svg.setAttribute("viewBox", "0 0 24 24");
+    svg.setAttribute("width", "28");
+    svg.setAttribute("height", "28");
+    var traco = document.createElementNS("http://www.w3.org/2000/svg", "path");
+    traco.setAttribute("d", "M5 12.5l4.5 4.5L19 7.5");
+    traco.setAttribute("fill", "none");
+    traco.setAttribute("stroke", "#fff");
+    traco.setAttribute("stroke-width", "3");
+    traco.setAttribute("stroke-linecap", "round");
+    traco.setAttribute("stroke-linejoin", "round");
+    svg.appendChild(traco);
+    p.roda.appendChild(svg);
+    p.roda.animate([{ transform: "scale(.6)", opacity: 0 }, { transform: "scale(1)", opacity: 1 }], {
+      duration: 250,
+      easing: "ease-out",
+    });
+    p.titulo.textContent = "Carregado!";
+    p.passo.textContent = texto;
+    p.barra.style.background = VERDE;
+    mostrarPorcento(100);
+    p.nota.textContent = "Voltando para o app…";
+  }
+
+  function esperar(ms) {
+    return new Promise(function (pronto) {
+      setTimeout(pronto, ms);
+    });
   }
 
   function matriculaDaPagina() {
@@ -64,7 +196,9 @@
       aviso("não encontrei seu cadastro de aluno nesta página. Abra o menu Ensino → Dados do Aluno.", "erro");
       return;
     }
-    aviso("buscando seu boletim…");
+    // Passos que mostram a barra: um por busca que vai acontecer.
+    totalPassos = 9 + (COMPLETO ? 1 : 0) + (CONHECIDOS ? 1 : 0);
+    passo("Buscando seu boletim…");
     try {
       var resposta = await fetch("/edu/aluno/" + encodeURIComponent(matricula) + "/boletins/?tab=boletim", {
         credentials: "same-origin",
@@ -74,46 +208,46 @@
       if (!resposta.ok || html.indexOf("tabela_boletim") < 0) {
         throw new Error("o SUAP não devolveu o boletim (HTTP " + resposta.status + ")");
       }
-      aviso("boletim encontrado! Procurando seus horários de aula e o calendário acadêmico…");
       // Horários e calendário são bônus: se não der para achar, o boletim vai do mesmo jeito.
       var nada = function () {
         return null;
       };
+      if (COMPLETO) passo("Buscando seus horários de aula e o calendário acadêmico…");
       var horarios = COMPLETO ? await buscarHorarios(matricula).catch(nada) : null;
       var calendario = COMPLETO ? await buscarCalendario(periodoDoBoletim(html)).catch(nada) : null;
       // O professor pode escrever ou mudar os critérios a qualquer hora: vêm em toda busca.
-      aviso("buscando os critérios de avaliação das disciplinas…");
+      passo("Buscando os critérios de avaliação das disciplinas…");
       var turmas = await buscarCriterios(html).catch(function () {
         return [];
       });
       // As faltas de cada dia mudam toda semana: vêm em toda busca.
-      aviso("buscando as aulas e faltas de cada dia…");
+      passo("Buscando as aulas e faltas de cada dia…");
       var aulas = await buscarAulas(html).catch(function () {
         return [];
       });
-      aviso("buscando os materiais de aula…");
+      passo("Buscando os materiais de aula…");
       var materiais = await buscarMateriais(html).catch(function () {
         return [];
       });
-      aviso("buscando suas atividades complementares…");
+      passo("Buscando suas atividades complementares…");
       var atividades = await buscarAtividadesComplementares(matricula).catch(nada);
-      aviso("buscando o detalhamento das notas…");
+      passo("Buscando o detalhamento das notas…");
       var detalhes = await buscarDetalhes(html).catch(function () {
         return [];
       });
-      aviso("buscando seu I.R.A.…");
+      passo("Buscando seu I.R.A.…");
       var rendimento = await buscarRendimento(matricula).catch(nada);
-      aviso("buscando seu histórico e o que falta para a formatura…");
+      passo("Buscando seu histórico e o que falta para a formatura…");
       var formatura = await buscarFormatura(matricula).catch(function () {
         return {};
       });
-      aviso("buscando suas mensagens…");
+      passo("Buscando suas mensagens…");
       var mensagens = await buscarMensagens().catch(function () {
         return [];
       });
       var anteriores = [];
       if (CONHECIDOS) {
-        aviso("procurando semestres anteriores…");
+        passo("Procurando semestres anteriores…");
         anteriores = await buscarAnteriores(matricula, html).catch(function () {
           return [];
         });
@@ -130,7 +264,10 @@
       if (formatura.historico) achados.push("histórico");
       if (mensagens.length) achados.push("mensagens");
       if (anteriores.length) achados.push(anteriores.length === 1 ? "1 semestre anterior" : anteriores.length + " semestres anteriores");
-      aviso(achados.join(", ").replace(/, ([^,]*)$/, " e $1") + " encontrados! Voltando para o app…", "ok");
+      var lista = achados.join(", ").replace(/, ([^,]*)$/, " e $1");
+      concluido(lista.charAt(0).toUpperCase() + lista.slice(1) + " encontrados.");
+      // Na janela visível, o "Carregado!" fica um instante antes de ela fechar.
+      if (!SILENCIOSO) await esperar(1500);
       await window.__TAURI_INTERNALS__.invoke("entregar_suap", {
         boletim: html,
         horarios: horarios,
@@ -379,7 +516,7 @@
     });
     var lista = [];
     for (var i = 0; i < periodos.length; i++) {
-      aviso("buscando o semestre " + periodos[i].replace("_", "/") + "…");
+      detalhe("Buscando o semestre " + periodos[i].replace("_", "/") + " (" + (i + 1) + " de " + periodos.length + ")…");
       var item = await buscarPeriodo(matricula, periodos[i]).catch(function () {
         return null;
       });
