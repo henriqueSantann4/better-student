@@ -728,7 +728,8 @@
     "comMoodle": "Moodle: {{endereco}}",
     "semMoodle": "Moodle: ainda não sabemos o endereço daqui (você informa quando for conectar).",
     "continuar": "Continuar",
-    "depois": "Dá para trocar depois em Configurações."
+    "depois": "Dá para trocar depois em Configurações.",
+    "independente": "O Better Student é um projeto independente, sem ligação com nenhuma faculdade, e não é um app oficial. Ele só usa o que você já vê nos sistemas da sua faculdade, entrando com a sua conta, e guarda tudo neste computador."
   },
   "busca": {
     "botao": "Buscar",

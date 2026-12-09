@@ -9,6 +9,8 @@
   Agenda, grade horária, faltas, notas, materiais e uma ponte direta entre o celular e o PC.
 </p>
 
+> **Projeto independente.** O Better Student não tem ligação com o IFSP, a USP, a Unesp, a UFU nem com qualquer outra instituição, e não é um app oficial de nenhuma delas. Os nomes SUAP, Moodle, JúpiterWeb, SISGRAD e Portal do Estudante são usados só para dizer de onde vêm os dados. O app usa apenas as informações que o próprio aluno já vê nesses sistemas, entrando com a conta dele; os dados ficam no computador do aluno e não são enviados para nenhum servidor do projeto. Cada aluno continua sujeito às regras de uso dos sistemas da sua instituição.
+
 ## Como instalar (Windows 10 e 11)
 
 1. Abra a página de **[versões do app](../../releases/latest)** (aba *Releases* do GitHub).

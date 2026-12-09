@@ -183,3 +183,10 @@
 .config-enderecos {
   margin-bottom: 8px;
 }
+
+/* Aviso de projeto independente, no pé da escolha da faculdade. */
+.instituicao-independente {
+  margin-top: 16px;
+  padding-top: 12px;
+  border-top: 1px solid var(--borda);
+}

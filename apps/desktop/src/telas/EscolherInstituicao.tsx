@@ -56,6 +56,7 @@ export function EscolherInstituicao() {
         </button>
       </div>
       <p className="pequeno suave">{t("instituicao.depois")}</p>
+      <p className="pequeno suave instituicao-independente">{t("instituicao.independente")}</p>
     </section>
   );
 }
