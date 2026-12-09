@@ -36,7 +36,8 @@ Este arquivo passa o contexto de uma conversa de planejamento (feita no Claude) 
 - **1.3.1** (02/12/2026, tag `v1.3.1`): simulador "Quanto preciso tirar", aba Mensagens (caixa do SUAP, lida no app) e aba Chat (conversas do Moodle, com emoji, botão e imagem). Migration 0014: a 1.3.0 não abre o banco depois dela. Resumo em [`CHANGELOG.md`](CHANGELOG.md).
 - **1.3.2** (04/12/2026, tag `v1.3.2`): busca em tudo (Ctrl+K), pessoas das matérias no Chat (contas repetidas juntadas), texto formatado e mídia no Chat, selecionar e copiar, avisos do Chat com chaves de desligar, Configurações reordenadas e nota da etapa adiantada (com *) quando o boletim do SUAP ainda não refez a conta. Resumo em [`CHANGELOG.md`](CHANGELOG.md).
 - **1.3.3** (07/12/2026, tag `v1.3.3`): aba Matérias (página de cada matéria juntando nota, faltas, materiais, mensagens e professores), temas com nome da cor e cor de destaque (azul padrão), visual do shadcn/ui com Radix (janelas, menus, listas, caixas de marcar e dicas), ícones no menu, mensagens e e-mails no tema e CSS em um arquivo por tela. Resumo em [`CHANGELOG.md`](CHANGELOG.md).
-- **Próxima:** 1.3.4 (em elaboração: abas Rematrícula e Formatura), e assim por diante. O Antonio decide quando sair da série 1.3.x.
+- **1.3.4** (09/12/2026, tag `v1.3.4`): abas Rematrícula (planejar o próximo semestre, com choque de horário; turmas do SUAP quando a rematrícula abrir) e Formatura (caminho até a formatura pelo Histórico, Requisitos de Conclusão e Matriz Curricular do SUAP) e tela de carregamento com porcentagem ao buscar do SUAP. Resumo em [`CHANGELOG.md`](CHANGELOG.md).
+- **Próxima:** 1.3.5, e assim por diante. O Antonio decide quando sair da série 1.3.x.
 - A versão fica em quatro lugares, que devem andar juntos: `apps/desktop/package.json`, `packages/shared/package.json`, `apps/desktop/src-tauri/tauri.conf.json` e `apps/desktop/src-tauri/Cargo.toml`.
 
 ## Estado atual
