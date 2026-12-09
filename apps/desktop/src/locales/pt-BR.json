@@ -7,6 +7,8 @@
     "versaoNucleo": "Núcleo nativo: {{versao}}"
   },
   "menu": {
+    "indisponivel": "Ainda não disponível: o app ainda não lê o {{sistema}}.",
+    "indisponivelSemSistema": "Ainda não disponível: precisa do sistema acadêmico da faculdade.",
     "inicio": "Início",
     "agenda": "Agenda",
     "grade": "Grade horária",

@@ -137,6 +137,26 @@ export function academicoIntegrado(sistema: SistemaAcademico | null): boolean {
   return !!sistema && SISTEMAS_INTEGRADOS.includes(sistema.tipo);
 }
 
+/**
+ * Partes do app que só existem com dados do sistema acadêmico (não dá para
+ * preencher à mão). Cada sistema diz quais o app já sabe ler: um leitor novo
+ * (JúpiterWeb, SISGRAD...) acende só o que ele entrega.
+ */
+export type RecursoAcademico = "horasComplementares" | "mensagens" | "rematricula" | "formatura";
+
+const RECURSOS_DO_SISTEMA: Record<TipoSistemaAcademico, readonly RecursoAcademico[]> = {
+  suap: ["horasComplementares", "mensagens", "rematricula", "formatura"],
+  jupiterweb: [],
+  sisgrad: [],
+  "portal-estudante-ufu": [],
+  outro: [],
+};
+
+/** O sistema acadêmico da faculdade entrega este recurso para o app? */
+export function temRecurso(sistema: SistemaAcademico | null, recurso: RecursoAcademico): boolean {
+  return !!sistema && RECURSOS_DO_SISTEMA[sistema.tipo].includes(recurso);
+}
+
 /** Confere um perfil vindo de JSON e devolve com os tipos certos. */
 export function lerPerfilInstituicao(dados: unknown): PerfilInstituicao {
   const p = dados as Partial<PerfilInstituicao> & Record<string, unknown>;

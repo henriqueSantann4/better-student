@@ -875,3 +875,13 @@ input[type="radio"]:focus-visible {
     animation: none;
   }
 }
+
+/* Aba que o sistema acadêmico da faculdade ainda não alimenta: cinza e sem clique. */
+.menu-item.indisponivel {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.menu-item.indisponivel:hover {
+  background: transparent;
+}

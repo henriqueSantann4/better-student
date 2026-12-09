@@ -10,6 +10,7 @@ import {
   lerEscolhaInstituicao,
   lerPerfilInstituicao,
   resolverEscolha,
+  temRecurso,
 } from "./perfil.ts";
 import { lerPacoteCalendario } from "../calendario/pacote.ts";
 import { bancoEmMemoria } from "../banco/memoria.ts";
@@ -101,5 +102,15 @@ describe("sistema acadêmico", () => {
     assert.throws(() =>
       lerPerfilInstituicao({ ...ifsp, sistemas: { ...ifsp.sistemas, academico: { tipo: "xyz", nome: "X", endereco: "https://x.br" } } }),
     );
+  });
+});
+
+describe("recursos do sistema acadêmico", () => {
+  it("o SUAP entrega tudo; os outros sistemas, nada por enquanto", () => {
+    const sistema = (id: string) => perfis.find((p) => p.id === id)!.sistemas.academico;
+    assert.equal(temRecurso(sistema("ifsp"), "formatura"), true);
+    assert.equal(temRecurso(sistema("unesp"), "formatura"), false);
+    assert.equal(temRecurso(sistema("usp"), "mensagens"), false);
+    assert.equal(temRecurso(null, "rematricula"), false, "sem sistema acadêmico, nada");
   });
 });

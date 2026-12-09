@@ -11,6 +11,7 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), e
 ### Mudou
 
 - **Configurações → Sistemas e contas:** os endereços não aparecem mais como campos para preencher. A tela mostra o sistema acadêmico e o Moodle que vieram da faculdade, e os campos só abrem em "Trocar endereços", para quem usa outro.
+- **Menu de quem não usa SUAP:** Horas complementares, Mensagens, Rematrícula e Formatura dependem só do sistema acadêmico. Quando o app ainda não lê o sistema da faculdade, essas abas ficam cinza e não abrem, com uma dica dizendo o motivo (ex.: "o app ainda não lê o SISGRAD").
 
 ## [1.3.4] (09/12/2026)
 

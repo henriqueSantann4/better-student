@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { invoke, isTauri } from "@tauri-apps/api/core";
-import type { Banco } from "@better-student/shared";
+import { temRecurso, type Banco, type RecursoAcademico } from "@better-student/shared";
 import { abrirBanco } from "./banco";
 import { NoSemestreVisto, ProvedorApp, useApp } from "./contexto";
 import { ContextoIrPara, destacar } from "./navegacao";
@@ -36,6 +36,15 @@ import { IconeMenu } from "./telas/IconeMenu";
 // "rematricula" logo abaixo das Horas complementares (pedido do Antonio em 08/12/2026), e o caminho até a formatura depois dela.
 const SECOES = ["inicio", "moodle", "materias", "materiais", "mensagens", "chat", "email", "faltas", "notas", "agenda", "grade", "suap", "rematricula", "formatura", "configuracoes"] as const;
 type Secao = (typeof SECOES)[number];
+
+// Abas que só têm dados vindos do sistema acadêmico (não dá para preencher à mão).
+// Quando o sistema da faculdade ainda não entrega o recurso, a aba fica cinza no menu.
+const RECURSO_DA_SECAO: Partial<Record<Secao, RecursoAcademico>> = {
+  suap: "horasComplementares",
+  mensagens: "mensagens",
+  rematricula: "rematricula",
+  formatura: "formatura",
+};
 
 export function App() {
   const { t } = useTranslation();
@@ -84,7 +93,12 @@ function Layout() {
   // O que a busca mandou abrir, com um número que muda a cada vez (para abrir de novo o mesmo).
   const [daBusca, setDaBusca] = useState<{ vez: number; destino: DestinoBusca } | null>(null);
   const [buscaAberta, setBuscaAberta] = useState(false);
+  const indisponivel = (s: Secao) => {
+    const recurso = RECURSO_DA_SECAO[s];
+    return !!recurso && !!instituicao && !temRecurso(instituicao.sistemas.academico, recurso);
+  };
   const irPara = (destino: Secao, alvo?: string, destaque?: string[]) => {
+    if (indisponivel(destino)) return;
     setMensagemAlvo(destino === "mensagens" ? (alvo ?? null) : null);
     setEmailAlvo(destino === "email" ? (alvo ?? null) : null);
     setAtividadesAlvo(destino === "moodle" ? (alvo ?? null) : null);
@@ -144,7 +158,7 @@ function Layout() {
     return () => window.removeEventListener("keydown", aoTeclar);
   }, [pronto]);
 
-  const secaoAtiva: Secao = secao ?? "grade";
+  const secaoAtiva: Secao = secao === null ? "grade" : indisponivel(secao) ? "inicio" : secao;
   const vez = daBusca?.vez ?? "";
 
   return (
@@ -168,18 +182,32 @@ function Layout() {
         )}
         {pronto && <PainelAtualizar aoTerminarComNovidades={() => setCaixa("aberta")} />}
         {/* Na pergunta inicial (faculdade), o menu fica escondido: ela vem antes de tudo. */}
-        {instituicao !== null && SECOES.map((s) => (
-          <button
-            key={s}
-            type="button"
-            className={`menu-item ${s === secaoAtiva ? "ativo" : ""}`}
-            aria-current={s === secaoAtiva ? "page" : undefined}
-            onClick={() => irPara(s)}
-          >
-            <IconeMenu nome={s} />
-            <span>{t(`menu.${s}`)}</span>
-          </button>
-        ))}
+        {instituicao !== null &&
+          SECOES.map((s) => {
+            const fora = indisponivel(s);
+            const sistema = instituicao?.sistemas.academico;
+            return (
+              <button
+                key={s}
+                type="button"
+                className={`menu-item ${s === secaoAtiva ? "ativo" : ""} ${fora ? "indisponivel" : ""}`}
+                aria-current={s === secaoAtiva ? "page" : undefined}
+                // Cinza e sem efeito, mas continua recebendo foco para a dica explicar o porquê.
+                aria-disabled={fora || undefined}
+                title={
+                  fora
+                    ? sistema
+                      ? t("menu.indisponivel", { sistema: sistema.nome })
+                      : t("menu.indisponivelSemSistema")
+                    : undefined
+                }
+                onClick={() => irPara(s)}
+              >
+                <IconeMenu nome={s} />
+                <span>{t(`menu.${s}`)}</span>
+              </button>
+            );
+          })}
         <span className="menu-rodape suave">
           {versaoNucleo ? t("app.versaoNucleo", { versao: versaoNucleo }) : t("app.modoNavegador")}
         </span>
