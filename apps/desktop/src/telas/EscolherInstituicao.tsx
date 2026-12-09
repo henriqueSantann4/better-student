@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
+  academicoIntegrado,
   campusPeloMoodle,
   configuracao,
   gravarEscolhaInstituicao,
@@ -94,7 +95,13 @@ export function SeletorInstituicao({
         <li>
           {t("instituicao.regras", { frequencia: Math.round(perfil.regras.frequenciaMinima * 100) })}
         </li>
-        <li>{sistemas.suap ? t("instituicao.comSuap") : t("instituicao.semSuap")}</li>
+        <li>
+          {!sistemas.academico
+            ? t("instituicao.semSuap")
+            : academicoIntegrado(sistemas.academico)
+              ? t("instituicao.comSuap", { nome: sistemas.academico.nome })
+              : t("instituicao.academicoEmBreve", { nome: sistemas.academico.nome })}
+        </li>
         <li>
           {sistemas.moodle
             ? t("instituicao.comMoodle", { endereco: sistemas.moodle.replace(/^https?:\/\//, "") })

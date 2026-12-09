@@ -1,0 +1,31 @@
+{
+  "formato": 1,
+  "id": "unesp",
+  "sigla": "Unesp",
+  "nome": "Universidade Estadual Paulista",
+  "fonte": "https://www.sorocaba.unesp.br/Home/Graduacao/EspacodoAluno/resolucao-unesp-n-106-2012-alterada-pela-resolucao-unesp-n-75-2016.pdf",
+  "observacao": "Rascunho de 09/12/2026, ainda sem leitor do SISGRAD (entrada por auth.unesp.br). Regras da Resolução Unesp 106/2012: aprovado com nota 5 e 70% de frequência; recuperação para nota de 3 a 4,9, e a nota da recuperação substitui a anterior. O Moodle parece ser de cada unidade (ex.: ead.ict.unesp.br em São José dos Campos): falta confirmar se existe um endereço único.",
+  "regras": {
+    "frequenciaMinima": 0.7,
+    "mediaAprovacao": 5,
+    "mediaMinimaIfa": 3,
+    "notaMinimaIfa": 5,
+    "tetoAposIfa": 10
+  },
+  "recuperacao": "recuperação",
+  "recuperacaoGenero": "f",
+  "sistemas": {
+    "academico": {
+      "tipo": "sisgrad",
+      "nome": "SISGRAD",
+      "endereco": "https://auth.unesp.br/"
+    },
+    "suap": null,
+    "moodle": null,
+    "email": {
+      "provedor": "google",
+      "dominio": "unesp.br"
+    }
+  },
+  "campi": []
+}

@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import {
   configuracao,
+  academicoIntegrado,
   gravarEscolhaInstituicao,
   gravarPreferenciasAtualizacao,
   lerPreferenciasAtualizacao,
@@ -253,7 +254,9 @@ function Regras({ semestre }: { semestre: Semestre }) {
 /** Endereços dos sistemas e as contas conectadas (senhas e chaves ficam no cofre do Windows). */
 function Contas() {
   const { t } = useTranslation();
-  const { banco, acao } = useApp();
+  const { banco, acao, instituicao } = useApp();
+  const academico = instituicao?.sistemas.academico ?? null;
+  const [trocando, setTrocando] = useState(false);
   const [suap, setSuap] = useState("");
   const [moodle, setMoodle] = useState("");
   const [email, setEmail] = useState<string | null>(null);
@@ -275,7 +278,7 @@ function Contas() {
       if (m && moodleDisponivel()) setMoodleOk(await moodleConectado(m).catch(() => false));
       if (e && conexaoDisponivel()) setEmailOk(await emailConectado(e).catch(() => false));
     })();
-  }, [banco]);
+  }, [banco, instituicao]);
 
   async function salvarEnderecos(e: FormEvent) {
     e.preventDefault();
@@ -290,22 +293,55 @@ function Contas() {
 
   return (
     <Secao titulo={t("config.contas.titulo")} dica={t("config.contas.dica")}>
-      <form className="formulario" onSubmit={salvarEnderecos}>
-        <label>
-          {t("config.contas.suap")}
-          <input value={suap} onChange={(e) => (setSalvo(false), setSuap(e.target.value))} placeholder={t("config.contas.naoUsa")} />
-        </label>
-        <label>
-          {t("config.contas.moodle")}
-          <input value={moodle} onChange={(e) => (setSalvo(false), setMoodle(e.target.value))} placeholder={t("config.contas.naoUsa")} />
-        </label>
-        <div className="acoes">
-          <button type="submit" className="botao">
-            {t("config.contas.salvarEnderecos")}
-          </button>
-          {salvo && <span className="pequeno texto-ok">{t("config.salvo")}</span>}
-        </div>
-      </form>
+      {/* Os endereços vêm da faculdade: ficam escondidos e só abrem para quem precisa trocar. */}
+      {!trocando && (
+        <ul className="lista config-enderecos">
+          <li className="item">
+            <div className="item-texto">
+              <strong>{t("config.contas.academico")}</strong>
+              <span className="pequeno suave">
+                {academico
+                  ? `${academico.nome} · ${academicoIntegrado(academico) ? t("config.contas.integrado") : t("config.contas.naoIntegrado")}`
+                  : t("config.contas.semAcademico")}
+              </span>
+            </div>
+          </li>
+          <li className="item">
+            <div className="item-texto">
+              <strong>{t("config.contas.moodle")}</strong>
+              <span className="pequeno suave">{moodle ? moodle.replace(/^https?:\/\//, "") : t("config.contas.semMoodle")}</span>
+            </div>
+          </li>
+        </ul>
+      )}
+      {trocando ? (
+        <form className="formulario" onSubmit={salvarEnderecos}>
+          {/* O campo do SUAP só aparece para quem usa SUAP (ou já tinha um endereço salvo). */}
+          {(academico?.tipo === "suap" || suap) && (
+            <label>
+              {t("config.contas.suap")}
+              <input value={suap} onChange={(e) => (setSalvo(false), setSuap(e.target.value))} placeholder={t("config.contas.naoUsa")} />
+            </label>
+          )}
+          <label>
+            {t("config.contas.moodle")}
+            <input value={moodle} onChange={(e) => (setSalvo(false), setMoodle(e.target.value))} placeholder={t("config.contas.naoUsa")} />
+          </label>
+          <div className="acoes">
+            <button type="submit" className="botao">
+              {t("config.contas.salvarEnderecos")}
+            </button>
+            <button type="button" className="botao" onClick={() => setTrocando(false)}>
+              {t("comum.fechar")}
+            </button>
+            {salvo && <span className="pequeno texto-ok">{t("config.salvo")}</span>}
+          </div>
+        </form>
+      ) : (
+        <button type="button" className="link pequeno" onClick={() => setTrocando(true)}>
+          {t("config.contas.trocarEnderecos")}
+        </button>
+      )}
 
       <ul className="lista config-contas">
         {suap && (

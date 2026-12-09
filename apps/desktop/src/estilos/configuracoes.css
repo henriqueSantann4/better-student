@@ -179,3 +179,7 @@
   background: var(--cartao);
   box-shadow: var(--sombra);
 }
+
+.config-enderecos {
+  margin-bottom: 8px;
+}

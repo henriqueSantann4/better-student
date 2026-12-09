@@ -713,17 +713,18 @@
   },
   "instituicao": {
     "boasVindas": "Bem-vindo ao Better Student!",
-    "descricao": "Para começar, só uma pergunta: onde você estuda? Com isso o app já preenche as regras de aprovação, o SUAP, o Moodle e o calendário do seu campus.",
+    "descricao": "Para começar, só uma pergunta: onde você estuda? Com isso o app já preenche as regras de aprovação, o sistema acadêmico, o Moodle e o calendário.",
     "faculdade": "Faculdade",
     "campus": "Campus",
     "escolhaCampus": "Escolha o campus…",
     "outra": "Outra instituição (não está na lista)",
     "outraDica": "Sem problema: o app usa regras comuns (média 6 e frequência mínima de 75%, que vale para todo o Brasil). Você ajusta o que for diferente em Configurações.",
     "regras": "Frequência mínima de {{frequencia}}% para não reprovar por falta.",
-    "comSuap": "Boletim, horários e calendário pelo SUAP.",
-    "semSuap": "Sem SUAP: as disciplinas são cadastradas à mão.",
+    "comSuap": "Boletim, horários e calendário pelo {{nome}}.",
+    "academicoEmBreve": "{{nome}}: o app ainda não lê este sistema. Por enquanto, as disciplinas são cadastradas à mão.",
+    "semSuap": "Sem sistema acadêmico: as disciplinas são cadastradas à mão.",
     "comMoodle": "Moodle: {{endereco}}",
-    "semMoodle": "Moodle: ainda não sabemos o endereço deste campus (você informa quando for conectar).",
+    "semMoodle": "Moodle: ainda não sabemos o endereço daqui (você informa quando for conectar).",
     "continuar": "Continuar",
     "depois": "Dá para trocar depois em Configurações."
   },
@@ -772,8 +773,8 @@
     "titulo": "Configurações",
     "salvo": "Salvo.",
     "instituicao": {
-      "titulo": "Faculdade e campus",
-      "dica": "Daqui saem as regras de aprovação e os endereços do SUAP e do Moodle.",
+      "titulo": "Faculdade",
+      "dica": "Daqui saem as regras de aprovação, o sistema acadêmico e o Moodle.",
       "aplicarRegras": "Usar também a frequência mínima da nova instituição no semestre atual"
     },
     "regras": {
@@ -785,7 +786,13 @@
     },
     "contas": {
       "titulo": "Sistemas e contas",
-      "dica": "Os endereços vêm da sua faculdade; troque só se o seu campus usar outro.",
+      "dica": "Os sistemas vêm da sua faculdade, sem precisar preencher nada.",
+      "academico": "Sistema acadêmico",
+      "integrado": "o app busca boletim, horários e notas",
+      "naoIntegrado": "o app ainda não lê este sistema",
+      "semAcademico": "nenhum (as disciplinas são cadastradas à mão)",
+      "semMoodle": "endereço ainda não conhecido",
+      "trocarEnderecos": "Trocar endereços (só se o seu campus usar outro)",
       "suap": "SUAP",
       "moodle": "Moodle",
       "email": "E-mail institucional",

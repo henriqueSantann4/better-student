@@ -4,6 +4,7 @@ import { readdirSync, readFileSync } from "node:fs";
 
 import {
   ErroPerfilInstituicao,
+  academicoIntegrado,
   campusPeloMoodle,
   gravarEscolhaInstituicao,
   lerEscolhaInstituicao,
@@ -74,5 +75,31 @@ describe("escolha da instituição", () => {
 
   it("recusa perfil com regra faltando", () => {
     assert.throws(() => lerPerfilInstituicao({ ...ifsp, regras: { mediaAprovacao: 6 } }), ErroPerfilInstituicao);
+  });
+});
+
+describe("sistema acadêmico", () => {
+  it("cada faculdade diz o seu sistema; só o SUAP é integrado por enquanto", () => {
+    const tipo = (id: string) => perfis.find((p) => p.id === id)?.sistemas.academico?.tipo;
+    assert.equal(tipo("ifsp"), "suap");
+    assert.equal(tipo("usp"), "jupiterweb");
+    assert.equal(tipo("unesp"), "sisgrad");
+    assert.equal(tipo("ufu"), "portal-estudante-ufu");
+    assert.ok(academicoIntegrado(ifsp.sistemas.academico));
+    const usp = resolverEscolha(perfis, { instituicaoId: "usp", campusId: null });
+    assert.equal(academicoIntegrado(usp.sistemas.academico), false);
+    assert.equal(usp.sistemas.suap, null, "sem SUAP, a integração do SUAP não roda");
+    assert.equal(usp.sistemas.moodle, "https://edisciplinas.usp.br", "um Moodle só para a universidade inteira");
+  });
+
+  it("perfil antigo, só com suap, vira sistema acadêmico SUAP", () => {
+    const p = lerPerfilInstituicao({ ...ifsp, sistemas: { suap: "https://suap.exemplo.edu.br/", moodle: null, email: null } });
+    assert.deepEqual(p.sistemas.academico, { tipo: "suap", nome: "SUAP", endereco: "https://suap.exemplo.edu.br/" });
+  });
+
+  it("recusa tipo de sistema desconhecido", () => {
+    assert.throws(() =>
+      lerPerfilInstituicao({ ...ifsp, sistemas: { ...ifsp.sistemas, academico: { tipo: "xyz", nome: "X", endereco: "https://x.br" } } }),
+    );
   });
 });

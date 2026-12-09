@@ -2,6 +2,16 @@
 
 O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), e as versões seguem o [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
+## [1.3.5] (em elaboração)
+
+### Novo
+
+- **Outras faculdades:** além do IFSP, dá para escolher USP, Unesp e UFU. Cada faculdade já traz as regras de aprovação, o Moodle e o nome do sistema acadêmico (JúpiterWeb, SISGRAD, Portal do Estudante). Por enquanto o app só lê o SUAP: nas outras, as disciplinas são cadastradas à mão até o leitor de cada sistema ficar pronto.
+
+### Mudou
+
+- **Configurações → Sistemas e contas:** os endereços não aparecem mais como campos para preencher. A tela mostra o sistema acadêmico e o Moodle que vieram da faculdade, e os campos só abrem em "Trocar endereços", para quem usa outro.
+
 ## [1.3.4] (09/12/2026)
 
 ### Novo

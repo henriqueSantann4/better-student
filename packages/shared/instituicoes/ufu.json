@@ -1,0 +1,28 @@
+{
+  "formato": 1,
+  "id": "ufu",
+  "sigla": "UFU",
+  "nome": "Universidade Federal de Uberlândia",
+  "fonte": "https://prograd.ufu.br/central-de-conteudos/sistemas/2016/03/ambiente-virtual-de-aprendizagem-ava-moodle-ufu",
+  "observacao": "Rascunho de 09/12/2026, ainda sem leitor do Portal do Estudante. Moodle dos cursos presenciais: www.moodle.ufu.br (o da EaD é outro). A UFU dá notas de 0 a 100: aqui ficam na escala de 0 a 10 (60 pontos = 6). Falta conferir nas Normas de Graduação a frequência mínima, se há recuperação e o provedor do e-mail dos alunos.",
+  "regras": {
+    "frequenciaMinima": 0.75,
+    "mediaAprovacao": 6,
+    "mediaMinimaIfa": 6,
+    "notaMinimaIfa": 6,
+    "tetoAposIfa": 6
+  },
+  "recuperacao": "recuperação",
+  "recuperacaoGenero": "f",
+  "sistemas": {
+    "academico": {
+      "tipo": "portal-estudante-ufu",
+      "nome": "Portal do Estudante",
+      "endereco": "https://www.portalestudante.ufu.br/"
+    },
+    "suap": null,
+    "moodle": "https://www.moodle.ufu.br",
+    "email": null
+  },
+  "campi": []
+}

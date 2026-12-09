@@ -18,8 +18,30 @@ export interface EmailInstituicao {
   dominio: string | null;
 }
 
+/**
+ * Sistema acadêmico da faculdade (onde ficam boletim, matrícula e
+ * histórico): o SUAP no IFSP, o JúpiterWeb na USP, o SISGRAD na Unesp...
+ * Cada um precisa de um leitor próprio; por enquanto só o SUAP tem.
+ */
+export type TipoSistemaAcademico = "suap" | "jupiterweb" | "sisgrad" | "portal-estudante-ufu" | "outro";
+
+/** Sistemas acadêmicos que o app já sabe ler. */
+export const SISTEMAS_INTEGRADOS: readonly TipoSistemaAcademico[] = ["suap"];
+
+export interface SistemaAcademico {
+  tipo: TipoSistemaAcademico;
+  /** Nome como os alunos conhecem (ex.: "JúpiterWeb"). */
+  nome: string;
+  endereco: string;
+}
+
 export interface SistemasInstituicao {
-  /** Endereço do SUAP, ou `null` se a instituição não usa. */
+  /** Sistema acadêmico (SUAP, JúpiterWeb...), ou `null` se não se sabe. */
+  academico: SistemaAcademico | null;
+  /**
+   * Endereço do SUAP, ou `null` se a instituição não usa. Só existe quando o
+   * sistema acadêmico é o SUAP (é o que a integração com o SUAP lê).
+   */
   suap: string | null;
   /** Endereço do Moodle, ou `null` se não usa (ou se é por campus). */
   moodle: string | null;
@@ -72,7 +94,7 @@ export const PERFIL_GENERICO: PerfilInstituicao = {
   regras: { ...REGRAS_PADRAO_IFSP },
   recuperacao: "recuperação",
   recuperacaoGenero: "f",
-  sistemas: { suap: null, moodle: null, email: null },
+  sistemas: { academico: null, suap: null, moodle: null, email: null },
   campi: [],
 };
 
@@ -92,6 +114,27 @@ function endereco(valor: unknown, nome: string): string | null {
   if (valor === null || valor === undefined) return null;
   if (typeof valor !== "string" || !/^https?:\/\//.test(valor)) throw new ErroPerfilInstituicao(`${nome} precisa ser um endereço http(s)`);
   return valor;
+}
+
+const TIPOS_ACADEMICOS: readonly TipoSistemaAcademico[] = ["suap", "jupiterweb", "sisgrad", "portal-estudante-ufu", "outro"];
+
+/**
+ * Sistema acadêmico do perfil. Perfis antigos só tinham `suap`: nesse caso o
+ * sistema é o SUAP, no mesmo endereço.
+ */
+function lerAcademico(valor: unknown, suap: string | null, nome: string): SistemaAcademico | null {
+  if (valor === null || valor === undefined) {
+    return suap ? { tipo: "suap", nome: "SUAP", endereco: suap } : null;
+  }
+  const a = valor as Partial<SistemaAcademico>;
+  if (!a.tipo || !TIPOS_ACADEMICOS.includes(a.tipo)) throw new ErroPerfilInstituicao(`${nome}: tipo desconhecido`);
+  if (typeof a.nome !== "string" || !a.nome) throw new ErroPerfilInstituicao(`${nome}: falta o nome`);
+  return { tipo: a.tipo, nome: a.nome, endereco: endereco(a.endereco, `${nome}.endereco`) ?? "" };
+}
+
+/** O app já sabe buscar os dados deste sistema acadêmico? */
+export function academicoIntegrado(sistema: SistemaAcademico | null): boolean {
+  return !!sistema && SISTEMAS_INTEGRADOS.includes(sistema.tipo);
 }
 
 /** Confere um perfil vindo de JSON e devolve com os tipos certos. */
@@ -131,7 +174,12 @@ export function lerPerfilInstituicao(dados: unknown): PerfilInstituicao {
     regras,
     recuperacao: typeof p.recuperacao === "string" && p.recuperacao ? p.recuperacao : "recuperação",
     recuperacaoGenero: p.recuperacaoGenero === "m" ? "m" : "f",
-    sistemas: { suap: endereco(s.suap, "suap"), moodle: endereco(s.moodle, "moodle"), email: s.email ?? null },
+    sistemas: {
+      academico: lerAcademico(s.academico, endereco(s.suap, "suap"), "academico"),
+      suap: endereco(s.suap, "suap"),
+      moodle: endereco(s.moodle, "moodle"),
+      email: s.email ?? null,
+    },
     campi: [...campi].sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR")),
   };
 }
