@@ -83,6 +83,28 @@ pub(crate) fn nome_livre(pasta: &Path, nome: &str) -> PathBuf {
         .expect("sempre há um nome livre")
 }
 
+/// Marca o arquivo como "veio da internet" (Mark of the Web), como fazem os
+/// navegadores: o Windows passa a avisar ou bloquear ao abrir um executável,
+/// e o Office abre em Modo de Exibição Protegido. Sem a marca, um material
+/// malicioso (de uma conta de professor invadida, por exemplo) abriria sem
+/// aviso nenhum.
+///
+/// A marca é um "fluxo alternativo" do NTFS (`arquivo:Zone.Identifier`).
+/// `ZoneId=3` é a zona Internet. Vai só o site de origem (`HostUrl`), nunca o
+/// endereço completo, que no Moodle leva a chave. Em disco sem NTFS (pen
+/// drive em FAT32) não dá para gravar: o arquivo fica, só sem a marca.
+pub(crate) fn marcar_da_internet(caminho: &Path, site: &tauri::Url) {
+    #[cfg(windows)]
+    {
+        let origem = format!("{}://{}/", site.scheme(), site.host_str().unwrap_or_default());
+        let mut fluxo = caminho.as_os_str().to_owned();
+        fluxo.push(":Zone.Identifier");
+        let _ = fs::write(PathBuf::from(fluxo), format!("[ZoneTransfer]\r\nZoneId=3\r\nHostUrl={origem}\r\n"));
+    }
+    #[cfg(not(windows))]
+    let _ = (caminho, site);
+}
+
 /// Pasta padrão: Documentos\Better Student\Materiais.
 #[tauri::command]
 pub fn materiais_pasta_padrao(app: AppHandle) -> Result<String, String> {
@@ -233,6 +255,7 @@ fn baixar(raiz: &str, pasta: &str, nome: &str, url: &str, site: &str) -> Result<
         let _ = fs::remove_file(&temporario);
         format!("não consegui salvar {nome}: {e}")
     })?;
+    marcar_da_internet(&destino, &site_url);
     Ok(copiados)
 }
 
@@ -258,6 +281,22 @@ mod testes {
         assert_eq!(nome_livre(&pasta, "aula.pdf"), pasta.join("aula (3).pdf"));
         assert_eq!(nome_livre(&pasta, "nova.pdf"), pasta.join("nova.pdf"));
         fs::remove_dir_all(&pasta).unwrap();
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn marca_o_arquivo_como_vindo_da_internet_sem_a_chave() {
+        let arquivo = std::env::temp_dir().join(format!("bs-marca-{}.pdf", std::process::id()));
+        fs::write(&arquivo, b"1").unwrap();
+        let site: tauri::Url = "https://moodle.exemplo.edu.br/webservice/pluginfile.php/1/a.pdf?token=segredo".parse().unwrap();
+        marcar_da_internet(&arquivo, &site);
+        let mut fluxo = arquivo.as_os_str().to_owned();
+        fluxo.push(":Zone.Identifier");
+        let marca = fs::read_to_string(PathBuf::from(fluxo)).unwrap();
+        assert!(marca.contains("ZoneId=3"));
+        assert!(marca.contains("HostUrl=https://moodle.exemplo.edu.br/"));
+        assert!(!marca.contains("segredo"));
+        fs::remove_file(&arquivo).unwrap();
     }
 
     #[test]

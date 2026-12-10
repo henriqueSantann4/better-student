@@ -10,6 +10,13 @@
 # "Better Student 1.1.0" com o instalador (.exe), o .msi e o latest.json, que
 # é o arquivo que o app consulta ao abrir para se atualizar sozinho. Também dá
 # para rodar à mão na aba Actions ("Run workflow"), informando a tag.
+#
+# Segurança: as ações de terceiros (`uses:`) ficam fixadas pelo código do
+# commit (SHA), não pela etiqueta (v4, stable...). Uma etiqueta pode ser movida
+# para outro código por quem controla a ação; se ela fosse adulterada, teria
+# acesso à chave que assina as atualizações. Para atualizar uma ação, troque o
+# SHA pelo da versão nova (`git ls-remote https://github.com/<dono>/<ação>`) e
+# mantenha a etiqueta no comentário.
 
 name: Publicar versão
 
@@ -34,7 +41,7 @@ jobs:
       TAG: ${{ github.event.inputs.tag || github.ref_name }}
     steps:
       - name: Baixar o código da tag
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           ref: ${{ env.TAG }}
 
@@ -59,19 +66,22 @@ jobs:
           Write-Host "Versão $versao confere nos quatro arquivos."
 
       - name: Instalar o pnpm
-        uses: pnpm/action-setup@v4
+        uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4
 
       - name: Instalar o Node
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: 24
           cache: pnpm
 
       - name: Instalar o Rust
-        uses: dtolnay/rust-toolchain@stable
+        uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
+        # Fixada pelo commit, a ação não sabe a versão pelo nome do ramo: vai aqui.
+        with:
+          toolchain: stable
 
       - name: Reaproveitar a compilação do Rust de versões anteriores
-        uses: Swatinem/rust-cache@v2
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
         with:
           workspaces: apps/desktop/src-tauri
 
@@ -87,7 +97,7 @@ jobs:
       # são assinados com a chave privada guardada nos segredos do repositório
       # (Settings > Secrets and variables > Actions). Sem ela, o passo falha.
       - name: Compilar, assinar e publicar a Release
-        uses: tauri-apps/tauri-action@v0
+        uses: tauri-apps/tauri-action@84b9d35b5fc46c1e45415bdb6144030364f7ebc5 # v0
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}

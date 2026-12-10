@@ -18,6 +18,12 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), e
 
 - **Atualização automática tirava o jogo da frente:** a busca escondida do SUAP e do Moodle pegava o foco ao abrir a janela invisível, e um jogo em tela cheia minimizava. Agora ela não pega o foco; a janela visível (entrar no SUAP, tela de carregamento) continua aparecendo na frente.
 
+### Segurança
+
+- **Materiais baixados levam a marca "veio da internet":** os arquivos baixados do Moodle e do SUAP agora são marcados como os navegadores marcam. O Windows avisa antes de abrir um programa, e o Office abre em Modo de Exibição Protegido. A marca guarda só o site de origem, nunca a chave do Moodle.
+- **Cookie do SUAP só por HTTPS:** no download de Materiais, o cookie da sessão só vai para o SUAP por conexão criptografada.
+- **Publicação fixada pelo commit:** o workflow que gera as versões usa cada ação de terceiros por um commit fixo (SHA), não por etiqueta que pode ser movida. Assim, uma ação adulterada não chega à chave que assina as atualizações.
+
 ## [1.3.4] (09/12/2026)
 
 ### Novo

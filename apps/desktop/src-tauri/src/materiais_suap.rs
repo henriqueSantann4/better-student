@@ -21,7 +21,7 @@ use std::sync::Arc;
 use std::time::Duration;
 use tauri::{AppHandle, Emitter, Manager, Url};
 
-use crate::materiais::{nome_livre, nome_valido, pasta_dentro, raiz_valida};
+use crate::materiais::{marcar_da_internet, nome_livre, nome_valido, pasta_dentro, raiz_valida};
 
 /// Registro do último download (`diagnostico-materiais-suap.log` na pasta de
 /// dados do app), para achar problemas. Guarda só endereço SEM parâmetros,
@@ -180,7 +180,9 @@ fn baixar_um(
     let mut resposta = None;
     let mut seguiu_pagina = false;
     for _ in 0..=MAXIMO_REDIRECIONAMENTOS {
-        let no_suap = endereco.host_str() == Some(host);
+        // Só por HTTPS: um redirecionamento para http:// no próprio SUAP
+        // mandaria o cookie da sessão sem criptografia.
+        let no_suap = endereco.scheme() == "https" && endereco.host_str() == Some(host);
         if !matches!(endereco.scheme(), "https" | "http") {
             return Ok(Resultado::NaoArquivo("externo"));
         }
@@ -265,6 +267,8 @@ fn baixar_um(
         let _ = fs::remove_file(&temporario);
         format!("não consegui gravar: {e}")
     })?;
+    // Do servidor de onde o arquivo veio de fato (pode não ser o SUAP).
+    marcar_da_internet(&caminho, &endereco);
     Ok(Resultado::Gravado(caminho.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default()))
 }
 
