@@ -14,6 +14,10 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), e
 - **Menu de quem não usa SUAP:** Horas complementares, Mensagens, Rematrícula e Formatura dependem só do sistema acadêmico. Quando o app ainda não lê o sistema da faculdade, essas abas ficam cinza e não abrem, com uma dica dizendo o motivo (ex.: "o app ainda não lê o SISGRAD").
 - **Aviso de projeto independente:** a tela de escolha da faculdade e o README dizem que o Better Student não tem ligação com nenhuma faculdade, não é app oficial e só usa o que o aluno já vê nos sistemas, com a conta dele.
 
+### Corrigido
+
+- **Atualização automática tirava o jogo da frente:** a busca escondida do SUAP e do Moodle pegava o foco ao abrir a janela invisível, e um jogo em tela cheia minimizava. Agora ela não pega o foco; a janela visível (entrar no SUAP, tela de carregamento) continua aparecendo na frente.
+
 ## [1.3.4] (09/12/2026)
 
 ### Novo

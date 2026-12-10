@@ -101,6 +101,8 @@ pub async fn moodle_conectar(app: AppHandle, site: String, silencioso: Option<bo
         .inner_size(1000.0, 760.0)
         .center()
         .visible(!silencioso)
+        // Escondida, não pega o foco (o mesmo cuidado da janela do SUAP).
+        .focused(!silencioso)
         .initialization_script(SCRIPT_MOODLE)
         .on_navigation(move |url| {
             // Escondida e o SUAP pediu login: desiste (a senha é sempre digitada pelo aluno).

@@ -119,6 +119,10 @@ async fn abrir_suap(
         .inner_size(1100.0, 800.0)
         .center()
         .visible(!silencioso)
+        // Escondida, não pega o foco: no Windows, criar a janela tirava da
+        // frente o que o aluno estava usando (um jogo em tela cheia minimizava).
+        // A visível (entrar no SUAP, tela de carregamento) continua na frente.
+        .focused(!silencioso)
         .initialization_script(&modo)
         .initialization_script(SCRIPT_SUAP)
         .build()
