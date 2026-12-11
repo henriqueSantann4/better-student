@@ -280,9 +280,21 @@
   color: var(--destaque);
 }
 
+/* A barra de rolagem fina e com espaço reservado (gutter): no Windows ela
+   é larga e, sem o espaço, ficava por cima do "Lida" e do check. */
 .inicio-quadro-lista {
   max-height: 420px;
   overflow-y: auto;
+  padding-right: 6px;
+  scrollbar-gutter: stable;
+  scrollbar-width: thin;
+}
+
+/* "Lida" e o check nunca encolhem nem quebram: quem cede espaço é o título. */
+.notificacao > .pequeno,
+.notificacao-check {
+  flex: none;
+  white-space: nowrap;
 }
 
 .inicio-coluna {

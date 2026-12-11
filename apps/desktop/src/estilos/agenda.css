@@ -413,9 +413,19 @@ textarea {
   }
 }
 
+/* O calendário acompanha a rolagem só quando cabe: lado a lado com a lista
+   e com a janela alta o bastante para ele inteiro. Numa coluna só (janela
+   estreita) ou numa janela baixa, ele rola junto com o resto; preso no topo,
+   a lista passava por cima dele e a legenda ficava escondida. */
 .agenda-lado {
-  position: sticky;
-  top: 0;
+  position: static;
+}
+
+@media (min-width: 1001px) and (min-height: 760px) {
+  .agenda-lado {
+    position: sticky;
+    top: 0;
+  }
 }
 
 .agenda-lista > .cartao:first-child {
