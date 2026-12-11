@@ -2,7 +2,7 @@
 
 O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), e as versões seguem o [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
-## [Não publicado]
+## [1.3.6] (11/12/2026)
 
 ### Novo
 

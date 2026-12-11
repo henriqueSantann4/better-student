@@ -38,7 +38,8 @@ Este arquivo passa o contexto de uma conversa de planejamento (feita no Claude) 
 - **1.3.3** (07/12/2026, tag `v1.3.3`): aba Matérias (página de cada matéria juntando nota, faltas, materiais, mensagens e professores), temas com nome da cor e cor de destaque (azul padrão), visual do shadcn/ui com Radix (janelas, menus, listas, caixas de marcar e dicas), ícones no menu, mensagens e e-mails no tema e CSS em um arquivo por tela. Resumo em [`CHANGELOG.md`](CHANGELOG.md).
 - **1.3.4** (09/12/2026, tag `v1.3.4`): abas Rematrícula (planejar o próximo semestre, com choque de horário; turmas do SUAP quando a rematrícula abrir) e Formatura (caminho até a formatura pelo Histórico, Requisitos de Conclusão e Matriz Curricular do SUAP) e tela de carregamento com porcentagem ao buscar do SUAP. Resumo em [`CHANGELOG.md`](CHANGELOG.md).
 - **1.3.5** (11/12/2026, tag `v1.3.5`): perfis da USP, Unesp e UFU (só a faculdade é perguntada; abas que o sistema acadêmico ainda não alimenta ficam cinza), aviso de projeto independente, abas do menu com rolagem quando não cabem na janela, buscas escondidas sem tirar o foco, materiais baixados com a marca "veio da internet" e ações do CI fixadas por SHA. Resumo em [`CHANGELOG.md`](CHANGELOG.md).
-- **Próxima:** 1.3.6, e assim por diante. O Antonio decide quando sair da série 1.3.x.
+- **1.3.6** (11/12/2026, tag `v1.3.6`): tela Perfil (nome, matrícula, curso, ingresso e andamento no curso, com o botão no rodapé do menu, sem foto nem CPF) e correções em janela pequena (rolagem dos quadros do Início e calendário da Agenda). Resumo em [`CHANGELOG.md`](CHANGELOG.md).
+- **Próxima:** 1.3.7, e assim por diante. O Antonio decide quando sair da série 1.3.x.
 - A versão fica em quatro lugares, que devem andar juntos: `apps/desktop/package.json`, `packages/shared/package.json`, `apps/desktop/src-tauri/tauri.conf.json` e `apps/desktop/src-tauri/Cargo.toml`.
 
 ## Estado atual
