@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { invoke, isTauri } from "@tauri-apps/api/core";
 import { temRecurso, type Banco, type RecursoAcademico } from "@better-student/shared";
@@ -161,6 +161,13 @@ function Layout() {
   const secaoAtiva: Secao = secao === null ? "grade" : indisponivel(secao) ? "inicio" : secao;
   const vez = daBusca?.vez ?? "";
 
+  // Abriu uma aba que estava fora da parte visível do menu (pela busca, pelo
+  // Início): rola o menu até ela, para o aluno ver onde está.
+  const abas = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    abas.current?.querySelector(".menu-item.ativo")?.scrollIntoView({ block: "nearest" });
+  }, [secaoAtiva]);
+
   return (
     <div className="layout">
       <nav className="menu">
@@ -181,7 +188,11 @@ function Layout() {
           </button>
         )}
         {pronto && <PainelAtualizar aoTerminarComNovidades={() => setCaixa("aberta")} />}
-        {/* Na pergunta inicial (faculdade), o menu fica escondido: ela vem antes de tudo. */}
+        {/* Na pergunta inicial (faculdade), o menu fica escondido: ela vem antes de tudo.
+            As abas rolam sozinhas quando a janela é baixa demais para todas
+            (tela grande com resolução baixa, ou janela pequena); o topo e o
+            rodapé do menu ficam parados. */}
+        <div className="menu-abas" ref={abas}>
         {instituicao !== null &&
           SECOES.map((s) => {
             const fora = indisponivel(s);
@@ -208,6 +219,7 @@ function Layout() {
               </button>
             );
           })}
+        </div>
         <span className="menu-rodape suave">
           {versaoNucleo ? t("app.versaoNucleo", { versao: versaoNucleo }) : t("app.modoNavegador")}
         </span>

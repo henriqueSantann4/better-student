@@ -103,6 +103,28 @@ h1 {
   position: sticky;
   top: 0;
   height: 100vh;
+  /* Se nem o topo e o rodapé couberem (janela muito baixa), o menu inteiro rola. */
+  overflow-y: auto;
+}
+
+/* As abas ocupam o espaço que sobra entre o topo e o rodapé do menu e rolam
+   quando não cabem todas (tela grande com resolução baixa, janela pequena).
+   `min-height: 0` deixa a lista encolher abaixo da própria altura. */
+.menu-abas {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 4px;
+  min-height: 120px;
+  overflow-y: auto;
+  /* Espaço para o contorno de foco não ser cortado pela rolagem. */
+  margin: 0 -4px;
+  padding: 2px 4px;
+  scrollbar-width: thin;
+}
+
+.menu-abas .menu-item {
+  flex: none;
 }
 
 /* ---------- Estrutura ---------- */

@@ -17,6 +17,7 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), e
 ### Corrigido
 
 - **Atualização automática tirava o jogo da frente:** a busca escondida do SUAP e do Moodle pegava o foco ao abrir a janela invisível, e um jogo em tela cheia minimizava. Agora ela não pega o foco; a janela visível (entrar no SUAP, tela de carregamento) continua aparecendo na frente.
+- **Menu cortado em telas de resolução baixa:** quando as abas não cabem na altura da janela (monitor grande com resolução baixa, janela pequena), a lista de abas do menu rola, com o nome do app, a busca e o Atualizar parados no topo. Abrir uma aba que estava fora da parte visível (pela busca ou pelo Início) rola o menu até ela.
 
 ### Segurança
 
