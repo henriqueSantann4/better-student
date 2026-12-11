@@ -50,6 +50,8 @@ export interface PacoteSuap {
   anteriores?: PeriodoPacoteSuap[];
   /** I.R.A. geral e de cada período (aba "Dados Acadêmicos"). */
   rendimento?: string | null;
+  /** Perfil: só os campos liberados de "Dados Gerais" e "Dados Acadêmicos" (em toda busca). */
+  perfil?: string | null;
   /** Caixa de mensagens: as listas de cada página (em toda busca). */
   mensagens?: string[];
   /** Aba "Histórico": as caixas das matérias (em toda busca). */

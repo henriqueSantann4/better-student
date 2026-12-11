@@ -1,0 +1,35 @@
+/* Perfil: cabeçalho com as iniciais, campos em grade e barras de progresso. */
+
+.perfil-cabecalho {
+  align-items: center;
+}
+
+.perfil-cabecalho h1 {
+  margin: 0;
+}
+
+.perfil-avatar.grande {
+  width: 56px;
+  height: 56px;
+  font-size: 1.3rem;
+}
+
+.perfil-campos {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 14px 24px;
+  margin: 0;
+}
+
+.perfil-campos dd {
+  margin: 2px 0 0;
+  overflow-wrap: anywhere;
+}
+
+.perfil-progresso {
+  display: flex;
+  max-width: 520px;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: 18px;
+}

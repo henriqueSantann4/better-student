@@ -6,7 +6,7 @@ import { abrirNoNavegador } from "./moodle/api";
  * Leva a outra tela do app; `alvo` diz o que abrir nela (ex.: a matéria em
  * Atividades) e `destaque`, qual item pulsar ao chegar (ver `destacar`).
  */
-export type IrPara = (destino: "moodle" | "agenda", alvo?: string, destaque?: string[]) => void;
+export type IrPara = (destino: "moodle" | "agenda" | "formatura" | "configuracoes", alvo?: string, destaque?: string[]) => void;
 
 /**
  * O `irPara` do menu, para telas que não o recebem por parâmetro (a Agenda e

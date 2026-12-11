@@ -30,12 +30,14 @@ import { PerguntaInicioWindows } from "./telas/PerguntaInicioWindows";
 import { precisaPerguntarInicio } from "./inicioWindows";
 import { ProvedorSincronizacao } from "./sincronizacao";
 import { IconeMenu } from "./telas/IconeMenu";
+import { IconePessoa, iniciais, nomeCurto, Perfil, usePerfil } from "./telas/Perfil";
 
 // Ordem do menu, por importância no dia a dia (escolhida pelo Antonio em 01/12/2026).
 // "materias" logo abaixo de Atividades (pedido do Antonio em 04/12/2026).
 // "rematricula" logo abaixo das Horas complementares (pedido do Antonio em 08/12/2026), e o caminho até a formatura depois dela.
 const SECOES = ["inicio", "moodle", "materias", "materiais", "mensagens", "chat", "email", "faltas", "notas", "agenda", "grade", "suap", "rematricula", "formatura", "configuracoes"] as const;
-type Secao = (typeof SECOES)[number];
+// "perfil" não fica na lista: abre pelo rodapé do menu, com o nome do aluno.
+type Secao = (typeof SECOES)[number] | "perfil";
 
 // Abas que só têm dados vindos do sistema acadêmico (não dá para preencher à mão).
 // Quando o sistema da faculdade ainda não entrega o recurso, a aba fica cinza no menu.
@@ -220,6 +222,7 @@ function Layout() {
             );
           })}
         </div>
+        {instituicao && dados && <BotaoPerfil ativo={secaoAtiva === "perfil"} aoAbrir={() => irPara("perfil")} />}
         <span className="menu-rodape suave">
           {versaoNucleo ? t("app.versaoNucleo", { versao: versaoNucleo }) : t("app.modoNavegador")}
         </span>
@@ -236,6 +239,8 @@ function Layout() {
           <Configuracoes abaInicial={daBusca?.destino.aba ?? null} key={`config${vez}`} />
         ) : dados === null ? (
           <CriarSemestre />
+        ) : secaoAtiva === "perfil" ? (
+          <Perfil />
         ) : secaoAtiva === "inicio" ? (
           <Inicio aoIr={irPara} />
         ) : secaoAtiva === "agenda" ? (
@@ -281,6 +286,29 @@ function Layout() {
       {pronto && pergunta === "perguntar" && <PerguntaInicioWindows aoResponder={() => setPergunta("feita")} />}
       {pronto && caixa === "aberta" && <CaixaNovidades aoFechar={() => setCaixa("vista")} aoIr={setSecao} />}
     </div>
+  );
+}
+
+/** Rodapé do menu: iniciais, nome e matrícula; abre o Perfil. Sem o perfil do SUAP, só "Perfil". */
+function BotaoPerfil({ ativo, aoAbrir }: { ativo: boolean; aoAbrir: () => void }) {
+  const { t } = useTranslation();
+  const perfil = usePerfil()?.perfil ?? null;
+  return (
+    <button
+      type="button"
+      className={`menu-perfil ${ativo ? "ativo" : ""}`}
+      aria-current={ativo ? "page" : undefined}
+      onClick={aoAbrir}
+      title={perfil?.nome ?? undefined}
+    >
+      <span className="perfil-avatar" aria-hidden="true">
+        {iniciais(perfil?.nome) || <IconePessoa />}
+      </span>
+      <span className="menu-perfil-texto">
+        <strong>{perfil?.nome ? nomeCurto(perfil.nome) : t("perfil.titulo")}</strong>
+        {perfil?.matricula && <span className="pequeno suave">{perfil.matricula}</span>}
+      </span>
+    </button>
   );
 }
 

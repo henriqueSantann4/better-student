@@ -197,7 +197,7 @@
       return;
     }
     // Passos que mostram a barra: um por busca que vai acontecer.
-    totalPassos = 9 + (COMPLETO ? 1 : 0) + (CONHECIDOS ? 1 : 0);
+    totalPassos = 10 + (COMPLETO ? 1 : 0) + (CONHECIDOS ? 1 : 0);
     passo("Buscando seu boletim…");
     try {
       var resposta = await fetch("/edu/aluno/" + encodeURIComponent(matricula) + "/boletins/?tab=boletim", {
@@ -237,6 +237,8 @@
       });
       passo("Buscando seu I.R.A.…");
       var rendimento = await buscarRendimento(matricula).catch(nada);
+      passo("Buscando seu perfil…");
+      var perfil = await buscarPerfil(matricula).catch(nada);
       passo("Buscando seu histórico e o que falta para a formatura…");
       var formatura = await buscarFormatura(matricula).catch(function () {
         return {};
@@ -279,6 +281,7 @@
         atividades: atividades,
         anteriores: anteriores,
         rendimento: rendimento,
+        perfil: perfil,
         mensagens: mensagens,
         historico: formatura.historico || null,
         requisitos: formatura.requisitos || null,
@@ -400,6 +403,59 @@
     });
     if (periodos) partes.push(periodos.outerHTML);
     return partes.length ? partes.join("") : null;
+  }
+
+  /**
+   * Perfil do aluno: dos quadros "Dados Gerais" (página do aluno) e "Dados
+   * Acadêmicos" (aba de mesmo nome), só os campos desta lista. A página tem
+   * CPF, foto, escola de origem e classificação no concurso, que não saem
+   * daqui: o que vai é uma tabela nova, montada só com texto.
+   */
+  var CAMPOS_PERFIL = [
+    "Nome",
+    "Situação",
+    "Matrícula",
+    "Ingresso",
+    "Período Referência",
+    "Período de Referência",
+    "Curso",
+    "Qtd. Períodos",
+    "Turno",
+    "Forma de Ingresso",
+    "Prev. Conclusão",
+  ];
+
+  async function buscarPerfil(matricula) {
+    var base = "/edu/aluno/" + encodeURIComponent(matricula);
+    var pares = [];
+    var vistos = {};
+    var ler = function (html) {
+      var doc = new DOMParser().parseFromString(html, "text/html");
+      Array.prototype.forEach.call(doc.querySelectorAll("table.info td"), function (celula) {
+        var rotulo = (celula.textContent || "").replace(/\s+/g, " ").trim();
+        var valor = celula.nextElementSibling;
+        if (CAMPOS_PERFIL.indexOf(rotulo) < 0 || !valor || vistos[rotulo]) return;
+        vistos[rotulo] = true;
+        pares.push([rotulo, (valor.textContent || "").replace(/\s+/g, " ").trim()]);
+      });
+    };
+    var pedir = async function (caminho, cabecalhos) {
+      var resposta = await fetch(caminho, { credentials: "same-origin", headers: cabecalhos || {} });
+      if (resposta.ok) ler(await resposta.text());
+    };
+    // Uma página que falhar não segura a outra.
+    var ignorar = function () {};
+    await pedir(base + "/").catch(ignorar);
+    await pedir(base + "/dados-academicos/", { "HX-Request": "true" }).catch(ignorar);
+    if (!pares.length) return null;
+    var tabela = document.createElement("table");
+    tabela.className = "info";
+    pares.forEach(function (par) {
+      var linha = tabela.insertRow();
+      linha.insertCell().textContent = par[0];
+      linha.insertCell().textContent = par[1];
+    });
+    return tabela.outerHTML;
   }
 
   /**

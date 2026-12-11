@@ -263,6 +263,9 @@ struct PacoteSuap {
     anteriores: Vec<PeriodoSuap>,
     /// I.R.A.: a tabela de períodos e o geral, da aba "Dados Acadêmicos".
     rendimento: Option<String>,
+    /// Perfil: só os campos liberados dos quadros "Dados Gerais" e "Dados
+    /// Acadêmicos" (nome, curso, ingresso...); CPF e o resto não vêm.
+    perfil: Option<String>,
     /// Caixa de mensagens: as listas de cada página (sem o texto das mensagens).
     mensagens: Vec<String>,
     /// Aba "Histórico" (só as caixas das matérias), para o caminho até a formatura.
@@ -291,6 +294,7 @@ fn entregar_suap(
     atividades: Option<String>,
     anteriores: Option<Vec<PeriodoSuap>>,
     rendimento: Option<String>,
+    perfil: Option<String>,
     mensagens: Option<Vec<String>>,
     historico: Option<String>,
     requisitos: Option<String>,
@@ -320,6 +324,7 @@ fn entregar_suap(
         || mensagens.iter().any(|m| grande(m))
         || grande(&boletim)
         || rendimento.as_deref().is_some_and(grande)
+        || perfil.as_deref().is_some_and(grande)
         || historico.as_deref().is_some_and(grande)
         || requisitos.as_deref().is_some_and(grande)
         || matriz.as_deref().is_some_and(grande)
@@ -338,7 +343,7 @@ fn entregar_suap(
         return Err("página do SUAP grande demais".into());
     }
     let escondida = !janela.is_visible().unwrap_or(true);
-    app.emit_to("main", "suap:boletim", PacoteSuap { boletim, horarios, calendario, detalhes, turmas, aulas, materiais, atividades, anteriores, rendimento, mensagens, historico, requisitos, matriz })
+    app.emit_to("main", "suap:boletim", PacoteSuap { boletim, horarios, calendario, detalhes, turmas, aulas, materiais, atividades, anteriores, rendimento, perfil, mensagens, historico, requisitos, matriz })
         .map_err(|e| e.to_string())?;
     if !escondida {
         if let Some(principal) = app.get_webview_window("main") {

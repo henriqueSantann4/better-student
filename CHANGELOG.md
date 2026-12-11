@@ -2,6 +2,12 @@
 
 O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), e as versões seguem o [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
+## [Não publicado]
+
+### Novo
+
+- **Perfil:** seu nome e matrícula no rodapé do menu, com as iniciais (sem a foto do SUAP). Clicando, abre a tela com situação, curso, turno, ingresso, forma de ingresso, faculdade e e-mail institucional, e o andamento no curso: semestre e período, I.R.A., matérias cumpridas, previsão de formatura, progresso no curso e horas complementares. Vem do SUAP em toda atualização; CPF e outros dados pessoais da página nem são buscados.
+
 ## [1.3.5] (11/12/2026)
 
 ### Novo

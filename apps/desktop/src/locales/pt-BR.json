@@ -1115,6 +1115,36 @@
       "prazo": "{{quando}}"
     }
   },
+  "perfil": {
+    "titulo": "Perfil",
+    "exemplo": "Modo navegador: aluno de exemplo.",
+    "semDados": "Seu nome, curso e ingresso aparecem aqui depois da próxima atualização do SUAP.",
+    "semDadosCurto": "Ainda sem os dados do sistema acadêmico",
+    "matricula": "Matrícula",
+    "andamento": "Andamento no curso",
+    "campos": {
+      "situacao": "Situação",
+      "faculdade": "Faculdade",
+      "curso": "Curso",
+      "turno": "Turno",
+      "ingresso": "Ingresso",
+      "formaIngresso": "Forma de ingresso",
+      "email": "E-mail institucional",
+      "semestre": "Semestre atual",
+      "periodo": "Período do curso",
+      "ira": "I.R.A. geral",
+      "materias": "Matérias obrigatórias",
+      "previsao": "Previsão de formatura"
+    },
+    "periodoDe": "{{periodo}}º de {{total}}",
+    "periodoSo": "{{periodo}}º",
+    "materiasDe": "{{feitas}} de {{total}} cumpridas, {{cursando}} cursando",
+    "previsaoSuap": "Previsão de conclusão no SUAP: {{ano}}",
+    "progresso": "Progresso no curso:",
+    "complementares": "Horas complementares:",
+    "verFormatura": "Ver o caminho até a formatura",
+    "contas": "Contas e sistemas"
+  },
   "formatura": {
     "titulo": "Caminho até a formatura",
     "subtitulo": "O que você já cumpriu e o que falta, pelo SUAP",

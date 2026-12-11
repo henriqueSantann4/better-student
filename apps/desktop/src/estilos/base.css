@@ -94,7 +94,7 @@ h1 {
 }
 
 .menu-rodape {
-  margin-top: auto;
+  margin-top: 6px;
   padding: 0 10px;
   font-size: 0.75rem;
 }
@@ -125,6 +125,56 @@ h1 {
 
 .menu-abas .menu-item {
   flex: none;
+}
+
+/* Rodapé do menu: o aluno (iniciais, nome e matrícula), que abre o Perfil. */
+.menu-perfil {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 8px;
+  padding: 8px 10px;
+  border: 1px solid var(--borda);
+  border-radius: var(--raio);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 0.12s;
+}
+
+.menu-perfil:hover,
+.menu-perfil.ativo {
+  background: var(--apagado);
+}
+
+.menu-perfil-texto {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  line-height: 1.25;
+}
+
+.menu-perfil-texto > * {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Círculo com as iniciais (o app não usa a foto do SUAP). */
+.perfil-avatar {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--destaque);
+  color: var(--sobre-destaque);
+  font-size: 0.8rem;
+  font-weight: 600;
 }
 
 /* ---------- Estrutura ---------- */

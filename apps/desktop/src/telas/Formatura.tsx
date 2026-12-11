@@ -159,12 +159,12 @@ export function Formatura() {
   );
 }
 
-function percentual(doSuap: number | null, total: { prevista: number | null; cumprida: number | null }): string {
+export function percentual(doSuap: number | null, total: { prevista: number | null; cumprida: number | null }): string {
   const valor = doSuap ?? (total.prevista ? (total.cumprida ?? 0) / total.prevista : 0);
   return `${(valor * 100).toLocaleString("pt-BR", { maximumFractionDigits: 1 })}%`;
 }
 
-function Barra({ cumprida, prevista }: { cumprida: number; prevista: number }) {
+export function Barra({ cumprida, prevista }: { cumprida: number; prevista: number }) {
   const porcento = prevista > 0 ? Math.min(100, (cumprida / prevista) * 100) : 0;
   return (
     <div className="barra" role="progressbar" aria-valuemin={0} aria-valuemax={prevista} aria-valuenow={cumprida}>
