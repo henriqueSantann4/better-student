@@ -957,3 +957,30 @@ input[type="radio"]:focus-visible {
 .menu-item.indisponivel:hover {
   background: transparent;
 }
+
+/*
+ * Separador entre abas (pedido do Antonio em 17/12/2026): um traço curto, só
+ * no meio da altura, na cor de destaque do tema. Some ao lado da aba
+ * escolhida, que já se destaca sozinha. Vale para toda barra com
+ * role="tablist", então aba nova já nasce com ele.
+ */
+[role="tablist"] > [role="tab"] {
+  position: relative;
+}
+
+[role="tablist"] > [role="tab"] + [role="tab"]::before {
+  position: absolute;
+  top: 28%;
+  bottom: 28%;
+  left: -2px;
+  width: 2px;
+  border-radius: 1px;
+  background: var(--destaque);
+  content: "";
+  pointer-events: none;
+}
+
+[role="tablist"] > [role="tab"][aria-selected="true"]::before,
+[role="tablist"] > [role="tab"][aria-selected="true"] + [role="tab"]::before {
+  opacity: 0;
+}

@@ -1159,6 +1159,8 @@
     "nenhumDica": "A aba \"Estágios e Afins\" do SUAP não mostra nenhum estágio seu. Quando houver, ele aparece aqui na próxima atualização.",
     "qual": "Estágio",
     "abaVazia": "O SUAP não mostra nada nesta aba.",
+    "resumo": "Resumo do estágio",
+    "dadosGerais": "Dados Gerais",
     "abrirNoSuap": "Abrir no SUAP (no navegador)",
     "formulario": {
       "abrindo": "Abrindo o formulário no SUAP…",

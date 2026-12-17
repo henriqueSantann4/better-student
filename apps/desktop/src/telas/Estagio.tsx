@@ -2,8 +2,9 @@ import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { isTauri } from "@tauri-apps/api/core";
 import {
-  acaoDeRelatorio,
   lerEstagiosGuardados,
+  type AbaEstagio,
+  type CaixaEstagio,
   type CampoSuap,
   type EstagioSuap,
   type EstagiosGuardados,
@@ -100,27 +101,26 @@ function PaginaEstagio({
   aoRelatorio: (caminho: string) => void;
 }) {
   const { t } = useTranslation();
-  const relatorio = acaoDeRelatorio(estagio);
+  // O cabeçalho do SUAP (situação, estagiário, curso, concedente, orientador)
+  // vai para o começo de Dados Gerais, em vez de um quadro acima das abas
+  // (pedido do Antonio): a tela começa direto pelas abas, como no SUAP.
+  const resumo: CaixaEstagio | null = estagio.cabecalho.length
+    ? { titulo: t("estagio.resumo"), pecas: [{ tipo: "campos", campos: estagio.cabecalho }] }
+    : null;
+  const geral = estagio.abas.find((a) => a.chave === "informacoes") ?? estagio.abas[0];
+  const abas: AbaEstagio[] = resumo
+    ? geral
+      ? estagio.abas.map((a) => (a === geral ? { ...a, caixas: [resumo, ...a.caixas] } : a))
+      : [{ chave: "informacoes", titulo: t("estagio.dadosGerais"), caixas: [resumo] }]
+    : estagio.abas;
   // Abre na sub-aba dos relatórios, se houver (é onde o aluno tem o que fazer); senão, na primeira.
-  const atual = estagio.abas.find((a) => a.chave === aba) ?? estagio.abas.find((a) => a.chave === "relatorios") ?? estagio.abas[0];
+  const atual = abas.find((a) => a.chave === aba) ?? abas.find((a) => a.chave === "relatorios") ?? abas[0];
 
   return (
     <>
-      <section className="cartao">
-        <h2 className="estagio-titulo">{estagio.titulo}</h2>
-        {estagio.cabecalho.length > 0 && <Campos campos={estagio.cabecalho} />}
-        {relatorio && (
-          <div className="acoes">
-            <button type="button" className="botao primario" onClick={() => aoRelatorio(relatorio.caminho)}>
-              {relatorio.texto}
-            </button>
-          </div>
-        )}
-      </section>
-
-      {estagio.abas.length > 0 && (
-        <nav className="abas-config estagio-abas" role="tablist" aria-label={t("estagio.titulo")}>
-          {estagio.abas.map((a) => (
+      {abas.length > 0 && (
+        <nav className="abas-config estagio-abas" role="tablist" aria-label={estagio.titulo}>
+          {abas.map((a) => (
             <button
               key={a.chave}
               type="button"
