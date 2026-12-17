@@ -7,6 +7,7 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), e
 ### Corrigido
 
 - **"O SUAP não devolveu o boletim" na virada do semestre:** quando o período que o SUAP abre vem sem disciplinas, o app tenta os outros períodos do filtro do boletim, do mais novo para o mais velho. Se nenhum servir, o erro diz quais períodos havia e o recado da página.
+- **Janela do SUAP parada no erro:** quando a busca falhava na janela à vista, ela ficava aberta com a faixa vermelha e o app esperando para sempre. Agora ela mostra o erro por 4 segundos, fecha sozinha e o app volta para a frente, com o motivo no painel do menu e um "Tentar de novo". Fechar a janela no X antes de terminar também avisa o app, que volta a mostrar "Entrar no SUAP".
 
 ## [1.3.6] (11/12/2026)
 

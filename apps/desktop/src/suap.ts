@@ -73,10 +73,19 @@ export interface PeriodoPacoteSuap {
   materiais?: { diario: string; html: string }[];
 }
 
+/** Por que a janela visível do SUAP terminou sem o boletim. */
+export type FalhaSuap =
+  /** O aluno fechou a janela antes de terminar. */
+  | { tipo: "fechada" }
+  /** A busca deu erro (a janela mostrou o erro e se fechou sozinha). */
+  | { tipo: "erro"; mensagem: string };
+
 /**
  * Abre a janela do SUAP e espera o boletim. O núcleo Rust manda o pacote pelo
  * evento "suap:boletim" quando o script da janela consegue buscá-lo (depois
- * que o usuário entra no SUAP). Devolve uma função para desistir da espera.
+ * que o usuário entra no SUAP). Se a busca falhar ou o aluno fechar a janela,
+ * chama `aoFalhar`, para o app não ficar esperando para sempre. Devolve uma
+ * função para desistir da espera.
  */
 export async function buscarBoletimNoSuap(
   servidor: string,
@@ -84,11 +93,25 @@ export async function buscarBoletimNoSuap(
   completo = true,
   /** Semestres anteriores que o app já tem; sem a lista, nenhum anterior é buscado. */
   conhecidos: string[] | null = null,
+  aoFalhar: (falha: FalhaSuap) => void = () => undefined,
 ): Promise<UnlistenFn> {
-  const parar = await listen<PacoteSuap>("suap:boletim", (evento) => {
+  const paradas: UnlistenFn[] = [];
+  let terminou = false;
+  const parar = () => {
+    terminou = true;
+    paradas.forEach((p) => p());
+  };
+  // Uma coisa só termina a espera: o boletim, o erro ou a janela fechada.
+  const terminar = (fazer: () => void) => {
+    if (terminou) return;
     parar();
-    aoReceber(evento.payload);
-  });
+    fazer();
+  };
+  paradas.push(await listen<PacoteSuap>("suap:boletim", (e) => terminar(() => aoReceber(e.payload))));
+  paradas.push(
+    await listen<string>("suap:sem_sessao", (e) => terminar(() => aoFalhar({ tipo: "erro", mensagem: String(e.payload) }))),
+  );
+  paradas.push(await listen("suap:fechada", () => terminar(() => aoFalhar({ tipo: "fechada" }))));
   try {
     await invoke("abrir_suap", { servidor, completo, conhecidos });
   } catch (erro) {

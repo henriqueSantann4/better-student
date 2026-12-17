@@ -165,10 +165,19 @@ export function EntradaBoletim({
     setAguardando(true);
     try {
       await gravarServidorSuap(banco, servidor);
-      pararEspera.current = await buscarBoletimNoSuap(servidor, (pacote) => {
-        setAguardando(false);
-        ler(pacote.boletim, pacote);
-      });
+      pararEspera.current = await buscarBoletimNoSuap(
+        servidor,
+        (pacote) => {
+          setAguardando(false);
+          ler(pacote.boletim, pacote);
+        },
+        true,
+        null,
+        (falha) => {
+          setAguardando(false);
+          setAviso(falha.tipo === "fechada" ? t("importar.janelaFechada") : t("importar.falhaSuap", { mensagem: falha.mensagem }));
+        },
+      );
     } catch (erro) {
       setAguardando(false);
       setAviso(String(erro));

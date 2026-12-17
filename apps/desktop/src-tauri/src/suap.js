@@ -283,7 +283,11 @@
     } catch (erro) {
       var mensagem = erro && erro.message ? erro.message : erro;
       if (SILENCIOSO) return desistir(mensagem);
-      aviso("não consegui buscar o boletim: " + mensagem, "erro");
+      // Visível: mostra o erro um instante e devolve ao app, que diz o que
+      // houve e oferece tentar de novo (antes a janela ficava parada no erro).
+      aviso("não consegui buscar o boletim: " + mensagem + " Voltando ao app…", "erro");
+      await esperar(4000);
+      desistir(mensagem);
     }
   }
 

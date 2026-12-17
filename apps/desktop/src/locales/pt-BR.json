@@ -175,6 +175,8 @@
   },
   "importar": {
     "botao": "Importar do SUAP",
+    "janelaFechada": "A janela do SUAP foi fechada antes de terminar. Clique de novo para tentar.",
+    "falhaSuap": "Não deu para buscar o boletim no SUAP ({{mensagem}}). Clique de novo para tentar, ou use a página salva abaixo.",
     "titulo": "Importar boletim do SUAP",
     "passo1": "No SUAP, abra o seu boletim (Ensino → Boletim).",
     "passo2": "Salve a página (Ctrl+S, \"Página da Web, somente HTML\") e abra o arquivo aqui, ou copie a página inteira (Ctrl+A, Ctrl+C) e cole no campo ao lado.",
@@ -1061,6 +1063,7 @@
   },
   "atualizar": {
     "botao": "Atualizar",
+    "tentarDeNovo": "Tentar de novo",
     "buscando": "Atualizando…",
     "fontes": {
       "suap": "SUAP",

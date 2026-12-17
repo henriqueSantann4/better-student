@@ -371,6 +371,17 @@ export function ProvedorSincronizacao({ children }: { children: ReactNode }) {
         },
         await buscaCompleta(false),
         await periodosConhecidos(false),
+        (falha) => {
+          pararEspera.current = null;
+          // Fechou a janela: volta ao "Entrar no SUAP". Deu erro: o painel
+          // mostra o motivo, com "Tentar de novo".
+          if (falha.tipo === "fechada") {
+            marcar("suap", { estado: "entrar" });
+            return;
+          }
+          void registrarBuscaSuap(banco, { etapa: "erro", erro: falha.mensagem, escondida: false });
+          marcar("suap", { estado: "erro", mensagem: falha.mensagem });
+        },
       );
     } catch (erro) {
       marcar("suap", { estado: "erro", mensagem: mensagemDe(erro) });

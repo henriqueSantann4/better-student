@@ -10,7 +10,7 @@ mod materiais_suap;
 mod notificacoes;
 mod moodle;
 
-use tauri::{AppHandle, Emitter, Manager, WebviewUrl, WebviewWindow, WebviewWindowBuilder};
+use tauri::{AppHandle, Emitter, Manager, WebviewUrl, WebviewWindow, WebviewWindowBuilder, WindowEvent};
 use tauri_plugin_sql::{Migration, MigrationKind};
 
 /// Endereço do banco. O plugin resolve o caminho relativo dentro da pasta de
@@ -114,7 +114,7 @@ async fn abrir_suap(
     let modo = format!(
         "window.__BETTER_STUDENT_SILENCIOSO__ = {silencioso}; window.__BETTER_STUDENT_COMPLETO__ = {completo}; window.__BETTER_STUDENT_FORMULARIO__ = {formulario}; window.__BETTER_STUDENT_PERIODOS_CONHECIDOS__ = {conhecidos};"
     );
-    WebviewWindowBuilder::new(&app, JANELA_SUAP, WebviewUrl::External(url))
+    let janela = WebviewWindowBuilder::new(&app, JANELA_SUAP, WebviewUrl::External(url))
         .title("SUAP · Better Student")
         .inner_size(1100.0, 800.0)
         .center()
@@ -127,19 +127,42 @@ async fn abrir_suap(
         .initialization_script(SCRIPT_SUAP)
         .build()
         .map_err(|e| e.to_string())?;
+    // Visível: se o aluno fechar a janela no X antes de terminar, o app fica
+    // sabendo (senão continuaria esperando o boletim para sempre). Vale só o
+    // pedido de fechar (`CloseRequested`): o `destroy` de quando a janela é
+    // aberta de novo não dispara, e o `close` depois da entrega chega quando o
+    // app já recebeu o boletim e parou de ouvir.
+    if !silencioso {
+        let app = app.clone();
+        janela.on_window_event(move |evento| {
+            if let WindowEvent::CloseRequested { .. } = evento {
+                let _ = app.emit_to("main", "suap:fechada", ());
+            }
+        });
+    }
     Ok(())
 }
 
-/// Chamado pela janela ESCONDIDA do SUAP quando a sessão expirou (a página
-/// pede login) ou a busca falhou: avisa o app e fecha a janela.
+/// Chamado pela janela do SUAP quando não dá para continuar: na escondida,
+/// sessão expirada (a página pede login) ou busca que falhou; na visível,
+/// busca que falhou (o aluno já viu o erro na faixa vermelha). Avisa o app,
+/// fecha a janela e, se ela estava à vista, devolve o foco ao app, onde o
+/// aluno vê o que houve e pode tentar de novo.
 #[tauri::command]
 fn suap_sem_sessao(app: AppHandle, janela: WebviewWindow, motivo: String) -> Result<(), String> {
     if janela.label() != JANELA_SUAP {
         return Err("comando exclusivo da janela do SUAP".into());
     }
-    let motivo: String = motivo.chars().take(200).collect();
+    let motivo: String = motivo.chars().take(300).collect();
+    let visivel = janela.is_visible().unwrap_or(false);
     app.emit_to("main", "suap:sem_sessao", motivo).map_err(|e| e.to_string())?;
-    janela.destroy().map_err(|e| e.to_string())
+    janela.destroy().map_err(|e| e.to_string())?;
+    if visivel {
+        if let Some(principal) = app.get_webview_window("main") {
+            let _ = principal.set_focus();
+        }
+    }
+    Ok(())
 }
 
 /// Limite do que a janela do SUAP devolve sobre um formulário (opções, mensagens).

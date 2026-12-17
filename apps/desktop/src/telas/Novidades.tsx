@@ -210,6 +210,15 @@ export function PainelAtualizar({ aoTerminarComNovidades }: { aoTerminarComNovid
                     : e.estado === "erro"
                       ? `${t("atualizar.estados.erro")} (${e.mensagem})`
                       : t(`atualizar.estados.${e.estado}`)}
+                  {/* SUAP com erro: tenta de novo pela janela visível, que mostra cada passo. */}
+                  {f === "suap" && e.estado === "erro" && !buscando && (
+                    <>
+                      {" "}
+                      <button type="button" className="link" onClick={() => void entrarNoSuap()}>
+                        {t("atualizar.tentarDeNovo")}
+                      </button>
+                    </>
+                  )}
                 </span>
               )}
             </li>
