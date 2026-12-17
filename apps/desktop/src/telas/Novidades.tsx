@@ -19,6 +19,7 @@ import { formatarDataEmail } from "../formatos";
 import { useSincronizacao, type Fonte } from "../sincronizacao";
 import { Janela, TituloJanela } from "./Janela";
 import { useEstagios } from "../estagios";
+import { AnelProgresso } from "./AnelProgresso";
 
 /**
  * Avisos de agora (faltas, atrasadas, evento na semana), sem os que o aluno
@@ -192,9 +193,12 @@ export function PainelAtualizar({ aoTerminarComNovidades }: { aoTerminarComNovid
 
   return (
     <div className="painel-atualizar">
-      <button type="button" className="botao primario botao-atualizar" onClick={() => void clicar()} disabled={buscando}>
-        {buscando ? t("atualizar.buscando") : t("atualizar.botao")}
-      </button>
+      <div className="atualizar-linha">
+        <button type="button" className="botao primario botao-atualizar" onClick={() => void clicar()} disabled={buscando}>
+          {buscando ? t("atualizar.buscando") : t("atualizar.botao")}
+        </button>
+        <AnelProgresso />
+      </div>
       <ul className="pequeno suave estado-fontes">
         {ativas.map((f) => {
           const e = fontes[f];

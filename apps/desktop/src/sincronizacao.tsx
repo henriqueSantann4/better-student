@@ -10,6 +10,7 @@
  */
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { isTauri } from "@tauri-apps/api/core";
+import { listen } from "@tauri-apps/api/event";
 import {
   calendario as repoCalendario,
   casarDisciplinaMoodle,
@@ -70,8 +71,16 @@ export type EstadoFonte =
   | { estado: "entrar" }
   | { estado: "erro"; mensagem: string };
 
+/** Andamento da busca do SUAP (o passo atual e quanto já foi), para o anel do menu. */
+export interface ProgressoSuap {
+  passo: string;
+  porcento: number;
+}
+
 interface Sincronizacao {
   fontes: Record<Fonte, EstadoFonte>;
+  /** Só vale enquanto o SUAP está buscando. */
+  progressoSuap: ProgressoSuap | null;
   buscando: boolean;
   /** Muda a cada atualização gravada: telas com listas próprias leem de novo. */
   versao: number;
@@ -98,7 +107,27 @@ export function ProvedorSincronizacao({ children }: { children: ReactNode }) {
   const rodando = useRef(false);
   const pararEspera = useRef<(() => void) | null>(null);
 
-  const marcar = useCallback((fonte: Fonte, estado: EstadoFonte) => setFontes((f) => ({ ...f, [fonte]: estado })), []);
+  const [progressoSuap, setProgressoSuap] = useState<ProgressoSuap | null>(null);
+  const marcar = useCallback((fonte: Fonte, estado: EstadoFonte) => {
+    // Cada busca do SUAP começa do zero no anel.
+    if (fonte === "suap" && estado.estado === "buscando") setProgressoSuap({ passo: "", porcento: 0 });
+    setFontes((f) => ({ ...f, [fonte]: estado }));
+  }, []);
+
+  // A janela do SUAP (escondida ou não) conta cada passo da busca.
+  useEffect(() => {
+    if (!isTauri()) return;
+    let parar: (() => void) | null = null;
+    let vivo = true;
+    void listen<ProgressoSuap>("suap:progresso", (e) => setProgressoSuap(e.payload)).then((p) => {
+      if (vivo) parar = p;
+      else p();
+    });
+    return () => {
+      vivo = false;
+      parar?.();
+    };
+  }, []);
   const fontesRef = useRef(fontes);
   fontesRef.current = fontes;
 
@@ -439,7 +468,7 @@ export function ProvedorSincronizacao({ children }: { children: ReactNode }) {
 
   const buscando = Object.values(fontes).some((f) => f.estado === "buscando");
   return (
-    <ContextoSincronizacao.Provider value={{ fontes, buscando, versao, primeiraFeita, atualizar, entrarNoSuap, buscarTudoDoSuap, atualizarMoodle }}>
+    <ContextoSincronizacao.Provider value={{ fontes, progressoSuap: fontes.suap.estado === "buscando" ? progressoSuap : null, buscando, versao, primeiraFeita, atualizar, entrarNoSuap, buscarTudoDoSuap, atualizarMoodle }}>
       {children}
     </ContextoSincronizacao.Provider>
   );

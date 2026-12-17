@@ -129,12 +129,28 @@
     var p = telaCarregando();
     p.passo.textContent = texto;
     mostrarPorcento((passoFeito / totalPassos) * 100);
+    avisarProgresso(texto);
     passoFeito = Math.min(passoFeito + 1, totalPassos);
   }
 
   /** Troca só o texto do passo atual, sem andar a barra (ex.: cada semestre anterior). */
   function detalhe(texto) {
     telaCarregando().passo.textContent = texto;
+    avisarProgresso(texto);
+  }
+
+  /**
+   * Conta ao app em que passo a busca está (o anel de progresso do menu).
+   * Falhar aqui não pode parar a busca.
+   */
+  function avisarProgresso(texto) {
+    try {
+      window.__TAURI_INTERNALS__
+        .invoke("progresso_suap", { passo: String(texto), porcento: (passoFeito / totalPassos) * 100 })
+        .catch(function () {});
+    } catch (e) {
+      // Sem a ponte do Tauri (página aberta fora do app): só não avisa.
+    }
   }
 
   /** Fim: barra cheia e um sinal de pronto, que fica um instante antes de voltar ao app. */

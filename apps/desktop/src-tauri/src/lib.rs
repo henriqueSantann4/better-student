@@ -165,6 +165,20 @@ fn suap_sem_sessao(app: AppHandle, janela: WebviewWindow, motivo: String) -> Res
     Ok(())
 }
 
+/// Andamento da busca na janela do SUAP (o passo e a porcentagem que a tela
+/// de carregamento mostra). Na janela escondida é o único jeito de o app saber
+/// quanto falta: ele desenha o anel de progresso do menu com isso.
+#[tauri::command]
+fn progresso_suap(app: AppHandle, janela: WebviewWindow, passo: String, porcento: f64) -> Result<(), String> {
+    if janela.label() != JANELA_SUAP {
+        return Err("comando exclusivo da janela do SUAP".into());
+    }
+    let passo: String = passo.chars().take(120).collect();
+    let porcento = if porcento.is_finite() { porcento.clamp(0.0, 100.0) } else { 0.0 };
+    app.emit_to("main", "suap:progresso", serde_json::json!({ "passo": passo, "porcento": porcento }))
+        .map_err(|e| e.to_string())
+}
+
 /// Limite do que a janela do SUAP devolve sobre um formulário (opções, mensagens).
 const TAMANHO_MAXIMO_FORMULARIO: usize = 200 * 1024;
 /// Limite do que o app manda para o formulário (o anexo do SUAP vai até 5 MB; em base64, ~6,7 MB).
@@ -493,6 +507,7 @@ pub fn run() {
             abrir_suap,
             entregar_suap,
             suap_sem_sessao,
+            progresso_suap,
             entregar_formulario_suap,
             entregar_envio_suap,
             suap_formulario_enviar,

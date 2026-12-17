@@ -9,6 +9,7 @@ fn main() {
             "abrir_suap",
             "entregar_suap",
             "suap_sem_sessao",
+            "progresso_suap",
             "entregar_formulario_suap",
             "entregar_envio_suap",
             "suap_formulario_enviar",
