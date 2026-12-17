@@ -4,6 +4,10 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), e
 
 ## [Não publicado]
 
+### Novo
+
+- **Aba Estágio:** tudo o que o SUAP mostra do estágio, com as mesmas sub-abas de lá (Dados Gerais, Documentação e Aditivos, Visitas do Orientador, Atividades de Orientação, Relatórios do estagiário e do supervisor, Encerramento), buscado em toda atualização. O relatório do estagiário é preenchido e enviado pelo próprio app: o formulário é lido do SUAP na hora, campo a campo, e os erros que o SUAP apontar aparecem no app.
+
 ### Corrigido
 
 - **"O SUAP não devolveu o boletim" na virada do semestre:** quando o período que o SUAP abre vem sem disciplinas, o app tenta os outros períodos do filtro do boletim, do mais novo para o mais velho. Se nenhum servir, o erro diz quais períodos havia e o recado da página.

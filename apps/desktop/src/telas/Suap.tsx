@@ -37,7 +37,7 @@ type Estado =
 /** "2026-08-05" → "05/08/2026" (o formato do SUAP). */
 const dataSuap = (iso: string) => iso.split("-").reverse().join("/");
 
-function lerBase64(arquivo: File): Promise<string> {
+export function lerBase64(arquivo: File): Promise<string> {
   return new Promise((resolver, rejeitar) => {
     const leitor = new FileReader();
     leitor.onload = () => resolver(String(leitor.result).replace(/^data:[^,]*,/, ""));

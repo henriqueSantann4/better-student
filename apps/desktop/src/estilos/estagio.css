@@ -1,0 +1,165 @@
+/* Estágio: cabeçalho, sub-abas e as peças genéricas que vêm do SUAP. */
+
+.estagio-titulo {
+  margin-top: 0;
+}
+
+.estagio-escolha {
+  display: flex;
+  max-width: 520px;
+  flex-direction: column;
+  gap: 4px;
+  margin-bottom: 12px;
+}
+
+.estagio-abas {
+  margin: 4px 0 12px;
+}
+
+.estagio-campos {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 14px 24px;
+  margin: 0 0 8px;
+}
+
+.estagio-campos dd {
+  margin: 2px 0 0;
+  overflow-wrap: anywhere;
+}
+
+.estagio-lista {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 4px 0;
+  padding-left: 18px;
+}
+
+.estagio-trecho {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px;
+}
+
+/* Selo do SUAP ("Relatório pendente"): a cor diz o sentido, como lá. */
+.etiqueta-suap {
+  padding: 1px 8px;
+  border: 1px solid color-mix(in srgb, currentColor 22%, transparent);
+  border-radius: 6px;
+  font-size: 0.75rem;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.etiqueta-suap.info {
+  color: var(--suave);
+  background: var(--apagado);
+}
+
+.etiqueta-suap.ok {
+  color: var(--ok);
+  background: color-mix(in srgb, var(--ok) 10%, transparent);
+}
+
+.etiqueta-suap.atencao {
+  color: var(--atencao-texto);
+  background: color-mix(in srgb, var(--atencao) 20%, transparent);
+}
+
+.etiqueta-suap.perigo {
+  color: var(--perigo);
+  background: color-mix(in srgb, var(--perigo) 15%, transparent);
+}
+
+/* Recado do SUAP (".msg"): faixa com a borda na cor do sentido. */
+.aviso-suap {
+  margin: 12px 0;
+  padding: 10px 14px;
+  border: 1px solid var(--borda);
+  border-left: 4px solid var(--suave);
+  border-radius: var(--raio);
+  background: var(--apagado);
+}
+
+.aviso-suap.ok {
+  border-left-color: var(--ok);
+}
+
+.aviso-suap.atencao {
+  border-left-color: var(--atencao);
+}
+
+.aviso-suap.perigo {
+  border-left-color: var(--perigo);
+}
+
+.aviso-suap ul {
+  margin: 6px 0 0;
+  padding-left: 18px;
+}
+
+.estagio-acoes {
+  margin: 0 0 12px;
+}
+
+.estagio-voltar {
+  margin: 0 0 12px;
+}
+
+/* ---------- Formulário lido do SUAP ---------- */
+
+.formulario-suap {
+  display: flex;
+  max-width: 760px;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.formulario-suap h2 {
+  margin: 0;
+}
+
+.formulario-secao h3 {
+  margin: 10px 0 0;
+}
+
+.formulario-secao p {
+  margin: 4px 0 0;
+}
+
+.formulario-campo {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.formulario-campo legend {
+  margin-bottom: 4px;
+  padding: 0;
+}
+
+.formulario-campo textarea {
+  resize: vertical;
+}
+
+.formulario-campo.faltando input,
+.formulario-campo.faltando textarea,
+.formulario-campo.faltando button[role="combobox"] {
+  border-color: var(--perigo);
+}
+
+.formulario-rotulo {
+  font-weight: 500;
+}
+
+.formulario-opcao {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 400;
+}

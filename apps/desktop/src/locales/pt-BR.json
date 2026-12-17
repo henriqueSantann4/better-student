@@ -23,7 +23,8 @@
     "configuracoes": "Configurações",
     "suap": "Horas complementares",
     "rematricula": "Rematrícula",
-    "formatura": "Formatura"
+    "formatura": "Formatura",
+    "estagio": "Estágio"
   },
   "comum": {
     "salvar": "Salvar",
@@ -1147,6 +1148,36 @@
     "complementares": "Horas complementares:",
     "verFormatura": "Ver o caminho até a formatura",
     "contas": "Contas e sistemas"
+  },
+  "estagio": {
+    "titulo": "Estágio",
+    "subtitulo": "O que o SUAP mostra do seu estágio, com as mesmas abas",
+    "exemplo": "Modo navegador: estágio de exemplo.",
+    "semDadosTitulo": "Ainda sem dados do estágio",
+    "semDados": "As informações do estágio aparecem aqui depois da próxima atualização do SUAP.",
+    "nenhum": "Nenhum estágio no SUAP",
+    "nenhumDica": "A aba \"Estágios e Afins\" do SUAP não mostra nenhum estágio seu. Quando houver, ele aparece aqui na próxima atualização.",
+    "qual": "Estágio",
+    "abaVazia": "O SUAP não mostra nada nesta aba.",
+    "abrirNoSuap": "Abrir no SUAP (no navegador)",
+    "formulario": {
+      "abrindo": "Abrindo o formulário no SUAP…",
+      "voltar": "Voltar ao estágio",
+      "naoAbriu": "Não deu para abrir o formulário",
+      "entrar": "O SUAP pediu para entrar de novo. Entre e tente outra vez.",
+      "semFormulario": "O SUAP não mostrou o formulário. Talvez o período do relatório ainda não tenha aberto.",
+      "erro": "O SUAP não respondeu como esperado ({{motivo}}).",
+      "semSuap": "O endereço do SUAP não está configurado.",
+      "escolha": "Escolha…",
+      "faltando": "Preencha: {{campos}}.",
+      "anexoGrande": "O arquivo passa de 5 MB, o limite do SUAP.",
+      "enviar": "Enviar ao SUAP",
+      "enviando": "Enviando ao SUAP…",
+      "recusado": "O SUAP não aceitou:",
+      "aceito": "Relatório enviado",
+      "aceitoDica": "O app vai buscar o estágio de novo no SUAP para mostrar a situação atualizada.",
+      "exemploSemEnvio": "No modo navegador nada é enviado ao SUAP."
+    }
   },
   "formatura": {
     "titulo": "Caminho até a formatura",

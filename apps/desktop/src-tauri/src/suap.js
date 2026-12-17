@@ -197,7 +197,7 @@
       return;
     }
     // Passos que mostram a barra: um por busca que vai acontecer.
-    totalPassos = 10 + (COMPLETO ? 1 : 0) + (CONHECIDOS ? 1 : 0);
+    totalPassos = 11 + (COMPLETO ? 1 : 0) + (CONHECIDOS ? 1 : 0);
     passo("Buscando seu boletim…");
     try {
       var html = await boletimComTabela(matricula);
@@ -232,6 +232,8 @@
       var rendimento = await buscarRendimento(matricula).catch(nada);
       passo("Buscando seu perfil…");
       var perfil = await buscarPerfil(matricula).catch(nada);
+      passo("Buscando seu estágio…");
+      var estagios = await buscarEstagios(matricula).catch(nada);
       passo("Buscando seu histórico e o que falta para a formatura…");
       var formatura = await buscarFormatura(matricula).catch(function () {
         return {};
@@ -257,6 +259,7 @@
       if (atividades) achados.push("atividades complementares");
       if (rendimento) achados.push("I.R.A.");
       if (formatura.historico) achados.push("histórico");
+      if (estagios && estagios !== "[]") achados.push("estágio");
       if (mensagens.length) achados.push("mensagens");
       if (anteriores.length) achados.push(anteriores.length === 1 ? "1 semestre anterior" : anteriores.length + " semestres anteriores");
       var lista = achados.join(", ").replace(/, ([^,]*)$/, " e $1");
@@ -275,6 +278,7 @@
         anteriores: anteriores,
         rendimento: rendimento,
         perfil: perfil,
+        estagios: estagios,
         mensagens: mensagens,
         historico: formatura.historico || null,
         requisitos: formatura.requisitos || null,
@@ -487,6 +491,205 @@
       linha.insertCell().textContent = par[1];
     });
     return tabela.outerHTML;
+  }
+
+  // ---------- Peças genéricas de uma página do SUAP ----------
+  // Páginas cujo conteúdo muda de caso para caso (as sub-abas do estágio)
+  // viram peças simples: campos (rótulo e valor), tabelas, avisos, listas,
+  // textos e ações. O app desenha as peças; não precisa conhecer a página.
+
+  function textoLimpo(el) {
+    return (el.textContent || "").replace(/\s+/g, " ").trim();
+  }
+
+  function nivelSuap(el) {
+    var c = " " + (el.className || "") + " ";
+    if (/success|sucesso|deferid/i.test(c)) return "ok";
+    if (/error|danger|erro/i.test(c)) return "perigo";
+    if (/alert|warning|pendente/i.test(c)) return "atencao";
+    return "info";
+  }
+
+  /** Caminho no SUAP de um link (só do próprio site; "#" e javascript: ficam de fora). */
+  function caminhoDoLink(a) {
+    var href = a.getAttribute("href") || "";
+    if (!href || /#$/.test(href) || /^javascript:/i.test(href)) return null;
+    try {
+      var url = new URL(href, location.href);
+      return url.origin === location.origin ? url.pathname + url.search : null;
+    } catch (e) {
+      return null;
+    }
+  }
+
+  /** Texto de um elemento, com o primeiro link e os selos ("status") à parte. */
+  function trechoDe(el) {
+    var copia = el.cloneNode(true);
+    var etiquetas = [];
+    copia.querySelectorAll(".status").forEach(function (s) {
+      var t = textoLimpo(s);
+      if (t) etiquetas.push({ texto: t, nivel: nivelSuap(s) });
+      s.remove();
+    });
+    var trecho = { texto: textoLimpo(copia) };
+    var link = el.matches && el.matches("a[href]") ? el : el.querySelector("a[href]");
+    var caminho = link ? caminhoDoLink(link) : null;
+    if (caminho) trecho.caminho = caminho;
+    if (etiquetas.length) trecho.etiquetas = etiquetas;
+    return trecho;
+  }
+
+  /** Valor de um campo: um trecho, ou um por item quando o valor é uma lista. */
+  function valorDe(celula) {
+    var itens = celula.querySelectorAll("li");
+    if (itens.length) return Array.prototype.map.call(itens, trechoDe);
+    return [trechoDe(celula)];
+  }
+
+  /** Tabela "info" do SUAP: rótulo e valor lado a lado, várias duplas por linha. */
+  function camposDaTabela(tabela) {
+    var campos = [];
+    tabela.querySelectorAll(":scope > tbody > tr, :scope > tr").forEach(function (linha) {
+      var celulas = linha.querySelectorAll(":scope > td, :scope > th");
+      for (var i = 0; i + 1 < celulas.length; i += 2) {
+        var rotulo = textoLimpo(celulas[i]);
+        if (rotulo) campos.push({ rotulo: rotulo, valor: valorDe(celulas[i + 1]) });
+      }
+    });
+    return campos;
+  }
+
+  function tabelaComum(tabela) {
+    var cabecalho = tabela.querySelector("thead tr") || tabela.querySelector("tr");
+    var colunas = cabecalho ? Array.prototype.map.call(cabecalho.querySelectorAll("th"), textoLimpo) : [];
+    var linhas = [];
+    tabela.querySelectorAll("tr").forEach(function (linha) {
+      if (linha === cabecalho && colunas.length) return;
+      var celulas = linha.querySelectorAll(":scope > td");
+      if (celulas.length) linhas.push(Array.prototype.map.call(celulas, trechoDe));
+    });
+    return { tipo: "tabela", colunas: colunas, linhas: linhas };
+  }
+
+  /** As peças de um trecho da página, na ordem em que aparecem. */
+  function pecasDe(raiz) {
+    var pecas = [];
+    var SELETOR = "table, ul, ol, dl, p, .msg";
+    raiz.querySelectorAll(SELETOR).forEach(function (el) {
+      // Só o de fora: uma lista dentro de uma tabela já vai com a tabela.
+      var pai = el.parentElement && el.parentElement.closest(SELETOR);
+      if (pai && raiz.contains(pai)) return;
+      if (el.closest(".tabs, .action-links")) return;
+      if (el.matches("ul.action-bar")) {
+        var acoes = [];
+        el.querySelectorAll("a[href]").forEach(function (a) {
+          var caminho = caminhoDoLink(a);
+          if (caminho && textoLimpo(a)) acoes.push({ texto: textoLimpo(a), caminho: caminho });
+        });
+        if (acoes.length) pecas.push({ tipo: "acoes", acoes: acoes });
+      } else if (el.matches(".msg")) {
+        if (textoLimpo(el)) pecas.push({ tipo: "aviso", texto: textoLimpo(el), nivel: nivelSuap(el) });
+      } else if (el.matches("table.info")) {
+        pecas.push({ tipo: "campos", campos: camposDaTabela(el) });
+      } else if (el.matches("table")) {
+        pecas.push(tabelaComum(el));
+      } else if (el.matches("dl")) {
+        var campos = [];
+        el.querySelectorAll("dt").forEach(function (dt) {
+          var dd = dt.nextElementSibling;
+          if (dd && dd.matches("dd")) campos.push({ rotulo: textoLimpo(dt), valor: valorDe(dd) });
+        });
+        if (campos.length) pecas.push({ tipo: "campos", campos: campos });
+      } else if (el.matches("ul, ol")) {
+        var itens = Array.prototype.map.call(el.querySelectorAll(":scope > li"), trechoDe);
+        if (itens.length) pecas.push({ tipo: "lista", itens: itens });
+      } else if (textoLimpo(el)) {
+        pecas.push({ tipo: "texto", texto: textoLimpo(el) });
+      }
+    });
+    return pecas;
+  }
+
+  /** Caixas (".box" com o título no h3); sem caixa, o trecho inteiro vira uma só. */
+  function caixasDe(raiz) {
+    var caixas = [];
+    raiz.querySelectorAll(".box").forEach(function (caixa) {
+      if (caixa.parentElement && caixa.parentElement.closest(".box")) return;
+      var titulo = caixa.querySelector(":scope > h3, :scope > h4");
+      caixas.push({ titulo: titulo ? textoLimpo(titulo) : null, pecas: pecasDe(caixa) });
+    });
+    if (caixas.length === 0) {
+      var pecas = pecasDe(raiz);
+      if (pecas.length) caixas.push({ titulo: null, pecas: pecas });
+    }
+    return caixas;
+  }
+
+  /**
+   * Estágios ("Prática Profissional"). A aba "Estágios e Afins" da página do
+   * aluno tem o link de cada um. De cada estágio vão o cabeçalho e TODAS as
+   * sub-abas (o SUAP monta cada uma só quando se pede `?tab=<nome>`), já em
+   * peças. `null` = não deu para saber (fica o que o app já tinha); "[]" = o
+   * SUAP não mostra nenhum estágio.
+   */
+  async function buscarEstagios(matricula) {
+    var resposta = await fetch("/edu/aluno/" + encodeURIComponent(matricula) + "/estagios/", {
+      credentials: "same-origin",
+      headers: { "HX-Request": "true" },
+    });
+    if (!resposta.ok) return null;
+    var doc = new DOMParser().parseFromString(await resposta.text(), "text/html");
+    var ids = [];
+    doc.querySelectorAll('a[href*="/estagios/pratica_profissional/"]').forEach(function (a) {
+      var achado = /\/estagios\/pratica_profissional\/(\d+)\//.exec(a.getAttribute("href") || "");
+      if (achado && ids.indexOf(achado[1]) < 0 && ids.length < 5) ids.push(achado[1]);
+    });
+    var estagios = [];
+    for (var i = 0; i < ids.length; i++) {
+      var estagio = await lerEstagio(ids[i]).catch(function () {
+        return null;
+      });
+      if (estagio) estagios.push(estagio);
+    }
+    // Havia estágio mas nenhum deu para ler: melhor não apagar o que o app tem.
+    if (ids.length && !estagios.length) return null;
+    return JSON.stringify(estagios);
+  }
+
+  async function lerEstagio(id) {
+    var base = "/estagios/pratica_profissional/" + id + "/";
+    var pagina = async function (consulta) {
+      var resposta = await fetch(base + consulta, { credentials: "same-origin" });
+      if (!resposta.ok) throw new Error("HTTP " + resposta.status);
+      return new DOMParser().parseFromString(await resposta.text(), "text/html");
+    };
+    var doc = await pagina("");
+    var conteudo = doc.querySelector("#content") || doc.body;
+    var titulo = conteudo.querySelector("h2");
+    var cabecalho = conteudo.querySelector(":scope > table.info");
+    var estagio = {
+      id: id,
+      titulo: titulo ? textoLimpo(titulo) : "Estágio",
+      cabecalho: cabecalho ? camposDaTabela(cabecalho) : [],
+      abas: [],
+    };
+    var abas = [];
+    conteudo.querySelectorAll(".tabs a[data-tab]").forEach(function (a) {
+      abas.push({ chave: a.getAttribute("data-tab"), titulo: textoLimpo(a) });
+    });
+    for (var i = 0; i < abas.length && i < 15; i++) {
+      var aba = abas[i];
+      var seletor = '.tab-container[data-tab="' + aba.chave + '"]';
+      var caixa = doc.querySelector(seletor);
+      if (!caixa || !textoLimpo(caixa)) {
+        var daAba = await pagina("?tab=" + encodeURIComponent(aba.chave)).catch(function () {
+          return null;
+        });
+        caixa = daAba && daAba.querySelector(seletor);
+      }
+      estagio.abas.push({ chave: aba.chave, titulo: aba.titulo, caixas: caixa ? caixasDe(caixa) : [] });
+    }
+    return estagio;
   }
 
   /**
@@ -934,6 +1137,7 @@
 
     /** Chamado pelo app (comando suap_formulario_enviar) com o que o aluno preencheu. */
     window.__betterStudentEnviar = function (d) {
+      if (d && d.generico) return enviarGenerico(d.valores || {});
       var form = document.getElementById("atividadecomplementar_form");
       if (!form) return invocar("entregar_envio_suap", { ok: false, mensagens: ["O formulário do SUAP não está aberto."] });
       var campo = function (nome) { return form.querySelector('[name="' + nome + '"]'); };
@@ -976,6 +1180,202 @@
       else form.submit();
     };
 
+    // ---------- Formulário genérico (ex.: "Registrar Relatório" do estágio) ----------
+    // O app não conhece os campos: lê cada um daqui (rótulo, tipo, opções,
+    // obrigatório, ajuda) e depois preenche pelo `name`.
+
+    /** Páginas de formulário que o app sabe abrir de forma genérica. */
+    var GENERICOS = [/^\/estagios\/submeter_relatorio_semestral\/\d+\/$/];
+
+    /** O formulário principal da página: o POST com token, com mais campos. */
+    var formularioPrincipal = function () {
+      var melhor = null;
+      var maior = -1;
+      document.querySelectorAll("#content form, form").forEach(function (f) {
+        if ((f.getAttribute("method") || "").toLowerCase() !== "post") return;
+        if (!f.querySelector('input[name="csrfmiddlewaretoken"]')) return;
+        if (f.elements.length > maior) {
+          melhor = f;
+          maior = f.elements.length;
+        }
+      });
+      return melhor;
+    };
+
+    var linhaDoCampo = function (el) {
+      return el.closest(".form-row, .field-box, .field-box-first, .fieldWrapper, tr, li.field, p");
+    };
+
+    var rotuloDoCampo = function (el, form) {
+      var rotulo = null;
+      if (el.id) rotulo = form.querySelector('label[for="' + CSS.escape(el.id) + '"]');
+      var linha = linhaDoCampo(el);
+      // Radio e caixa de marcar: o rótulo da opção não é o do campo; procura o
+      // rótulo da linha que não envolve nenhum campo.
+      if ((el.type === "radio" || el.type === "checkbox") && linha) {
+        var doCampo = Array.prototype.find.call(linha.querySelectorAll("label, th, legend"), function (l) {
+          return !l.querySelector("input, select, textarea");
+        });
+        if (doCampo) rotulo = doCampo;
+      }
+      if (!rotulo && linha) rotulo = linha.querySelector("label, th");
+      return rotulo ? textoDe(rotulo).replace(/\s*\*?\s*:?\s*$/, "").trim() : "";
+    };
+
+    var rotuloDaOpcao = function (el, form) {
+      var l = (el.id && form.querySelector('label[for="' + CSS.escape(el.id) + '"]')) || el.closest("label");
+      return l ? textoDe(l) : el.value;
+    };
+
+    var ajudaDoCampo = function (el) {
+      var linha = linhaDoCampo(el);
+      var ajuda = linha && linha.querySelector(".help, .helptext, .help-text, small");
+      return ajuda ? textoDe(ajuda) : null;
+    };
+
+    var obrigatorio = function (el) {
+      if (el.required || el.getAttribute("aria-required") === "true") return true;
+      var linha = linhaDoCampo(el);
+      return !!(linha && linha.querySelector("label.required, .required, abbr[title*='obrigat' i]"));
+    };
+
+    var lerFormularioGenerico = async function (form) {
+      var campos = [];
+      var vistos = {};
+      form.querySelectorAll("fieldset > legend, h2, h3, h4, input, select, textarea").forEach(function (el) {
+        if (/^(LEGEND|H2|H3|H4)$/.test(el.tagName)) {
+          var titulo = textoDe(el);
+          if (titulo) campos.push({ tipo: "secao", titulo: titulo });
+          return;
+        }
+        var nome = el.getAttribute("name");
+        var tipoEl = (el.getAttribute("type") || "").toLowerCase();
+        if (!nome || nome === "csrfmiddlewaretoken" || el.disabled) return;
+        if (/^(hidden|submit|button|reset|image)$/.test(tipoEl)) return;
+        if (vistos[nome]) return;
+        vistos[nome] = true;
+        var base = {
+          nome: nome,
+          rotulo: rotuloDoCampo(el, form) || nome,
+          obrigatorio: obrigatorio(el),
+          ajuda: ajudaDoCampo(el),
+          opcoes: [],
+          inicial: null,
+          aceita: null,
+          maximo: null,
+        };
+        var mesmoNome = form.querySelectorAll('[name="' + CSS.escape(nome) + '"]');
+        if (tipoEl === "radio" || (tipoEl === "checkbox" && mesmoNome.length > 1)) {
+          base.tipo = tipoEl === "radio" ? "opcoes" : "marcarVarios";
+          var marcados = [];
+          mesmoNome.forEach(function (r) {
+            base.opcoes.push({ valor: r.value, texto: rotuloDaOpcao(r, form) });
+            if (r.checked) marcados.push(r.value);
+          });
+          base.inicial = tipoEl === "radio" ? marcados[0] || null : marcados;
+        } else if (tipoEl === "checkbox") {
+          base.tipo = "marcar";
+          base.rotulo = rotuloDaOpcao(el, form) || base.rotulo;
+          base.inicial = el.checked ? "on" : null;
+        } else if (el.tagName === "SELECT") {
+          base.tipo = el.multiple ? "marcarVarios" : "lista";
+          Array.prototype.forEach.call(el.options, function (o) {
+            if (o.value) base.opcoes.push({ valor: o.value, texto: textoDe(o) });
+          });
+          base.inicial = el.multiple
+            ? Array.prototype.filter.call(el.options, function (o) { return o.selected && o.value; }).map(function (o) { return o.value; })
+            : el.value || null;
+        } else if (el.tagName === "TEXTAREA") {
+          base.tipo = "area";
+          base.inicial = el.value || null;
+          if (el.maxLength > 0) base.maximo = el.maxLength;
+        } else if (tipoEl === "file") {
+          base.tipo = "arquivo";
+          base.aceita = el.getAttribute("accept");
+        } else {
+          base.tipo = tipoEl === "number" ? "numero" : tipoEl === "date" || /date|data/i.test(el.className) ? "data" : "texto";
+          base.inicial = el.value || null;
+          if (el.maxLength > 0) base.maximo = el.maxLength;
+        }
+        campos.push(base);
+      });
+      var titulo = document.querySelector("#content h2, h2");
+      var avisos = [];
+      document.querySelectorAll("#content .msg, #content .errornote").forEach(function (m) {
+        if (textoDe(m)) avisos.push(textoDe(m));
+      });
+      await invocar("entregar_formulario_suap", {
+        dados: { generico: true, titulo: titulo ? textoDe(titulo) : "", avisos: avisos, campos: campos },
+      });
+    };
+
+    var enviarGenerico = function (valores) {
+      var form = formularioPrincipal();
+      if (!form) return invocar("entregar_envio_suap", { ok: false, mensagens: ["O formulário do SUAP não está aberto."] });
+      Object.keys(valores).forEach(function (nome) {
+        var valor = valores[nome];
+        var els = form.querySelectorAll('[name="' + CSS.escape(nome) + '"]');
+        if (!els.length) return;
+        var primeiro = els[0];
+        var tipoEl = (primeiro.getAttribute("type") || "").toLowerCase();
+        if (tipoEl === "radio") {
+          els.forEach(function (r) { r.checked = r.value === valor; });
+        } else if (tipoEl === "checkbox") {
+          els.forEach(function (c) {
+            c.checked = Array.isArray(valor) ? valor.indexOf(c.value) >= 0 : valor === true;
+          });
+        } else if (tipoEl === "file") {
+          if (valor && valor.base64) {
+            var binario = atob(valor.base64);
+            var bytes = new Uint8Array(binario.length);
+            for (var i = 0; i < binario.length; i++) bytes[i] = binario.charCodeAt(i);
+            var dt = new DataTransfer();
+            dt.items.add(new File([bytes], valor.nome, { type: valor.tipo || "application/octet-stream" }));
+            primeiro.files = dt.files;
+          }
+        } else if (primeiro.tagName === "SELECT" && primeiro.multiple) {
+          Array.prototype.forEach.call(primeiro.options, function (o) {
+            o.selected = Array.isArray(valor) && valor.indexOf(o.value) >= 0;
+          });
+        } else {
+          primeiro.value = valor == null ? "" : String(valor);
+          // Editor de texto do SUAP (CKEditor): sem isso, ele trocaria o valor no envio.
+          var editor = window.CKEDITOR && primeiro.id && window.CKEDITOR.instances[primeiro.id];
+          if (editor) editor.setData(primeiro.value);
+        }
+        primeiro.dispatchEvent(new Event("change", { bubbles: true }));
+      });
+      try {
+        sessionStorage.setItem("better-student-enviando", "generico");
+      } catch (e) {}
+      var salvar = form.querySelector('input[type="submit"], button[type="submit"], button:not([type])');
+      if (salvar) salvar.click();
+      else form.submit();
+    };
+
+    /** Depois de salvar: o formulário de volta com erros, ou outra página (aceito). */
+    var conferirEnvioGenerico = function () {
+      var form = formularioPrincipal();
+      var naPagina = form && GENERICOS.some(function (r) { return r.test(location.pathname); });
+      var erros = [];
+      document.querySelectorAll(".errorlist li, .errornote, .msg.error").forEach(function (el) {
+        var t = textoDe(el);
+        if (!t) return;
+        var linha = el.closest(".form-row, .field-box, .field-box-first");
+        var rotulo = linha && linha.querySelector("label") ? textoDe(linha.querySelector("label")).replace(/\s*\*?\s*:?\s*$/, "") : "";
+        erros.push(rotulo && t.indexOf(rotulo) < 0 ? rotulo + ": " + t : t);
+      });
+      if (naPagina || erros.length) {
+        if (!erros.length) erros.push("O SUAP não aceitou, mas não disse o motivo. Confira os campos.");
+        return invocar("entregar_envio_suap", { ok: false, mensagens: erros });
+      }
+      var sucesso = [];
+      document.querySelectorAll(".msg.success, .messagelist .success, .alert-success").forEach(function (el) {
+        if (textoDe(el)) sucesso.push(textoDe(el));
+      });
+      return invocar("entregar_envio_suap", { ok: true, mensagens: sucesso });
+    };
+
     // Uma mensagem que o aluno abriu no app: vão só as caixas do texto e dos
     // anexos (a outra caixa tem dados do envio, que o app não usa).
     var lerMensagem = async function () {
@@ -1000,12 +1400,18 @@
       if (document.querySelector('input[type="password"]')) return desistir("login");
       if (/\/comunicador\/mensagem\/\d+\/$/.test(location.pathname)) return lerMensagem();
       var form = document.getElementById("atividadecomplementar_form");
-      var enviando = false;
+      var enviando = "";
       try {
-        enviando = sessionStorage.getItem("better-student-enviando") === "1";
+        enviando = sessionStorage.getItem("better-student-enviando") || "";
         sessionStorage.removeItem("better-student-enviando");
       } catch (e) {}
+      if (enviando === "generico") return conferirEnvioGenerico();
       if (enviando) return conferirEnvio(form);
+      if (GENERICOS.some(function (r) { return r.test(location.pathname); })) {
+        var generico = formularioPrincipal();
+        if (!generico) return desistir("sem_formulario");
+        return lerFormularioGenerico(generico);
+      }
       if (!form) return desistir("sem_formulario");
       await lerFormulario(form);
     };

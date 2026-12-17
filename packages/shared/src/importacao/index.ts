@@ -13,5 +13,7 @@ export * from "./atividadesComplementaresSuap.ts";
 export * from "./turmaSuap.ts";
 export * from "./rendimentoSuap.ts";
 export * from "./perfilSuap.ts";
+export * from "./estagioSuap.ts";
+export * from "./formularioSuap.ts";
 export * from "./formaturaSuap.ts";
 export * from "./mensagensSuap.ts";

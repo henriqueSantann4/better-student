@@ -27,6 +27,8 @@ export type ChaveConfiguracao =
   | "rendimentoSuap"
   /** Perfil do aluno: nome, matrícula, curso, ingresso... do SUAP (ver importacao/perfilSuap). */
   | "perfilSuap"
+  /** Estágios do SUAP: cabeçalho e cada sub-aba, já em caixas (ver importacao/estagioSuap). */
+  | "estagiosSuap"
   /** Caminho até a formatura: histórico, requisitos de conclusão e matriz do SUAP (ver importacao/formaturaSuap). */
   | "formaturaSuap"
   /** I.R.A. parcial: matérias escolhidas e notas corrigidas pelo aluno, por semestre (ver regras/ira). */

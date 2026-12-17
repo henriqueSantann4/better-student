@@ -19,6 +19,14 @@ const TRACOS: Record<string, ReactNode> = {
       <path d="M12 15h9" />
     </>
   ),
+  // Maleta: o estágio.
+  estagio: (
+    <>
+      <rect x="3" y="7" width="18" height="13" rx="2" />
+      <path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
+      <path d="M3 13h18" />
+    </>
+  ),
   materias: (
     <>
       <path d="M2 4h6a4 4 0 0 1 4 4v12a3 3 0 0 0-3-3H2z" />

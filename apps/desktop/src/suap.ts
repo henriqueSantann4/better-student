@@ -10,6 +10,10 @@ import {
   lerAulasMinistradas,
   lerMateriaisSuap,
   lerTurmaSuap,
+  lerFormularioSuap,
+  CAMINHO_RELATORIO_ESTAGIO,
+  type FormularioSuap,
+  type ValoresFormulario,
   type AnteriorSuap,
   type Banco,
   type BoletimSuap,
@@ -52,6 +56,8 @@ export interface PacoteSuap {
   rendimento?: string | null;
   /** Perfil: só os campos liberados de "Dados Gerais" e "Dados Acadêmicos" (em toda busca). */
   perfil?: string | null;
+  /** Estágios: JSON com o cabeçalho e as sub-abas de cada um, já em peças (em toda busca). */
+  estagios?: string | null;
   /** Caixa de mensagens: as listas de cada página (em toda busca). */
   mensagens?: string[];
   /** Aba "Histórico": as caixas das matérias (em toda busca). */
@@ -313,6 +319,34 @@ export function enviarAtividade(dados: EnvioAtividade): Promise<{ ok: boolean; m
   return esperar(
     { "suap:envio": (dado) => dado as { ok: boolean; mensagens: string[] } },
     () => invoke("suap_formulario_enviar", { dados }),
+    120_000,
+  );
+}
+
+/**
+ * Abre escondido um formulário do SUAP que o app lê campo a campo (hoje, o
+ * "Registrar Relatório" do estágio). Só aceita os caminhos conhecidos.
+ * `{ falha: "login" }` = o SUAP pediu para entrar; outra falha traz o motivo.
+ */
+export function abrirFormularioGenerico(servidor: string, caminho: string): Promise<FormularioSuap | { falha: string }> {
+  if (!CAMINHO_RELATORIO_ESTAGIO.test(caminho)) return Promise.resolve({ falha: "formulário desconhecido" });
+  return naFila(() =>
+    esperar<FormularioSuap | { falha: string }>(
+      {
+        "suap:formulario": (dado) => lerFormularioSuap(dado) ?? { falha: "o SUAP não mostrou nenhum campo para preencher" },
+        "suap:sem_sessao": (motivo) => ({ falha: String(motivo) }),
+      },
+      () => invoke("abrir_suap", { servidor, caminho }),
+      60_000,
+    ),
+  );
+}
+
+/** Manda o que o aluno preencheu no formulário genérico; o SUAP diz se aceitou. */
+export function enviarFormularioGenerico(valores: ValoresFormulario): Promise<{ ok: boolean; mensagens: string[] }> {
+  return esperar(
+    { "suap:envio": (dado) => dado as { ok: boolean; mensagens: string[] } },
+    () => invoke("suap_formulario_enviar", { dados: { generico: true, valores } }),
     120_000,
   );
 }

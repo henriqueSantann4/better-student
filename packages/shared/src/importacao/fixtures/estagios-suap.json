@@ -1,0 +1,47 @@
+[
+  {
+    "id": "12345",
+    "titulo": "Estágio de Maria Teste (XX0000000) em Empresa de Exemplo Ltda",
+    "cabecalho": [
+      { "rotulo": "Situação:", "valor": [{ "texto": "Pendências: de relatório do estagiário" }] },
+      { "rotulo": "Concedente:", "valor": [{ "texto": "Empresa de Exemplo Ltda" }] },
+      { "rotulo": "Orientador:", "valor": [{ "texto": "Professor Exemplo" }] }
+    ],
+    "abas": [
+      { "chave": "informacoes", "titulo": "Dados Gerais", "caixas": [] },
+      { "chave": "documentacao", "titulo": "Documentação e Aditivos", "caixas": [] },
+      { "chave": "visitas", "titulo": "Visitas do Orientador", "caixas": [] },
+      { "chave": "reunioes", "titulo": "Atividades de Orientação", "caixas": [] },
+      {
+        "chave": "relatorios",
+        "titulo": "Relatórios de Atividades – Estagiário",
+        "caixas": [
+          {
+            "titulo": "Relatórios de Atividades – Estagiário",
+            "pecas": [
+              { "tipo": "acoes", "acoes": [{ "texto": "Registrar Relatório", "caminho": "/estagios/submeter_relatorio_semestral/12345/" }] },
+              {
+                "tipo": "campos",
+                "campos": [
+                  { "rotulo": "Duração do Estágio:", "valor": [{ "texto": "Iniciado em 1 de Agosto de 2026, previsto para acabar em 1 de Novembro de 2026" }] },
+                  {
+                    "rotulo": "Períodos semestrais:",
+                    "valor": [
+                      {
+                        "texto": "De 1 de Agosto de 2026 até 1 de Novembro de 2026",
+                        "etiquetas": [{ "texto": "Relatório pendente", "nivel": "atencao" }]
+                      }
+                    ]
+                  }
+                ]
+              },
+              { "tipo": "aviso", "texto": "A prática profissional ainda não foi avaliada pelo estagiário.", "nivel": "atencao" }
+            ]
+          }
+        ]
+      },
+      { "chave": "avaliacaosupervisor", "titulo": "Relatórios de Atividades - Supervisor", "caixas": [] },
+      { "chave": "encerramento", "titulo": "Dados do Encerramento", "caixas": [] }
+    ]
+  }
+]

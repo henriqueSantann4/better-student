@@ -36,6 +36,8 @@ import {
   gravarRendimentoSuap,
   gravarPerfilSuap,
   lerPerfilSuap,
+  gravarEstagiosSuap,
+  lerEstagiosSuap,
   lerFormaturaGuardada,
   lerHistoricoSuap,
   lerMatrizSuap,
@@ -148,6 +150,8 @@ export function ProvedorSincronizacao({ children }: { children: ReactNode }) {
       // I.R.A.: o número oficial do SUAP; o app não calcula.
       if (pacote.rendimento) await gravarRendimentoSuap(banco, lerRendimentoSuap(pacote.rendimento)).catch(() => undefined);
       if (pacote.perfil) await gravarPerfilSuap(banco, lerPerfilSuap(pacote.perfil)).catch(() => undefined);
+      // Estágios: sem o campo (busca falhou), fica o que já se tinha.
+      if (typeof pacote.estagios === "string") await gravarEstagiosSuap(banco, lerEstagiosSuap(pacote.estagios)).catch(() => undefined);
       // Caminho até a formatura: o que não veio (a matriz só vem na busca completa) fica como estava.
       await gravarFormaturaSuap(banco, {
         historico: pacote.historico ? lerHistoricoSuap(pacote.historico) : null,

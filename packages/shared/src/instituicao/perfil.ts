@@ -142,10 +142,10 @@ export function academicoIntegrado(sistema: SistemaAcademico | null): boolean {
  * preencher à mão). Cada sistema diz quais o app já sabe ler: um leitor novo
  * (JúpiterWeb, SISGRAD...) acende só o que ele entrega.
  */
-export type RecursoAcademico = "horasComplementares" | "mensagens" | "rematricula" | "formatura";
+export type RecursoAcademico = "horasComplementares" | "mensagens" | "rematricula" | "formatura" | "estagio";
 
 const RECURSOS_DO_SISTEMA: Record<TipoSistemaAcademico, readonly RecursoAcademico[]> = {
-  suap: ["horasComplementares", "mensagens", "rematricula", "formatura"],
+  suap: ["horasComplementares", "mensagens", "rematricula", "formatura", "estagio"],
   jupiterweb: [],
   sisgrad: [],
   "portal-estudante-ufu": [],

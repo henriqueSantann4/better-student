@@ -1,0 +1,349 @@
+import { useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
+import { isTauri } from "@tauri-apps/api/core";
+import {
+  acaoDeRelatorio,
+  lerEstagiosGuardados,
+  type CampoSuap,
+  type EstagioSuap,
+  type EstagiosGuardados,
+  type FormularioSuap,
+  type PecaSuap,
+  type TrechoSuap,
+  type ValoresFormulario,
+} from "@better-student/shared";
+import { useApp } from "../contexto";
+import { abrirNoNavegador } from "../moodle/api";
+import { useSincronizacao } from "../sincronizacao";
+import { abrirFormularioGenerico, enviarFormularioGenerico, fecharFormulario, lerServidorSuap } from "../suap";
+import { Escolha } from "./Escolha";
+import { FormularioSuapView } from "./FormularioSuap";
+
+const EXEMPLO = !isTauri() && import.meta.env.DEV;
+
+/**
+ * Estágio: o que o SUAP mostra na página da prática profissional, com as
+ * mesmas sub-abas de lá (Dados Gerais, Documentação, Visitas, Relatórios...).
+ * O conteúdo de cada sub-aba vem em peças genéricas (campos, tabelas,
+ * avisos), então tudo o que o SUAP mostra aparece aqui, mesmo o que o app não
+ * conhece. O relatório do estagiário é enviado pelo próprio app.
+ */
+export function Estagio() {
+  const { t } = useTranslation();
+  const { banco } = useApp();
+  const { versao, atualizar } = useSincronizacao();
+  const [guardados, setGuardados] = useState<EstagiosGuardados | null | undefined>(undefined);
+  const [escolhido, setEscolhido] = useState<string | null>(null);
+  const [aba, setAba] = useState<string | null>(null);
+  const [relatorio, setRelatorio] = useState<string | null>(null);
+
+  useEffect(() => {
+    let vivo = true;
+    (EXEMPLO ? import("../exemplosEstagio").then((m) => m.estagiosDeExemplo()) : lerEstagiosGuardados(banco))
+      .then((g) => vivo && setGuardados(g))
+      .catch(() => vivo && setGuardados(null));
+    return () => {
+      vivo = false;
+    };
+  }, [banco, versao]);
+
+  if (guardados === undefined) return <p className="suave">{t("comum.carregando")}</p>;
+  const estagios = guardados?.estagios ?? [];
+  const estagio = estagios.find((e) => e.id === escolhido) ?? estagios[0];
+
+  return (
+    <>
+      <header className="cabecalho">
+        <h1>{t("estagio.titulo")}</h1>
+        <span className="suave">{t("estagio.subtitulo")}</span>
+      </header>
+      {EXEMPLO && <p className="pequeno texto-atencao">{t("estagio.exemplo")}</p>}
+
+      {!estagio ? (
+        <section className="cartao">
+          <h2>{guardados ? t("estagio.nenhum") : t("estagio.semDadosTitulo")}</h2>
+          <p className="suave">{guardados ? t("estagio.nenhumDica") : t("estagio.semDados")}</p>
+        </section>
+      ) : relatorio ? (
+        <Relatorio
+          caminho={relatorio}
+          aoVoltar={() => setRelatorio(null)}
+          aoEnviado={() => {
+            setRelatorio(null);
+            void atualizar();
+          }}
+        />
+      ) : (
+        <>
+          {estagios.length > 1 && (
+            <label className="estagio-escolha">
+              {t("estagio.qual")}
+              <Escolha valor={estagio.id} aoMudar={(id) => { setEscolhido(id); setAba(null); }} opcoes={estagios.map((e) => ({ valor: e.id, texto: e.titulo }))} />
+            </label>
+          )}
+          <PaginaEstagio estagio={estagio} aba={aba} aoMudarAba={setAba} aoRelatorio={setRelatorio} />
+        </>
+      )}
+    </>
+  );
+}
+
+function PaginaEstagio({
+  estagio,
+  aba,
+  aoMudarAba,
+  aoRelatorio,
+}: {
+  estagio: EstagioSuap;
+  aba: string | null;
+  aoMudarAba: (aba: string) => void;
+  aoRelatorio: (caminho: string) => void;
+}) {
+  const { t } = useTranslation();
+  const relatorio = acaoDeRelatorio(estagio);
+  // Abre na sub-aba dos relatórios, se houver (é onde o aluno tem o que fazer); senão, na primeira.
+  const atual = estagio.abas.find((a) => a.chave === aba) ?? estagio.abas.find((a) => a.chave === "relatorios") ?? estagio.abas[0];
+
+  return (
+    <>
+      <section className="cartao">
+        <h2 className="estagio-titulo">{estagio.titulo}</h2>
+        {estagio.cabecalho.length > 0 && <Campos campos={estagio.cabecalho} />}
+        {relatorio && (
+          <div className="acoes">
+            <button type="button" className="botao primario" onClick={() => aoRelatorio(relatorio.caminho)}>
+              {relatorio.texto}
+            </button>
+          </div>
+        )}
+      </section>
+
+      {estagio.abas.length > 0 && (
+        <nav className="abas-config estagio-abas" role="tablist" aria-label={t("estagio.titulo")}>
+          {estagio.abas.map((a) => (
+            <button
+              key={a.chave}
+              type="button"
+              role="tab"
+              aria-selected={a === atual}
+              className={a === atual ? "ativo" : ""}
+              onClick={() => aoMudarAba(a.chave)}
+            >
+              {a.titulo}
+            </button>
+          ))}
+        </nav>
+      )}
+
+      {atual && (
+        <div role="tabpanel" aria-label={atual.titulo}>
+          {atual.caixas.length === 0 ? (
+            <section className="cartao">
+              <p className="suave">{t("estagio.abaVazia")}</p>
+            </section>
+          ) : (
+            atual.caixas.map((caixa, i) => (
+              <section key={i} className="cartao">
+                {caixa.titulo && <h2>{caixa.titulo}</h2>}
+                {caixa.pecas.map((peca, j) => (
+                  <Peca key={j} peca={peca} aoRelatorio={aoRelatorio} />
+                ))}
+              </section>
+            ))
+          )}
+        </div>
+      )}
+    </>
+  );
+}
+
+/** Abre um caminho do SUAP no navegador do aluno (precisa estar logado lá). */
+async function abrirNoSuap(caminho: string, banco: Parameters<typeof lerServidorSuap>[0]) {
+  const servidor = await lerServidorSuap(banco);
+  if (servidor) await abrirNoNavegador(new URL(caminho, servidor).toString());
+}
+
+function Trecho({ trecho }: { trecho: TrechoSuap }) {
+  const { t } = useTranslation();
+  const { banco } = useApp();
+  return (
+    <span className="estagio-trecho">
+      {trecho.caminho ? (
+        <button type="button" className="link" title={t("estagio.abrirNoSuap")} onClick={() => void abrirNoSuap(trecho.caminho!, banco)}>
+          {trecho.texto || t("estagio.abrirNoSuap")}
+        </button>
+      ) : (
+        trecho.texto && <span>{trecho.texto}</span>
+      )}
+      {trecho.etiquetas?.map((e) => (
+        <span key={e.texto} className={`etiqueta-suap ${e.nivel}`}>
+          {e.texto}
+        </span>
+      ))}
+    </span>
+  );
+}
+
+function Campos({ campos }: { campos: CampoSuap[] }) {
+  return (
+    <dl className="estagio-campos">
+      {campos.map((c, i) => (
+        <div key={`${c.rotulo}${i}`}>
+          <dt className="suave pequeno">{c.rotulo}</dt>
+          <dd>
+            {c.valor.length === 0 ? (
+              <span className="suave">-</span>
+            ) : c.valor.length === 1 ? (
+              <Trecho trecho={c.valor[0]!} />
+            ) : (
+              <ul className="estagio-lista">
+                {c.valor.map((v, j) => (
+                  <li key={j}>
+                    <Trecho trecho={v} />
+                  </li>
+                ))}
+              </ul>
+            )}
+          </dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
+function Peca({ peca, aoRelatorio }: { peca: PecaSuap; aoRelatorio: (caminho: string) => void }) {
+  const { banco } = useApp();
+  switch (peca.tipo) {
+    case "campos":
+      return <Campos campos={peca.campos} />;
+    case "aviso":
+      return <p className={`aviso-suap ${peca.nivel}`}>{peca.texto}</p>;
+    case "texto":
+      return <p>{peca.texto}</p>;
+    case "lista":
+      return (
+        <ul className="estagio-lista">
+          {peca.itens.map((item, i) => (
+            <li key={i}>
+              <Trecho trecho={item} />
+            </li>
+          ))}
+        </ul>
+      );
+    case "tabela":
+      return (
+        <div className="tabela-rolagem">
+          <table className="tabela">
+            {peca.colunas.length > 0 && (
+              <thead>
+                <tr>
+                  {peca.colunas.map((c, i) => (
+                    <th key={i}>{c}</th>
+                  ))}
+                </tr>
+              </thead>
+            )}
+            <tbody>
+              {peca.linhas.map((linha, i) => (
+                <tr key={i}>
+                  {linha.map((celula, j) => (
+                    <td key={j}>
+                      <Trecho trecho={celula} />
+                    </td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      );
+    case "acoes":
+      return (
+        <div className="acoes estagio-acoes">
+          {peca.acoes.map((a) => (
+            <button
+              key={a.caminho}
+              type="button"
+              className="botao"
+              // O relatório é preenchido no app; as outras ações abrem no SUAP.
+              onClick={() => (/\/submeter_relatorio_semestral\//.test(a.caminho) ? aoRelatorio(a.caminho) : void abrirNoSuap(a.caminho, banco))}
+            >
+              {a.texto}
+            </button>
+          ))}
+        </div>
+      );
+  }
+}
+
+/** Formulário "Registrar Relatório", lido do SUAP na hora e enviado pelo app. */
+function Relatorio({ caminho, aoVoltar, aoEnviado }: { caminho: string; aoVoltar: () => void; aoEnviado: () => void }) {
+  const { t } = useTranslation();
+  const { banco } = useApp();
+  const { entrarNoSuap } = useSincronizacao();
+  const [formulario, setFormulario] = useState<FormularioSuap | null>(null);
+  const [falha, setFalha] = useState<string | null>(null);
+
+  useEffect(() => {
+    let vivo = true;
+    void (async () => {
+      if (EXEMPLO) {
+        const m = await import("../exemplosEstagio");
+        if (vivo) setFormulario(m.formularioDeExemplo());
+        return;
+      }
+      const servidor = await lerServidorSuap(banco);
+      if (!servidor) return vivo && setFalha(t("estagio.formulario.semSuap"));
+      const r = await abrirFormularioGenerico(servidor, caminho).catch((e: unknown) => ({ falha: String(e instanceof Error ? e.message : e) }));
+      if (!vivo) return;
+      if ("falha" in r) setFalha(r.falha);
+      else setFormulario(r);
+    })();
+    return () => {
+      vivo = false;
+      void fecharFormulario().catch(() => undefined);
+    };
+  }, [banco, caminho, t]);
+
+  const enviar = async (valores: ValoresFormulario) =>
+    EXEMPLO ? { ok: false, mensagens: [t("estagio.formulario.exemploSemEnvio")] } : enviarFormularioGenerico(valores);
+
+  return (
+    <>
+      <div className="acoes estagio-voltar">
+        <button type="button" className="botao" onClick={aoVoltar}>
+          {t("estagio.formulario.voltar")}
+        </button>
+      </div>
+      {falha ? (
+        <section className="cartao">
+          <h2>{t("estagio.formulario.naoAbriu")}</h2>
+          <p className="suave">
+            {falha === "login"
+              ? t("estagio.formulario.entrar")
+              : falha === "sem_formulario"
+                ? t("estagio.formulario.semFormulario")
+                : t("estagio.formulario.erro", { motivo: falha })}
+          </p>
+          <div className="acoes">
+            {falha === "login" ? (
+              <button type="button" className="botao primario" onClick={() => void entrarNoSuap()}>
+                {t("atualizar.entrarSuap")}
+              </button>
+            ) : (
+              <button type="button" className="botao" onClick={() => void abrirNoSuap(caminho, banco)}>
+                {t("estagio.abrirNoSuap")}
+              </button>
+            )}
+          </div>
+        </section>
+      ) : !formulario ? (
+        <section className="cartao">
+          <p className="suave">{t("estagio.formulario.abrindo")}</p>
+        </section>
+      ) : (
+        <FormularioSuapView formulario={formulario} aoEnviar={enviar} aoTerminar={aoEnviado} />
+      )}
+    </>
+  );
+}
