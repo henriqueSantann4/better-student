@@ -673,9 +673,20 @@
       cabecalho: cabecalho ? camposDaTabela(cabecalho) : [],
       abas: [],
     };
+    // A fileira de abas (`ul.tabs`) é montada pelo JavaScript do SUAP a partir
+    // dos contêineres `.tab-container[data-tab][data-title]`; no HTML que o
+    // fetch traz só existem os contêineres. A `ul.tabs` fica como reserva.
     var abas = [];
-    conteudo.querySelectorAll(".tabs a[data-tab]").forEach(function (a) {
-      abas.push({ chave: a.getAttribute("data-tab"), titulo: textoLimpo(a) });
+    var juntar = function (chave, titulo) {
+      if (!chave || !titulo) return;
+      if (abas.some(function (a) { return a.chave === chave; })) return;
+      abas.push({ chave: chave, titulo: titulo });
+    };
+    doc.querySelectorAll(".tab-container[data-tab]").forEach(function (c) {
+      juntar(c.getAttribute("data-tab"), (c.getAttribute("data-title") || "").replace(/\s+/g, " ").trim());
+    });
+    doc.querySelectorAll(".tabs a[data-tab]").forEach(function (a) {
+      juntar(a.getAttribute("data-tab"), textoLimpo(a));
     });
     for (var i = 0; i < abas.length && i < 15; i++) {
       var aba = abas[i];
