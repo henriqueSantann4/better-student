@@ -2,6 +2,12 @@
 
 O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), e as versões seguem o [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
+## [Não publicado]
+
+### Corrigido
+
+- **"O SUAP não devolveu o boletim" na virada do semestre:** quando o período que o SUAP abre vem sem disciplinas, o app tenta os outros períodos do filtro do boletim, do mais novo para o mais velho. Se nenhum servir, o erro diz quais períodos havia e o recado da página.
+
 ## [1.3.6] (11/12/2026)
 
 ### Novo

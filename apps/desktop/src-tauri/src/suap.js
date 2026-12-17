@@ -200,14 +200,7 @@
     totalPassos = 10 + (COMPLETO ? 1 : 0) + (CONHECIDOS ? 1 : 0);
     passo("Buscando seu boletim…");
     try {
-      var resposta = await fetch("/edu/aluno/" + encodeURIComponent(matricula) + "/boletins/?tab=boletim", {
-        credentials: "same-origin",
-        headers: { "HX-Request": "true" },
-      });
-      var html = await resposta.text();
-      if (!resposta.ok || html.indexOf("tabela_boletim") < 0) {
-        throw new Error("o SUAP não devolveu o boletim (HTTP " + resposta.status + ")");
-      }
+      var html = await boletimComTabela(matricula);
       // Horários e calendário são bônus: se não der para achar, o boletim vai do mesmo jeito.
       var nada = function () {
         return null;
@@ -292,6 +285,40 @@
       if (SILENCIOSO) return desistir(mensagem);
       aviso("não consegui buscar o boletim: " + mensagem, "erro");
     }
+  }
+
+  /**
+   * Boletim do período mais novo que tem disciplinas. O SUAP abre no período
+   * de referência, e na virada do semestre (rematrícula feita, aulas ainda
+   * não começaram) esse período vem sem a tabela: aí tenta os outros do
+   * filtro "Selecione o período", do mais novo para o mais velho (até 3).
+   */
+  async function boletimComTabela(matricula) {
+    var base = "/edu/aluno/" + encodeURIComponent(matricula) + "/boletins/";
+    var pedir = async function (consulta) {
+      var resposta = await fetch(base + consulta, { credentials: "same-origin", headers: { "HX-Request": "true" } });
+      return { status: resposta.status, ok: resposta.ok, html: await resposta.text() };
+    };
+    var primeira = await pedir("?tab=boletim");
+    if (primeira.ok && primeira.html.indexOf("tabela_boletim") >= 0) return primeira.html;
+    var pagina = new DOMParser().parseFromString(primeira.html, "text/html");
+    var periodos = [];
+    pagina.querySelectorAll('select[name="ano_periodo"] option').forEach(function (opcao) {
+      if (/^\d{4}_\d$/.test(opcao.value) && periodos.indexOf(opcao.value) < 0) periodos.push(opcao.value);
+    });
+    periodos.sort().reverse();
+    for (var i = 0; i < periodos.length && i < 3; i++) {
+      var outra = await pedir("?etapa=&ano_periodo=" + periodos[i]).catch(function () {
+        return null;
+      });
+      if (outra && outra.ok && outra.html.indexOf("tabela_boletim") >= 0) return outra.html;
+    }
+    // O que a página diz (ex.: "Nenhum diário"), para o erro explicar algo.
+    var recado = pagina.querySelector(".msg, .alert, .errornote");
+    var texto = recado ? (recado.textContent || "").replace(/\s+/g, " ").trim().slice(0, 140) : "";
+    throw new Error(
+      "o SUAP não devolveu o boletim (HTTP " + primeira.status + (periodos.length ? ", períodos " + periodos.join(" ") : ", sem lista de períodos") + (texto ? ': "' + texto + '"' : "") + ")",
+    );
   }
 
   /**
