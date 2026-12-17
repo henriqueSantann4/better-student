@@ -1,13 +1,13 @@
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { isTauri } from "@tauri-apps/api/core";
 import {
-  lerEstagiosGuardados,
+  acaoDeRelatorio,
+  relatoriosPendentes,
+  trechoPendente,
   type AbaEstagio,
   type CaixaEstagio,
   type CampoSuap,
   type EstagioSuap,
-  type EstagiosGuardados,
   type FormularioSuap,
   type PecaSuap,
   type TrechoSuap,
@@ -17,10 +17,11 @@ import { useApp } from "../contexto";
 import { abrirNoNavegador } from "../moodle/api";
 import { useSincronizacao } from "../sincronizacao";
 import { abrirFormularioGenerico, enviarFormularioGenerico, fecharFormulario, lerServidorSuap } from "../suap";
+import { ESTAGIO_DE_EXEMPLO as EXEMPLO, useEstagios } from "../estagios";
 import { Escolha } from "./Escolha";
+import { IconeAtencao } from "./IconeMenu";
 import { FormularioSuapView } from "./FormularioSuap";
 
-const EXEMPLO = !isTauri() && import.meta.env.DEV;
 
 /**
  * Estágio: o que o SUAP mostra na página da prática profissional, com as
@@ -31,22 +32,11 @@ const EXEMPLO = !isTauri() && import.meta.env.DEV;
  */
 export function Estagio() {
   const { t } = useTranslation();
-  const { banco } = useApp();
-  const { versao, atualizar } = useSincronizacao();
-  const [guardados, setGuardados] = useState<EstagiosGuardados | null | undefined>(undefined);
+  const { atualizar } = useSincronizacao();
+  const guardados = useEstagios();
   const [escolhido, setEscolhido] = useState<string | null>(null);
   const [aba, setAba] = useState<string | null>(null);
   const [relatorio, setRelatorio] = useState<string | null>(null);
-
-  useEffect(() => {
-    let vivo = true;
-    (EXEMPLO ? import("../exemplosEstagio").then((m) => m.estagiosDeExemplo()) : lerEstagiosGuardados(banco))
-      .then((g) => vivo && setGuardados(g))
-      .catch(() => vivo && setGuardados(null));
-    return () => {
-      vivo = false;
-    };
-  }, [banco, versao]);
 
   if (guardados === undefined) return <p className="suave">{t("comum.carregando")}</p>;
   const estagios = guardados?.estagios ?? [];
@@ -115,9 +105,31 @@ function PaginaEstagio({
     : estagio.abas;
   // Abre na sub-aba dos relatórios, se houver (é onde o aluno tem o que fazer); senão, na primeira.
   const atual = abas.find((a) => a.chave === aba) ?? abas.find((a) => a.chave === "relatorios") ?? abas[0];
+  const pendentes = relatoriosPendentes([estagio]);
+  const acao = acaoDeRelatorio(estagio);
+  const dica = `${t("estagio.pendente.titulo")} ${t("estagio.pendente.porque")}`;
 
   return (
     <>
+      {pendentes.length > 0 && (
+        <section className="estagio-pendente" role="alert">
+          <IconeAtencao dica={dica} className="grande" />
+          <div>
+            <strong>{t("estagio.pendente.titulo")}</strong>
+            <p>{t("estagio.pendente.porque")}</p>
+            <ul>
+              {pendentes.map((p) => (
+                <li key={p.periodo}>{p.periodo}</li>
+              ))}
+            </ul>
+          </div>
+          {acao && (
+            <button type="button" className="botao primario" onClick={() => aoRelatorio(acao.caminho)}>
+              {acao.texto}
+            </button>
+          )}
+        </section>
+      )}
       {abas.length > 0 && (
         <nav className="abas-config estagio-abas" role="tablist" aria-label={estagio.titulo}>
           {abas.map((a) => (
@@ -130,6 +142,7 @@ function PaginaEstagio({
               onClick={() => aoMudarAba(a.chave)}
             >
               {a.titulo}
+              {a.chave === "relatorios" && pendentes.length > 0 && <IconeAtencao dica={dica} className="na-aba" />}
             </button>
           ))}
         </nav>
@@ -175,6 +188,7 @@ function Trecho({ trecho }: { trecho: TrechoSuap }) {
       ) : (
         trecho.texto && <span>{trecho.texto}</span>
       )}
+      {trechoPendente(trecho) && <IconeAtencao dica={`${t("estagio.pendente.titulo")} ${t("estagio.pendente.porque")}`} />}
       {trecho.etiquetas?.map((e) => (
         <span key={e.texto} className={`etiqueta-suap ${e.nivel}`}>
           {e.texto}

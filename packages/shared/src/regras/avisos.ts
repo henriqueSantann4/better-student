@@ -13,11 +13,13 @@ import { hojeIso } from "../datas.ts";
 import { proximosEventos } from "./calendario.ts";
 import { diasDeAula, nivelFaltas, resumirFaltas } from "./faltas.ts";
 import { proximosPrazos } from "./inicio.ts";
+import { relatoriosPendentes } from "./estagio.ts";
+import type { EstagioSuap } from "../importacao/estagioSuap.ts";
 
 /** Eventos do calendário que valem um aviso na semana. */
 const EVENTOS_AVISO = new Set(["feriado", "recesso", "sabado_letivo", "prazo", "prova_final", "semana_provas"]);
 
-export type MotivoAviso = "reprovadoFalta" | "noLimite" | "pertoLimite" | "atrasadas" | "evento";
+export type MotivoAviso = "reprovadoFalta" | "noLimite" | "pertoLimite" | "atrasadas" | "evento" | "relatorioEstagio";
 
 export interface Aviso {
   /** Identifica o aviso entre uma abertura e outra (ex.: "f-<disciplina>"). */
@@ -26,9 +28,9 @@ export interface Aviso {
   nivel: number;
   gravidade: "perigo" | "atencao" | "info";
   motivo: MotivoAviso;
-  destino: "faltas" | "agenda" | "calendario";
+  destino: "faltas" | "agenda" | "calendario" | "estagio";
   disciplina?: Disciplina;
-  /** Quantas tarefas atrasadas. */
+  /** Quantas tarefas atrasadas (ou relatórios de estágio pendentes). */
   quantidade?: number;
   evento?: EventoCalendario;
 }
@@ -40,6 +42,8 @@ export interface DadosAvisos {
   faltas: readonly Falta[];
   eventos: readonly EventoCalendario[];
   tarefas: readonly Tarefa[];
+  /** Estágios guardados do SUAP; sem estágio, nenhum aviso de relatório. */
+  estagios?: readonly EstagioSuap[];
 }
 
 /** Todos os avisos de agora, os mais graves primeiro. */
@@ -64,6 +68,13 @@ export function avisosDoMomento(dados: DadosAvisos, agora: Date): Aviso[] {
   if (atrasadas.length > 0) {
     const maisRecente = Math.max(...atrasadas.map((t) => Date.parse(t.prazo!)));
     avisos.push({ chave: "atrasadas", nivel: maisRecente, gravidade: "perigo", motivo: "atrasadas", destino: "agenda", quantidade: atrasadas.length });
+  }
+
+  // Estágio: relatório do estagiário que o SUAP marca como pendente. O nível
+  // é quantos faltam, então um período novo sem relatório traz o aviso de volta.
+  const pendentes = relatoriosPendentes(dados.estagios ?? []);
+  if (pendentes.length > 0) {
+    avisos.push({ chave: "relatorio-estagio", nivel: pendentes.length, gravidade: "atencao", motivo: "relatorioEstagio", destino: "estagio", quantidade: pendentes.length });
   }
 
   // Calendário: o próximo evento importante dos próximos 7 dias.

@@ -130,3 +130,19 @@ export function IconeMenu({ nome }: { nome: string }) {
     </svg>
   );
 }
+
+/**
+ * Símbolo de atenção (triângulo com "!"), desenhado em SVG para não depender
+ * de emoji. `dica` aparece ao passar o cursor e é lida por leitores de tela.
+ */
+export function IconeAtencao({ dica, className = "" }: { dica: string; className?: string }) {
+  return (
+    <span className={`icone-atencao ${className}`} title={dica} role="img" aria-label={dica}>
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M10.3 3.9 1.8 18.5A2 2 0 0 0 3.5 21.5h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z" className="icone-atencao-fundo" />
+        <path d="M12 9v4.5" className="icone-atencao-sinal" />
+        <path d="M12 17.2h.01" className="icone-atencao-sinal" />
+      </svg>
+    </span>
+  );
+}

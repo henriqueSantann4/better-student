@@ -24,7 +24,8 @@
     "suap": "Horas complementares",
     "rematricula": "Rematrícula",
     "formatura": "Formatura",
-    "estagio": "Estágio"
+    "estagio": "Estágio",
+    "estagioPendente": "Relatório de Atividades Pendente! Abra a aba Estágio para enviar."
   },
   "comum": {
     "salvar": "Salvar",
@@ -943,7 +944,9 @@
       "pertoLimite": "{{nome}}: perto do limite de faltas",
       "atrasadas_one": "{{count}} tarefa atrasada",
       "atrasadas_other": "{{count}} tarefas atrasadas",
-      "evento": "{{quando}}: {{titulo}}"
+      "evento": "{{quando}}: {{titulo}}",
+      "relatorioEstagio_one": "Relatório de Atividades do estágio pendente",
+      "relatorioEstagio_other": "{{count}} relatórios de atividades do estágio pendentes"
     },
     "notificacoes": {
       "titulo": "Notificações",
@@ -1160,6 +1163,10 @@
     "qual": "Estágio",
     "abaVazia": "O SUAP não mostra nada nesta aba.",
     "resumo": "Resumo do estágio",
+    "pendente": {
+      "titulo": "Relatório de Atividades Pendente!",
+      "porque": "O SUAP cobra um relatório de atividades para cada período do estágio. Enquanto ele não for enviado, o estágio fica com pendência e não pode ser avaliado nem encerrado."
+    },
     "dadosGerais": "Dados Gerais",
     "abrirNoSuap": "Abrir no SUAP (no navegador)",
     "formulario": {

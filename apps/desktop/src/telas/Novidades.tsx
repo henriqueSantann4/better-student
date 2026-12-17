@@ -18,6 +18,7 @@ import { destinoDaNovidade, destinoDoAviso, nomeDaDisciplina, textoDaNovidade, t
 import { formatarDataEmail } from "../formatos";
 import { useSincronizacao, type Fonte } from "../sincronizacao";
 import { Janela, TituloJanela } from "./Janela";
+import { useEstagios } from "../estagios";
 
 /**
  * Avisos de agora (faltas, atrasadas, evento na semana), sem os que o aluno
@@ -34,7 +35,8 @@ export function useAvisos(): { avisos: Aviso[]; vistos: Aviso[]; dispensar: (vis
     lerAvisosDispensados(banco).then(setDispensados).catch(() => setDispensados({}));
   }, [banco, versao]);
 
-  const todos = avisosDoMomento({ semestre, disciplinas, horarios, faltas, eventos, tarefas }, new Date());
+  const estagios = useEstagios()?.estagios ?? [];
+  const todos = avisosDoMomento({ semestre, disciplinas, horarios, faltas, eventos, tarefas, estagios }, new Date());
   const avisos = dispensados ? semDispensados(todos, dispensados) : [];
   // Os já vistos continuam na lista do Início, em cinza, para reler.
   const vistos = dispensados ? todos.filter((a) => !avisos.includes(a)) : [];

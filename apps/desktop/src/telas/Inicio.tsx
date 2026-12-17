@@ -20,6 +20,7 @@ import { abrirTarefa, useIrPara } from "../navegacao";
 import { alvoDaNovidade, destaqueDaNovidade, destaqueDoAviso, destinoDaNovidade, destinoDoAviso, nomeDaDisciplina, textoDaNovidade, textoDoAviso, type Destino } from "../avisos";
 import { useSincronizacao } from "../sincronizacao";
 import { useAvisos } from "./Novidades";
+import { IconeAtencao } from "./IconeMenu";
 import { formatarDataEmail, formatarDiaMes, formatarPrazo, nomeDia } from "../formatos";
 import { Dica } from "./Dica";
 
@@ -218,6 +219,8 @@ interface Linha {
   lida: boolean;
   abrir: () => void;
   marcar: () => void;
+  /** Mostra o símbolo de atenção no lugar da bolinha, com esta dica ao passar o cursor. */
+  atencao?: string;
 }
 
 function ListaNotificacoes({ linhas, rotuloCheck }: { linhas: Linha[]; rotuloCheck: string }) {
@@ -226,8 +229,8 @@ function ListaNotificacoes({ linhas, rotuloCheck }: { linhas: Linha[]; rotuloChe
     <ul className="notificacoes inicio-quadro-lista">
       {linhas.map((l) => (
         <li key={l.id} className={`notificacao ${l.gravidade} ${l.lida ? "lida" : ""}`}>
-          <i className="notificacao-marca" aria-hidden="true" />
-          <button type="button" className="notificacao-abrir" onClick={l.abrir}>
+          {l.atencao ? <IconeAtencao dica={l.atencao} /> : <i className="notificacao-marca" aria-hidden="true" />}
+          <button type="button" className="notificacao-abrir" title={l.atencao} onClick={l.abrir}>
             <span className="notificacao-titulo">{l.titulo}</span>
             {(l.detalhe || l.quando) && (
               <span className="pequeno suave">{[l.detalhe, l.quando].filter(Boolean).join(" · ")}</span>
@@ -282,6 +285,8 @@ function Notificacoes({ aoIr }: { aoIr: (destino: Destino, alvo?: string, destaq
           lida: x.lida,
           abrir: () => aoIr(destinoDoAviso(x.aviso), undefined, destaqueDoAviso(x.aviso)),
           marcar: () => void dispensar([x.aviso]),
+          atencao:
+            x.aviso.motivo === "relatorioEstagio" && !x.lida ? `${t("estagio.pendente.titulo")} ${t("estagio.pendente.porque")}` : undefined,
         }
       : {
           id: x.novidade.id,

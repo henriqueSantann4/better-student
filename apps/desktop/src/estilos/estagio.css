@@ -163,3 +163,77 @@
   gap: 8px;
   font-weight: 400;
 }
+
+/* ---------- Relatório pendente ---------- */
+
+/* Símbolo de atenção (SVG): triângulo amarelo com "!" escuro, como no SUAP. */
+.icone-atencao {
+  display: inline-flex;
+  flex: none;
+  width: 18px;
+  height: 18px;
+  vertical-align: middle;
+  cursor: help;
+}
+
+.icone-atencao svg {
+  width: 100%;
+  height: 100%;
+}
+
+.icone-atencao-fundo {
+  fill: var(--atencao);
+  stroke: none;
+}
+
+.icone-atencao-sinal {
+  fill: none;
+  stroke: #1a1a1a;
+  stroke-width: 2.4;
+  stroke-linecap: round;
+}
+
+.icone-atencao.grande {
+  width: 32px;
+  height: 32px;
+}
+
+.icone-atencao.na-aba {
+  width: 15px;
+  height: 15px;
+  margin-left: 6px;
+}
+
+/* No menu, o símbolo vai para a ponta direita da aba. */
+.icone-atencao.no-menu {
+  margin-left: auto;
+}
+
+.estagio-pendente {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  margin-bottom: 14px;
+  padding: 14px 18px;
+  border: 1px solid color-mix(in srgb, var(--atencao) 55%, transparent);
+  border-radius: var(--raio-cartao);
+  background: color-mix(in srgb, var(--atencao) 12%, var(--cartao));
+}
+
+.estagio-pendente > div {
+  flex: 1;
+}
+
+.estagio-pendente strong {
+  color: var(--atencao-texto);
+  font-size: 1.05rem;
+}
+
+.estagio-pendente p {
+  margin: 4px 0;
+}
+
+.estagio-pendente ul {
+  margin: 4px 0 0;
+  padding-left: 18px;
+}

@@ -8,12 +8,14 @@ import { hojeIso, type Aviso, type Disciplina, type Novidade } from "@better-stu
 import { formatarData, formatarDataEmail, formatarNota } from "./formatos";
 
 /** Telas para onde um aviso ou uma novidade leva ao ser clicado. */
-export type Destino = "materias" | "agenda" | "grade" | "faltas" | "notas" | "materiais" | "mensagens" | "chat" | "email" | "suap";
+export type Destino = "materias" | "agenda" | "grade" | "faltas" | "notas" | "materiais" | "mensagens" | "chat" | "email" | "suap" | "estagio";
 
 export function textoDoAviso(t: TFunction, aviso: Aviso, agora: Date = new Date()): string {
   switch (aviso.motivo) {
     case "atrasadas":
       return t("inicio.aviso.atrasadas", { count: aviso.quantidade });
+    case "relatorioEstagio":
+      return t("inicio.aviso.relatorioEstagio", { count: aviso.quantidade ?? 1 });
     case "evento": {
       const e = aviso.evento!;
       return t("inicio.aviso.evento", { quando: e.dataInicio <= hojeIso(agora) ? t("comum.hoje") : formatarData(e.dataInicio), titulo: e.titulo });

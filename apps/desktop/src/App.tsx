@@ -30,7 +30,9 @@ import { CaixaNovidades, PainelAtualizar } from "./telas/Novidades";
 import { PerguntaInicioWindows } from "./telas/PerguntaInicioWindows";
 import { precisaPerguntarInicio } from "./inicioWindows";
 import { ProvedorSincronizacao } from "./sincronizacao";
-import { IconeMenu } from "./telas/IconeMenu";
+import { IconeAtencao, IconeMenu } from "./telas/IconeMenu";
+import { useEstagios } from "./estagios";
+import { relatoriosPendentes } from "@better-student/shared";
 import { IconePessoa, iniciais, nomeCurto, Perfil, usePerfil } from "./telas/Perfil";
 
 // Ordem do menu, por importância no dia a dia (escolhida pelo Antonio em 01/12/2026).
@@ -83,6 +85,9 @@ export function App() {
 function Layout() {
   const { t } = useTranslation();
   const { banco, dados, instituicao, vistos, verSemestre, semestreAtualId } = useApp();
+  // Relatório de estágio pendente: símbolo de atenção na aba Estágio do menu.
+  const estagios = useEstagios();
+  const estagioPendente = relatoriosPendentes(estagios?.estagios ?? []).length > 0;
   const [secao, setSecao] = useState<Secao | null>(null);
   const [versaoNucleo, setVersaoNucleo] = useState<string | null>(null);
   // E-mail a abrir quando o Início leva para a tela de E-mail.
@@ -221,6 +226,7 @@ function Layout() {
               >
                 <IconeMenu nome={s} />
                 <span>{t(`menu.${s}`)}</span>
+                {s === "estagio" && estagioPendente && !fora && <IconeAtencao dica={t("menu.estagioPendente")} className="no-menu" />}
               </button>
             );
           })}
