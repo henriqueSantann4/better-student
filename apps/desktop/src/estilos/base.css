@@ -430,6 +430,17 @@ input[type="radio"]:focus-visible {
   background: color-mix(in srgb, var(--destaque) 88%, var(--fundo));
 }
 
+/* Baixar um arquivo: verde, com o símbolo de download. */
+.botao.baixar {
+  border-color: transparent;
+  background: var(--ok);
+  color: var(--sobre-ok);
+}
+
+.botao.baixar:hover {
+  background: color-mix(in srgb, var(--ok) 88%, var(--fundo));
+}
+
 .botao.perigo {
   color: var(--perigo);
 }

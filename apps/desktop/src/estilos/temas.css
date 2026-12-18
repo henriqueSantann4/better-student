@@ -23,6 +23,8 @@
   --texto: #09090b;
   --suave: #71717a;
   --ok: #257a37;
+  /* Texto sobre o verde (botão de baixar). */
+  --sobre-ok: #ffffff;
   --atencao: #f59f00;
   --atencao-texto: #925c00;
   --perigo: #d02b2b;
@@ -82,6 +84,7 @@
     --texto: #fafafa;
     --suave: #a1a1aa;
     --ok: #51cf66;
+    --sobre-ok: #11131a;
     --atencao-texto: #ffc94d;
     --perigo: #ff6b6b;
     --destaque: var(--destaque-escuro);
@@ -102,6 +105,7 @@
   --texto: #fafafa;
   --suave: #a1a1aa;
   --ok: #51cf66;
+  --sobre-ok: #11131a;
   --atencao: #f59f00;
   --atencao-texto: #ffc94d;
   --perigo: #ff6b6b;

@@ -20,7 +20,7 @@ import { useSincronizacao } from "../sincronizacao";
 import { abrirFormularioGenerico, enviarFormularioGenerico, fecharFormulario, lerServidorSuap } from "../suap";
 import { ESTAGIO_DE_EXEMPLO as EXEMPLO, useEstagios } from "../estagios";
 import { Escolha } from "./Escolha";
-import { IconeAtencao } from "./IconeMenu";
+import { IconeAtencao, IconeBaixar } from "./IconeMenu";
 import { FormularioSuapView } from "./FormularioSuap";
 
 
@@ -305,7 +305,8 @@ function BaixarModelo() {
   const endereco = instituicao ? modeloRelatorioEstagio(instituicao.perfil, instituicao.campus) : null;
   if (!endereco) return null;
   return (
-    <button type="button" className="botao" title={t("estagio.modeloDica")} onClick={() => void abrirNoNavegador(endereco)}>
+    <button type="button" className="botao baixar" title={t("estagio.modeloDica")} onClick={() => void abrirNoNavegador(endereco)}>
+      <IconeBaixar />
       {t("estagio.modelo")}
     </button>
   );
