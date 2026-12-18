@@ -87,10 +87,13 @@ function lerCampo(v: unknown): CampoFormulario | null {
     : typeof o.inicial === "string"
       ? o.inicial.slice(0, 20000)
       : null;
+  const rotulo = texto(o.rotulo, 500) ?? nome;
+  // Campo de texto chamado "Data ...": é data, mesmo sem o SUAP marcar na classe.
+  const data = o.tipo === "data" || (o.tipo === "texto" && /^data\b/i.test(rotulo) && !/\bhora/i.test(rotulo));
   return {
-    tipo: o.tipo as TipoCampo,
+    tipo: data ? "data" : (o.tipo as TipoCampo),
     nome,
-    rotulo: texto(o.rotulo, 500) ?? nome,
+    rotulo,
     obrigatorio: o.obrigatorio === true,
     ajuda: texto(o.ajuda),
     opcoes: Array.isArray(o.opcoes) ? o.opcoes.slice(0, 500).map(lerOpcao).filter((x): x is OpcaoFormulario => !!x) : [],
@@ -113,6 +116,22 @@ export function lerFormularioSuap(dados: unknown): FormularioSuap | null {
   };
 }
 
+/**
+ * Data enquanto o aluno digita: "18122026" vira "18/12/2026", com as barras
+ * entrando sozinhas. Quem digita a barra também é atendido ("5/3/2026" vira
+ * "05/03/2026"), e uma data colada como "2026-12-18" é convertida. A barra só
+ * entra quando há um número depois dela, para dar para apagar sem travar.
+ */
+export function formatarDataDigitada(digitado: string): string {
+  const iso = /^\s*(\d{4})-(\d{2})-(\d{2})/.exec(digitado);
+  if (iso) return `${iso[3]}/${iso[2]}/${iso[1]}`;
+  const digitos = digitado
+    .replace(/(^|\D)(\d)(?=[/.-])/g, "$10$2")
+    .replace(/\D/g, "")
+    .slice(0, 8);
+  return [digitos.slice(0, 2), digitos.slice(2, 4), digitos.slice(4)].filter(Boolean).join("/");
+}
+
 /** Valores iniciais de cada campo (o que o SUAP já trazia preenchido). */
 export function valoresIniciais(formulario: FormularioSuap): ValoresFormulario {
   const valores: ValoresFormulario = {};
@@ -121,6 +140,7 @@ export function valoresIniciais(formulario: FormularioSuap): ValoresFormulario {
     if (c.tipo === "arquivo") valores[c.nome] = null;
     else if (c.tipo === "marcar") valores[c.nome] = c.inicial === "on" || c.inicial === "true";
     else if (c.tipo === "marcarVarios") valores[c.nome] = Array.isArray(c.inicial) ? c.inicial : [];
+    else if (c.tipo === "data") valores[c.nome] = typeof c.inicial === "string" ? formatarDataDigitada(c.inicial) : "";
     else valores[c.nome] = typeof c.inicial === "string" ? c.inicial : Array.isArray(c.inicial) ? (c.inicial[0] ?? "") : "";
   }
   return valores;

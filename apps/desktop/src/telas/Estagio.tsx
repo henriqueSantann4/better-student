@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
   acaoDeRelatorio,
+  modeloRelatorioEstagio,
   relatoriosPendentes,
   trechoPendente,
   type AbaEstagio,
@@ -123,11 +124,14 @@ function PaginaEstagio({
               ))}
             </ul>
           </div>
-          {acao && (
-            <button type="button" className="botao primario" onClick={() => aoRelatorio(acao.caminho)}>
-              {acao.texto}
-            </button>
-          )}
+          <div className="acoes">
+            <BaixarModelo />
+            {acao && (
+              <button type="button" className="botao primario" onClick={() => aoRelatorio(acao.caminho)}>
+                {acao.texto}
+              </button>
+            )}
+          </div>
         </section>
       )}
       {abas.length > 0 && (
@@ -290,6 +294,23 @@ function Peca({ peca, aoRelatorio }: { peca: PecaSuap; aoRelatorio: (caminho: st
   }
 }
 
+/**
+ * Baixa o modelo do relatório pelo navegador, direto do site da faculdade: o
+ * endereço vem do perfil da instituição, e assim o arquivo é sempre o atual.
+ * Sem modelo conhecido para o campus, o botão não aparece.
+ */
+function BaixarModelo() {
+  const { t } = useTranslation();
+  const { instituicao } = useApp();
+  const endereco = instituicao ? modeloRelatorioEstagio(instituicao.perfil, instituicao.campus) : null;
+  if (!endereco) return null;
+  return (
+    <button type="button" className="botao" title={t("estagio.modeloDica")} onClick={() => void abrirNoNavegador(endereco)}>
+      {t("estagio.modelo")}
+    </button>
+  );
+}
+
 /** Formulário "Registrar Relatório", lido do SUAP na hora e enviado pelo app. */
 function Relatorio({ caminho, aoVoltar, aoEnviado }: { caminho: string; aoVoltar: () => void; aoEnviado: () => void }) {
   const { t } = useTranslation();
@@ -346,6 +367,7 @@ function Relatorio({ caminho, aoVoltar, aoEnviado }: { caminho: string; aoVoltar
         <button type="button" className="botao" onClick={aoVoltar}>
           {t("estagio.formulario.voltar")}
         </button>
+        <BaixarModelo />
       </div>
       {falha ? (
         <section className="cartao">

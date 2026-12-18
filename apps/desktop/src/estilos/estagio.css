@@ -229,6 +229,11 @@
   flex: 1;
 }
 
+.estagio-pendente > .acoes {
+  flex: none;
+  margin: 0;
+}
+
 .estagio-pendente strong {
   color: var(--atencao-texto);
   font-size: 1.05rem;

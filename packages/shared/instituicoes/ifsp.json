@@ -315,6 +315,9 @@
       "sistemas": {
         "moodle": "https://ead.vtp.ifsp.edu.br"
       },
+      "documentos": {
+        "relatorioEstagio": "https://vtp.ifsp.edu.br/images/CEX/CEX-2025/3_MODELO_DE_RELATRIO_DE_ESTGIO.doc"
+      },
       "calendarios": [
         "ifsp-votuporanga-superiores-2026"
       ]

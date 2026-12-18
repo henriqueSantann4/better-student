@@ -6,7 +6,8 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), e
 
 ### Novo
 
-- **Aba Estágio:** tudo o que o SUAP mostra do estágio, com as mesmas sub-abas de lá (Dados Gerais, Documentação e Aditivos, Visitas do Orientador, Atividades de Orientação, Relatórios do estagiário e do supervisor, Encerramento), buscado em toda atualização. O relatório do estagiário é preenchido e enviado pelo próprio app: o formulário é lido do SUAP na hora, campo a campo, e os erros que o SUAP apontar aparecem no app.
+- **Aba Estágio:** tudo o que o SUAP mostra do estágio, com as mesmas sub-abas de lá (Dados Gerais, Documentação e Aditivos, Visitas do Orientador, Atividades de Orientação, Relatórios do estagiário e do supervisor, Encerramento), buscado em toda atualização. O relatório do estagiário é preenchido e enviado pelo próprio app: o formulário é lido do SUAP na hora, campo a campo, e os erros que o SUAP apontar aparecem no app. Os campos obrigatórios têm o asterisco vermelho, e as datas ganham as barras sozinhas ao digitar.
+- **Modelo do relatório de estágio:** botão para baixar o modelo em Word do site do campus, na aba Estágio e no formulário (por enquanto, Votuporanga).
 - **Relatório de estágio pendente em destaque:** quando o SUAP marca o relatório de atividades do estagiário como pendente, aparece o símbolo de atenção na aba Estágio do menu, um aviso no Início e um quadro no topo da aba, com o botão para registrar. Ao passar o cursor, o app explica por que o relatório importa. Quem não tem estágio, ou está com o estágio em dia, não vê nada.
 - **Anel de progresso da atualização:** ao lado do botão Atualizar, um anel vai se enchendo enquanto o app busca o SUAP, o Moodle e o e-mail (o SUAP conta passo a passo, mesmo com a janela escondida). Passando o cursor, aparece o passo de cada fonte. Se alguma busca der problema, o anel fica amarelo com o símbolo de atenção dentro.
 

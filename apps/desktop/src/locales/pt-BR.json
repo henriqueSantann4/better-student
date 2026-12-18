@@ -1168,6 +1168,8 @@
       "porque": "O SUAP cobra um relatório de atividades para cada período do estágio. Enquanto ele não for enviado, o estágio fica com pendência e não pode ser avaliado nem encerrado."
     },
     "dadosGerais": "Dados Gerais",
+    "modelo": "Baixar modelo do relatório",
+    "modeloDica": "Baixa pelo navegador o modelo em Word do site do seu campus. Confira com o seu orientador se é este o formato que ele pede.",
     "abrirNoSuap": "Abrir no SUAP (no navegador)",
     "formulario": {
       "abrindo": "Abrindo o formulário no SUAP…",

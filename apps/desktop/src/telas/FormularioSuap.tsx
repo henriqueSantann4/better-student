@@ -2,6 +2,7 @@ import { useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 import {
   camposFaltando,
+  formatarDataDigitada,
   valoresIniciais,
   type CampoFormulario,
   type FormularioSuap,
@@ -247,9 +248,11 @@ function Campo({
           <input
             type={c.tipo === "numero" ? "number" : "text"}
             value={texto}
-            maxLength={c.maximo ?? undefined}
+            // Na data quem limita é a formatação; um limite aqui cortaria uma data colada.
+            maxLength={c.tipo === "data" ? undefined : (c.maximo ?? undefined)}
             placeholder={c.tipo === "data" ? "dd/mm/aaaa" : undefined}
-            onChange={(e) => aoMudar(c.nome, e.target.value)}
+            inputMode={c.tipo === "data" ? "numeric" : undefined}
+            onChange={(e) => aoMudar(c.nome, c.tipo === "data" ? formatarDataDigitada(e.target.value) : e.target.value)}
           />
           {ajuda}
         </label>

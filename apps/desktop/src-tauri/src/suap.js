@@ -1406,7 +1406,10 @@
           var vazia = Array.prototype.findIndex.call(primeiro.options, opcaoVazia);
           if (vazia >= 0) primeiro.selectedIndex = vazia;
         } else {
-          primeiro.value = valor == null ? "" : String(valor);
+          var novo = valor == null ? "" : String(valor);
+          // Campo de data do próprio navegador: só aceita "2026-12-18".
+          if (tipoEl === "date") novo = novo.replace(/^(\d{2})\/(\d{2})\/(\d{4})$/, "$3-$2-$1");
+          primeiro.value = novo;
           // Editor de texto do SUAP (CKEditor): sem isso, ele trocaria o valor no envio.
           var editor = window.CKEDITOR && primeiro.id && window.CKEDITOR.instances[primeiro.id];
           if (editor) editor.setData(primeiro.value);

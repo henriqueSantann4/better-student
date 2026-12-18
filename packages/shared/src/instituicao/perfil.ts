@@ -48,6 +48,12 @@ export interface SistemasInstituicao {
   email: EmailInstituicao | null;
 }
 
+/** Documentos em branco que a instituição publica, pelo endereço oficial. */
+export interface DocumentosInstituicao {
+  /** Modelo do relatório de estágio, para baixar, preencher e anexar. */
+  relatorioEstagio?: string | null;
+}
+
 export interface Campus {
   id: string;
   nome: string;
@@ -56,6 +62,8 @@ export interface Campus {
   sistemas?: Partial<SistemasInstituicao>;
   /** Pacotes de calendário deste campus (ids da pasta calendarios/). */
   calendarios?: string[];
+  /** Documentos próprios do campus. */
+  documentos?: DocumentosInstituicao;
 }
 
 export interface PerfilInstituicao {
@@ -71,6 +79,8 @@ export interface PerfilInstituicao {
   /** Gênero do nome, para o texto sair certo: "o IFA" (m), "a recuperação" (f). */
   recuperacaoGenero: "m" | "f";
   sistemas: SistemasInstituicao;
+  /** Documentos que valem para todos os campi. */
+  documentos?: DocumentosInstituicao;
   campi: Campus[];
 }
 
@@ -181,6 +191,7 @@ export function lerPerfilInstituicao(dados: unknown): PerfilInstituicao {
     if (!c || typeof c.id !== "string" || typeof c.nome !== "string") throw new ErroPerfilInstituicao("campus sem id ou nome");
     endereco(c.sistemas?.suap, `suap do campus ${c.id}`);
     endereco(c.sistemas?.moodle, `moodle do campus ${c.id}`);
+    endereco(c.documentos?.relatorioEstagio, `relatorioEstagio do campus ${c.id}`);
   }
   if (new Set(campi.map((c) => c.id)).size !== campi.length) throw new ErroPerfilInstituicao("campi com id repetido");
 
@@ -200,6 +211,7 @@ export function lerPerfilInstituicao(dados: unknown): PerfilInstituicao {
       moodle: endereco(s.moodle, "moodle"),
       email: s.email ?? null,
     },
+    documentos: { relatorioEstagio: endereco(p.documentos?.relatorioEstagio, "relatorioEstagio") },
     campi: [...campi].sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR")),
   };
 }
@@ -207,6 +219,11 @@ export function lerPerfilInstituicao(dados: unknown): PerfilInstituicao {
 /** Sistemas valendo para o campus: os da instituição, com o que o campus muda por cima. */
 export function sistemasDoCampus(perfil: PerfilInstituicao, campus: Campus | null): SistemasInstituicao {
   return { ...perfil.sistemas, ...(campus?.sistemas ?? {}) };
+}
+
+/** Modelo do relatório de estágio: o do campus ou, sem ele, o da instituição. */
+export function modeloRelatorioEstagio(perfil: PerfilInstituicao, campus: Campus | null): string | null {
+  return campus?.documentos?.relatorioEstagio ?? perfil.documentos?.relatorioEstagio ?? null;
 }
 
 /** Campus cujo Moodle é este endereço (para adivinhar o campus de quem já usava o app). */
