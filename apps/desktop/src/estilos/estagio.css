@@ -110,14 +110,19 @@
 
 /* ---------- Formulário lido do SUAP ---------- */
 
-.formulario-suap {
-  display: flex;
-  max-width: 760px;
-  flex-direction: column;
-  gap: 14px;
+/* Usa a largura toda: duas colunas, ou uma quando a janela é estreita. */
+.formulario-generico {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(max(min(340px, 100%), 40%), 1fr));
+  align-items: start;
+  gap: 14px 24px;
 }
 
-.formulario-suap h2 {
+.formulario-generico h2,
+.formulario-generico > p,
+.formulario-generico > div:not(.formulario-campo),
+.formulario-largo {
+  grid-column: 1 / -1;
   margin: 0;
 }
 

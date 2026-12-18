@@ -1283,10 +1283,24 @@
       return ajuda ? textoDe(ajuda) : null;
     };
 
+    /**
+     * O SUAP marca o obrigatório (o "*" vermelho) com a classe `required` na
+     * PRÓPRIA caixa do campo, ou no rótulo, com `title="Preenchimento
+     * obrigatório"`. O "*" é só CSS: não aparece no texto do rótulo.
+     */
     var obrigatorio = function (el) {
       if (el.required || el.getAttribute("aria-required") === "true") return true;
       var linha = linhaDoCampo(el);
-      return !!(linha && linha.querySelector("label.required, .required, abbr[title*='obrigat' i]"));
+      if (!linha) return false;
+      if (linha.classList.contains("required")) return true;
+      if (linha.querySelector("label.required, .required, [title*='obrigat' i]")) return true;
+      var rotulo = linha.querySelector("label, th, legend");
+      return !!rotulo && /\*\s*:?\s*$/.test(textoDe(rotulo));
+    };
+
+    /** Opção que só diz "escolha" ("-------", ou sem valor): não é uma resposta. */
+    var opcaoVazia = function (o) {
+      return !o.value || /^[-\s]*$/.test(o.textContent || "");
     };
 
     var lerFormularioGenerico = async function (form) {
@@ -1330,11 +1344,11 @@
         } else if (el.tagName === "SELECT") {
           base.tipo = el.multiple ? "marcarVarios" : "lista";
           Array.prototype.forEach.call(el.options, function (o) {
-            if (o.value) base.opcoes.push({ valor: o.value, texto: textoDe(o) });
+            if (!opcaoVazia(o)) base.opcoes.push({ valor: o.value, texto: textoDe(o) });
           });
           base.inicial = el.multiple
             ? Array.prototype.filter.call(el.options, function (o) { return o.selected && o.value; }).map(function (o) { return o.value; })
-            : el.value || null;
+            : el.selectedIndex >= 0 && !opcaoVazia(el.options[el.selectedIndex]) ? el.value : null;
         } else if (el.tagName === "TEXTAREA") {
           base.tipo = "area";
           base.inicial = el.value || null;
@@ -1387,6 +1401,10 @@
           Array.prototype.forEach.call(primeiro.options, function (o) {
             o.selected = Array.isArray(valor) && valor.indexOf(o.value) >= 0;
           });
+        } else if (primeiro.tagName === "SELECT" && !valor) {
+          // Sem resposta: volta para a opção vazia do SUAP ("-------"), com o valor que ela tiver.
+          var vazia = Array.prototype.findIndex.call(primeiro.options, opcaoVazia);
+          if (vazia >= 0) primeiro.selectedIndex = vazia;
         } else {
           primeiro.value = valor == null ? "" : String(valor);
           // Editor de texto do SUAP (CKEditor): sem isso, ele trocaria o valor no envio.

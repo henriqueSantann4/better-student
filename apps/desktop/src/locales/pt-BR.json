@@ -1180,6 +1180,7 @@
       "erro": "O SUAP não respondeu como esperado ({{motivo}}).",
       "semSuap": "O endereço do SUAP não está configurado.",
       "escolha": "Escolha…",
+      "obrigatorios": "Campos obrigatórios",
       "faltando": "Preencha: {{campos}}.",
       "anexoGrande": "O arquivo passa de 5 MB, o limite do SUAP.",
       "enviar": "Enviar ao SUAP",

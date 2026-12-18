@@ -77,8 +77,13 @@ export function FormularioSuapView({
   }
 
   return (
-    <form className="cartao formulario-suap" onSubmit={(e) => void enviar(e)} noValidate>
+    <form className="cartao formulario-generico" onSubmit={(e) => void enviar(e)} noValidate>
       <h2>{formulario.titulo}</h2>
+      {formulario.campos.some((c) => c.tipo !== "secao" && c.obrigatorio) && (
+        <p className="pequeno suave formulario-largo">
+          <span className="texto-perigo">*</span> {t("estagio.formulario.obrigatorios")}
+        </p>
+      )}
       {formulario.avisos.map((a) => (
         <p key={a} className="aviso-suap atencao">
           {a}
@@ -135,7 +140,7 @@ function Campo({
   const { t } = useTranslation();
   if (c.tipo === "secao") {
     return (
-      <div className="formulario-secao">
+      <div className="formulario-secao formulario-largo">
         <h3>{c.titulo}</h3>
         {c.texto && <p className="suave">{c.texto}</p>}
       </div>
@@ -148,7 +153,9 @@ function Campo({
     </span>
   );
   const ajuda = c.ajuda ? <span className="pequeno suave">{c.ajuda}</span> : null;
-  const classe = `formulario-campo ${faltando ? "faltando" : ""}`;
+  // Texto longo e caixas de marcar ocupam a linha toda; os campos curtos vão em duas colunas.
+  const largo = c.tipo === "area" || c.tipo === "marcar" || c.tipo === "marcarVarios";
+  const classe = `formulario-campo ${largo ? "formulario-largo" : ""} ${faltando ? "faltando" : ""}`;
   const texto = typeof valor === "string" ? valor : "";
   const varios = Array.isArray(valor) ? valor : [];
 
