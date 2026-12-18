@@ -58,7 +58,7 @@ import { sincronizar as sincronizarEmail, estaConectado as emailConectado } from
 import { conectarEscondido, estaConectado as moodleConectado, lerSiteMoodle, PRECISA_ENTRAR_SUAP } from "./moodle/api";
 import { conferirChat, esquecerChat } from "./moodle/avisosChat";
 import { buscarMoodle, gravarCacheMoodle, lerCacheMoodle, type CacheMoodle } from "./moodle/cache";
-import { buscarBoletimNoSuap, buscarSuapEscondido, lerAnteriores, lerPacoteSuap, lerServidorSuap, type PacoteSuap } from "./suap";
+import { buscarBoletimNoSuap, buscarSuapEscondido, lerAnteriores, lerPacoteSuap, lerServidorSuap, temFormularioAberto, type PacoteSuap } from "./suap";
 
 export type Fonte = "suap" | "moodle" | "email";
 
@@ -249,6 +249,8 @@ export function ProvedorSincronizacao({ children }: { children: ReactNode }) {
   const atualizarSuap = useCallback(async (forcarCompleta = false) => {
     const servidor = isTauri() ? await lerServidorSuap(banco) : null;
     if (!servidor) return marcar("suap", INATIVO);
+    // O aluno está preenchendo um formulário do SUAP no app: a janela é uma só, então esta busca fica para depois.
+    if (temFormularioAberto()) return;
     marcar("suap", { estado: "buscando" });
     await registrarBuscaSuap(banco, { etapa: "iniciado", escondida: true });
     try {

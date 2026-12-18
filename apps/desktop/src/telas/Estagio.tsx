@@ -297,9 +297,14 @@ function Relatorio({ caminho, aoVoltar, aoEnviado }: { caminho: string; aoVoltar
   const { entrarNoSuap } = useSincronizacao();
   const [formulario, setFormulario] = useState<FormularioSuap | null>(null);
   const [falha, setFalha] = useState<string | null>(null);
+  const [tentativa, setTentativa] = useState(0);
 
   useEffect(() => {
     let vivo = true;
+    let aberto = false;
+    const cancelar = new AbortController();
+    setFalha(null);
+    setFormulario(null);
     void (async () => {
       if (EXEMPLO) {
         const m = await import("../exemplosEstagio");
@@ -308,19 +313,32 @@ function Relatorio({ caminho, aoVoltar, aoEnviado }: { caminho: string; aoVoltar
       }
       const servidor = await lerServidorSuap(banco);
       if (!servidor) return vivo && setFalha(t("estagio.formulario.semSuap"));
-      const r = await abrirFormularioGenerico(servidor, caminho).catch((e: unknown) => ({ falha: String(e instanceof Error ? e.message : e) }));
+      // Saiu antes de abrir. No desenvolvimento, o StrictMode monta a tela duas
+      // vezes: sem isto, a primeira abria a janela e a segunda a achava ocupada.
+      if (!vivo) return;
+      const r = await abrirFormularioGenerico(servidor, caminho, cancelar.signal).catch((e: unknown) => ({ falha: String(e instanceof Error ? e.message : e) }));
       if (!vivo) return;
       if ("falha" in r) setFalha(r.falha);
-      else setFormulario(r);
+      else {
+        aberto = true;
+        setFormulario(r);
+      }
     })();
     return () => {
       vivo = false;
-      void fecharFormulario().catch(() => undefined);
+      cancelar.abort();
+      // Só fecha a janela que é deste formulário, não a de uma atualização em andamento.
+      if (aberto) void fecharFormulario().catch(() => undefined);
     };
-  }, [banco, caminho, t]);
+  }, [banco, caminho, t, tentativa]);
 
-  const enviar = async (valores: ValoresFormulario) =>
-    EXEMPLO ? { ok: false, mensagens: [t("estagio.formulario.exemploSemEnvio")] } : enviarFormularioGenerico(valores);
+  const enviar = async (valores: ValoresFormulario) => {
+    if (EXEMPLO) return { ok: false, mensagens: [t("estagio.formulario.exemploSemEnvio")] };
+    const r = await enviarFormularioGenerico(valores);
+    // Aceito: libera a janela para a atualização que vem em seguida.
+    if (r.ok) await fecharFormulario().catch(() => undefined);
+    return r;
+  };
 
   return (
     <>
@@ -335,21 +353,26 @@ function Relatorio({ caminho, aoVoltar, aoEnviado }: { caminho: string; aoVoltar
           <p className="suave">
             {falha === "login"
               ? t("estagio.formulario.entrar")
-              : falha === "sem_formulario"
-                ? t("estagio.formulario.semFormulario")
+              : falha === "sem_formulario" || falha === "sem_permissao"
+                ? t(`estagio.formulario.${falha}`)
                 : t("estagio.formulario.erro", { motivo: falha })}
           </p>
           <div className="acoes">
-            {falha === "login" ? (
+            {falha === "login" && (
               <button type="button" className="botao primario" onClick={() => void entrarNoSuap()}>
                 {t("atualizar.entrarSuap")}
               </button>
-            ) : (
+            )}
+            <button type="button" className="botao" onClick={() => setTentativa((n) => n + 1)}>
+              {t("atualizar.tentarDeNovo")}
+            </button>
+            {falha !== "login" && (
               <button type="button" className="botao" onClick={() => void abrirNoSuap(caminho, banco)}>
                 {t("estagio.abrirNoSuap")}
               </button>
             )}
           </div>
+          <p className="pequeno suave">{t("estagio.formulario.dicaNavegador")}</p>
         </section>
       ) : !formulario ? (
         <section className="cartao">

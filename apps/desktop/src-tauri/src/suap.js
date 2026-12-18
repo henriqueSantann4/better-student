@@ -1214,19 +1214,42 @@
     /** Páginas de formulário que o app sabe abrir de forma genérica. */
     var GENERICOS = [/^\/estagios\/submeter_relatorio_semestral\/\d+\/$/];
 
-    /** O formulário principal da página: o POST com token, com mais campos. */
+    /**
+     * O formulário principal da página: o POST com token, com mais campos. O
+     * botão "Sair" do SUAP também é um POST com token (`/accounts/logout/`):
+     * ele nunca conta, nem formulário sem nenhum campo para preencher.
+     */
     var formularioPrincipal = function () {
       var melhor = null;
       var maior = -1;
       document.querySelectorAll("#content form, form").forEach(function (f) {
         if ((f.getAttribute("method") || "").toLowerCase() !== "post") return;
         if (!f.querySelector('input[name="csrfmiddlewaretoken"]')) return;
+        if (/\/logout\//.test(f.getAttribute("action") || "")) return;
+        var temCampo = Array.prototype.some.call(f.elements, function (el) {
+          return el.name && !/^(hidden|submit|button|reset|image|fieldset)$/.test(el.type);
+        });
+        if (!temCampo) return;
         if (f.elements.length > maior) {
           melhor = f;
           maior = f.elements.length;
         }
       });
       return melhor;
+    };
+
+    /**
+     * Por que a página não tem o formulário. Sem login, o SUAP às vezes não
+     * manda para a tela de entrar: mostra "Você não tem permissão", sem o
+     * usuário no menu. Aí o que falta é entrar, não a permissão.
+     */
+    var motivoSemFormulario = function () {
+      var logado = document.querySelector('#user-tools, form[action*="/logout/"], a[href*="/logout/"]');
+      if (!logado) return "login";
+      var negada = Array.prototype.some.call(document.querySelectorAll("h1, h2"), function (h) {
+        return /n[ãa]o tem permiss[ãa]o/i.test(h.textContent || "");
+      });
+      return negada ? "sem_permissao" : "sem_formulario";
     };
 
     var linhaDoCampo = function (el) {
@@ -1436,7 +1459,7 @@
       if (enviando) return conferirEnvio(form);
       if (GENERICOS.some(function (r) { return r.test(location.pathname); })) {
         var generico = formularioPrincipal();
-        if (!generico) return desistir("sem_formulario");
+        if (!generico) return desistir(motivoSemFormulario());
         return lerFormularioGenerico(generico);
       }
       if (!form) return desistir("sem_formulario");

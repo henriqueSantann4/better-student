@@ -117,6 +117,8 @@ export async function buscarBoletimNoSuap(
   paradas.push(
     await listen<string>("suap:sem_sessao", (e) => terminar(() => aoFalhar({ tipo: "erro", mensagem: String(e.payload) }))),
   );
+  // A janela visível toma o lugar da escondida: um formulário aberto se perde.
+  formularioAberto = false;
   paradas.push(await listen("suap:fechada", () => terminar(() => aoFalhar({ tipo: "fechada" }))));
   try {
     await invoke("abrir_suap", { servidor, completo, conhecidos });
@@ -268,8 +270,23 @@ export interface EnvioAtividade {
 
 export const CAMINHO_ATIVIDADE_COMPLEMENTAR = "/edu/solicitar_atividade_complementar/";
 
-/** Espera um evento do Rust com tempo máximo; desiste fechando a janela escondida. */
-function esperar<T>(eventos: Record<string, (dado: unknown) => T>, iniciar: () => Promise<unknown>, limiteMs: number): Promise<T> {
+/**
+ * Um formulário está aberto na janela escondida, esperando o aluno preencher.
+ * Enquanto isso, a atualização automática do SUAP espera: só há uma janela.
+ */
+let formularioAberto = false;
+export const temFormularioAberto = () => formularioAberto;
+
+/**
+ * Espera um evento do Rust com tempo máximo; desiste fechando a janela
+ * escondida. `sinal` cancela a espera (o aluno saiu da tela antes).
+ */
+function esperar<T>(
+  eventos: Record<string, (dado: unknown) => T>,
+  iniciar: () => Promise<unknown>,
+  limiteMs: number,
+  sinal?: AbortSignal,
+): Promise<T> {
   return new Promise((resolver, rejeitar) => {
     const paradas: UnlistenFn[] = [];
     let terminou = false;
@@ -278,12 +295,18 @@ function esperar<T>(eventos: Record<string, (dado: unknown) => T>, iniciar: () =
       terminou = true;
       window.clearTimeout(relogio);
       paradas.forEach((p) => p());
+      sinal?.removeEventListener("abort", cancelar);
       fazer();
     };
-    const relogio = window.setTimeout(() => {
-      void invoke("fechar_suap_escondido").catch(() => undefined);
-      terminar(() => rejeitar(new Error("o SUAP demorou demais para responder")));
-    }, limiteMs);
+    const desistir = (motivo: string) => {
+      if (terminou) return;
+      // Só responde com a janela já fechada, para a próxima busca poder abrir a dela.
+      const fim = () => terminar(() => rejeitar(new Error(motivo)));
+      fecharFormulario().then(fim, fim);
+    };
+    const cancelar = () => desistir("cancelado");
+    sinal?.addEventListener("abort", cancelar);
+    const relogio = window.setTimeout(() => desistir("o SUAP demorou demais para responder"), limiteMs);
     void (async () => {
       try {
         for (const [nome, converter] of Object.entries(eventos)) {
@@ -305,7 +328,10 @@ function esperar<T>(eventos: Record<string, (dado: unknown) => T>, iniciar: () =
 export function abrirFormularioAtividade(servidor: string): Promise<FormularioAtividade | { falha: string }> {
   return esperar<FormularioAtividade | { falha: string }>(
     {
-      "suap:formulario": (dado) => dado as FormularioAtividade,
+      "suap:formulario": (dado) => {
+        formularioAberto = true;
+        return dado as FormularioAtividade;
+      },
       // "login" = o SUAP pediu para entrar; outro texto = a página não veio como esperado.
       "suap:sem_sessao": (motivo) => ({ falha: String(motivo) }),
     },
@@ -327,19 +353,27 @@ export function enviarAtividade(dados: EnvioAtividade): Promise<{ ok: boolean; m
  * Abre escondido um formulário do SUAP que o app lê campo a campo (hoje, o
  * "Registrar Relatório" do estágio). Só aceita os caminhos conhecidos.
  * `{ falha: "login" }` = o SUAP pediu para entrar; outra falha traz o motivo.
+ * `sinal` cancela: na fila, nem abre a janela; abrindo, fecha. Depois de
+ * receber o formulário, quem chamou fecha com `fecharFormulario`.
  */
-export function abrirFormularioGenerico(servidor: string, caminho: string): Promise<FormularioSuap | { falha: string }> {
+export function abrirFormularioGenerico(servidor: string, caminho: string, sinal: AbortSignal): Promise<FormularioSuap | { falha: string }> {
   if (!CAMINHO_RELATORIO_ESTAGIO.test(caminho)) return Promise.resolve({ falha: "formulário desconhecido" });
-  return naFila(() =>
-    esperar<FormularioSuap | { falha: string }>(
+  return naFila(async () => {
+    if (sinal.aborted) return { falha: "cancelado" };
+    const resposta = await esperar<FormularioSuap | { falha: string }>(
       {
-        "suap:formulario": (dado) => lerFormularioSuap(dado) ?? { falha: "o SUAP não mostrou nenhum campo para preencher" },
+        "suap:formulario": (dado) => lerFormularioSuap(dado) ?? { falha: "sem_formulario" },
         "suap:sem_sessao": (motivo) => ({ falha: String(motivo) }),
       },
       () => invoke("abrir_suap", { servidor, caminho }),
       60_000,
-    ),
-  );
+      sinal,
+    );
+    // Sem formulário (ou se o aluno já saiu), a janela não pode ficar aberta segurando a vez.
+    if ("falha" in resposta || sinal.aborted) await fecharFormulario().catch(() => undefined);
+    else formularioAberto = true;
+    return resposta;
+  });
 }
 
 /** Manda o que o aluno preencheu no formulário genérico; o SUAP diz se aceitou. */
@@ -353,6 +387,7 @@ export function enviarFormularioGenerico(valores: ValoresFormulario): Promise<{ 
 
 /** Fecha o formulário escondido (ao sair da aba). */
 export function fecharFormulario(): Promise<void> {
+  formularioAberto = false;
   return invoke("fechar_suap_escondido");
 }
 
