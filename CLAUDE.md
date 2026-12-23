@@ -39,7 +39,8 @@ Este arquivo passa o contexto de uma conversa de planejamento (feita no Claude) 
 - **1.3.4** (09/12/2026, tag `v1.3.4`): abas Rematrícula (planejar o próximo semestre, com choque de horário; turmas do SUAP quando a rematrícula abrir) e Formatura (caminho até a formatura pelo Histórico, Requisitos de Conclusão e Matriz Curricular do SUAP) e tela de carregamento com porcentagem ao buscar do SUAP. Resumo em [`CHANGELOG.md`](CHANGELOG.md).
 - **1.3.5** (11/12/2026, tag `v1.3.5`): perfis da USP, Unesp e UFU (só a faculdade é perguntada; abas que o sistema acadêmico ainda não alimenta ficam cinza), aviso de projeto independente, abas do menu com rolagem quando não cabem na janela, buscas escondidas sem tirar o foco, materiais baixados com a marca "veio da internet" e ações do CI fixadas por SHA. Resumo em [`CHANGELOG.md`](CHANGELOG.md).
 - **1.3.6** (11/12/2026, tag `v1.3.6`): tela Perfil (nome, matrícula, curso, ingresso e andamento no curso, com o botão no rodapé do menu, sem foto nem CPF) e correções em janela pequena (rolagem dos quadros do Início e calendário da Agenda). Resumo em [`CHANGELOG.md`](CHANGELOG.md).
-- **Próxima:** 1.3.7, e assim por diante. O Antonio decide quando sair da série 1.3.x.
+- **1.3.7** (23/12/2026, tag `v1.3.7`): aba Estágio (sub-abas do SUAP, relatório do estagiário preenchido e enviado pelo app, relatório pendente em destaque e modelo do relatório de Votuporanga), anel de progresso da atualização e correções na busca do SUAP (boletim vazio na virada do semestre e janela parada no erro). Resumo em [`CHANGELOG.md`](CHANGELOG.md).
+- **Próxima:** 1.3.8, e assim por diante. O Antonio decide quando sair da série 1.3.x.
 - A versão fica em quatro lugares, que devem andar juntos: `apps/desktop/package.json`, `packages/shared/package.json`, `apps/desktop/src-tauri/tauri.conf.json` e `apps/desktop/src-tauri/Cargo.toml`.
 
 ## Estado atual
